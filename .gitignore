@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.flick/
+*.tsbuildinfo
+*.tgz
+.DS_Store
+.env
+.env.*
+.vite/
+*.log

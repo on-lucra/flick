@@ -1,0 +1,58 @@
+{
+  "name": "@flick/dev",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Design rules, copy checks and previews for Flick",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/on-lucra/flick.git"
+  },
+  "bin": {
+    "flick": "./bin/flick.mjs"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./plugin": {
+      "types": "./dist/plugin.d.ts",
+      "import": "./dist/plugin.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "dependencies": {
+    "@oxlint/plugins": "1.100.0",
+    "oxlint": "1.100.0",
+    "postcss": "8.5.35",
+    "tinyglobby": "0.2.17"
+  },
+  "devDependencies": {
+    "@flick/ui": "workspace:*",
+    "effect": "4.2.1",
+    "vite": "8.4.6"
+  },
+  "peerDependencies": {
+    "@flick/ui": "0.1.0",
+    "effect": "4.2.1",
+    "vite": "^8.3.7"
+  },
+  "peerDependenciesMeta": {
+    "@flick/ui": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24.10.0"
+  }
+}

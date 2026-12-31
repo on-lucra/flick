@@ -1,0 +1,4 @@
+packages:
+  - packages/*
+  - examples/ledger
+  - examples/fieldnotes

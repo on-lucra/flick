@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 368" width="1600" height="368" fill="none" role="img" aria-labelledby="name desc">
+  <title id="name">One view, two paths</title>
+  <desc id="desc">The same typed Effect view runs with real services in the app or local fixtures for previews and checks. Only the app ships.</desc>
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.4" fill="#49433f"/></pattern>
+    <linearGradient id="shade" x2="0" y2="1"><stop stop-color="#393432"/><stop offset="1" stop-color="#262220"/></linearGradient>
+  </defs>
+  <rect width="1600" height="368" rx="26" fill="#181615"/>
+  <rect x="33" y="28" width="1534" height="312" fill="url(#dots)" opacity=".58"/>
+  <g stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M472 184H541C581 184 583 103 626 103H744M1044 103H1151" stroke="#ff6026"/>
+    <path d="M541 184C581 184 583 266 626 266H744M1044 266H1151" stroke="#f5e9d9"/>
+    <path d="m730 90 14 13-14 13m408-26 14 13-14 13" stroke="#ff6026"/>
+    <path d="m730 253 14 13-14 13m408-26 14 13-14 13" stroke="#f5e9d9"/>
+  </g>
+  <circle cx="543" cy="184" r="9" fill="#ff6026"/>
+  <rect x="80" y="100" width="392" height="168" rx="22" fill="#fff4e5"/>
+  <g stroke="#151310" stroke-width="2.2">
+    <rect x="115" y="160" width="52" height="52" rx="9" fill="#ff6b30" transform="rotate(-18 141 186)"/>
+    <rect x="126" y="157" width="52" height="52" rx="9" fill="#ff6b30" transform="rotate(-6 152 183)"/>
+    <rect x="138" y="154" width="52" height="52" rx="9" fill="#ff5517" transform="rotate(6 164 180)"/>
+  </g>
+  <g stroke="#5e5650" stroke-width="2" fill="url(#shade)">
+    <rect x="767" y="51" width="277" height="104" rx="18"/>
+    <rect x="767" y="214" width="277" height="104" rx="18"/>
+  </g>
+  <rect x="1175" y="51" width="344" height="104" rx="18" fill="#ff6524"/>
+  <rect x="1175" y="214" width="344" height="104" rx="18" fill="#fff4e5"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="32" fill="#141210" font-weight="700" letter-spacing="-1">
+    <text x="218" y="199" font-size="40">Effect view</text>
+    <g fill="#fff4e5" text-anchor="middle" font-weight="400">
+      <text x="905" y="114">Live services</text>
+      <text x="905" y="277">Local fixtures</text>
+    </g>
+    <text x="1347" y="114" text-anchor="middle">Production</text>
+    <text x="1347" y="277" text-anchor="middle">Preview + audit</text>
+  </g>
+</svg>

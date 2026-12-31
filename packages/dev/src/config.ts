@@ -1,0 +1,201 @@
+import { lstatSync, readFileSync, realpathSync } from "node:fs"
+import { join } from "node:path"
+import { compileTheme, defaultTheme, type Theme } from "@flick/ui/theme"
+import {
+  copyRoles,
+  ruleIds,
+  type Budgets,
+  type CopyPolicy,
+  type Entry,
+  type Exception,
+  type Project,
+} from "./types.js"
+
+export const defaultSources = [
+  "src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,css}",
+  "mocks/**/*.{ts,tsx,css}",
+  "locales/**/*.json",
+  "README.md",
+]
+export const defaultPreviews = ["src/**/*.preview.ts", "mocks/**/*.preview.ts"]
+
+type Dictionary = Record<string, unknown>
+function object(value: unknown, path: string, keys?: readonly string[]): Dictionary {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    throw new Error(path + " must be an object.")
+  const result = value as Dictionary
+  if (keys)
+    for (const key of Object.keys(result)) {
+      if (!keys.includes(key)) throw new Error("Unknown key " + path + "." + key + ".")
+    }
+  return result
+}
+
+function required(value: unknown, path: string): string {
+  if (typeof value !== "string" || !value.trim() || value.includes("\0"))
+    throw new Error(path + " must be a nonempty string.")
+  return value
+}
+
+function list(value: unknown, path: string): unknown[] {
+  if (!Array.isArray(value)) throw new Error(path + " must be an array.")
+  return value
+}
+
+function strings(value: unknown, path: string): string[] {
+  return list(value, path).map((v, i) => required(v, path + "[" + i + "]"))
+}
+
+export function sourcePath(file: string, path: string, exact = false): string {
+  if (
+    /^[!/~]|[:\\\n\r]/u.test(file) ||
+    file.split("/").some((part) => ["", ".", "..", ".git", "node_modules"].includes(part)) ||
+    (exact && /[?*{}[\]]/u.test(file))
+  ) {
+    throw new Error(path + " must be a project-relative " + (exact ? "file." : "pattern."))
+  }
+  return file
+}
+
+function patterns(value: unknown, path: string, defaults: readonly string[]): readonly string[] {
+  if (value === undefined) return defaults
+  return strings(value, path).map((s, i) => sourcePath(s, path + "[" + i + "]"))
+}
+
+export function language(value: unknown, path: string): string {
+  const lang = required(value, path).replaceAll("_", "-")
+  try {
+    const [tag] = Intl.getCanonicalLocales(lang)
+    if (tag) return tag
+  } catch {
+    /* Use the configuration path in the error. */
+  }
+  throw new Error(path + " needs a language tag such as en or fr-CA.")
+}
+
+function budgets(value: unknown, path: string): Budgets {
+  const values = object(value, path, copyRoles)
+  for (const [key, v] of Object.entries(values)) {
+    const limits = object(v, path + "." + key, ["words", "characters"])
+    for (const [unit, amount] of Object.entries(limits)) {
+      if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount < 1) {
+        throw new Error(path + "." + key + "." + unit + " must be a positive integer.")
+      }
+    }
+  }
+  return values as Budgets
+}
+
+function policy(value: unknown): CopyPolicy {
+  const raw = object(value, "copy", ["locale", "limits", "locales"])
+  const result: CopyPolicy = {}
+  if (raw.locale !== undefined) result.locale = language(raw.locale, "copy.locale")
+  if (raw.limits !== undefined) result.limits = budgets(raw.limits, "copy.limits")
+  if (raw.locales !== undefined) {
+    const locales: Record<string, Budgets> = {}
+    for (const [key, v] of Object.entries(object(raw.locales, "copy.locales"))) {
+      const tag = language(key, "copy.locales." + key)
+      if (Object.hasOwn(locales, tag)) throw new Error("Duplicate copy locale " + tag + ".")
+      locales[tag] = budgets(v, "copy.locales." + tag)
+    }
+    result.locales = locales
+  }
+  return result
+}
+
+function entry(value: unknown, i: number): Entry {
+  const path = "components[" + i + "]"
+  const obj = object(value, path, [
+    "name",
+    "purpose",
+    "from",
+    "example",
+    "keywords",
+    "props",
+    "constraints",
+    "related",
+    "platforms",
+  ])
+  for (const key of ["name", "purpose", "from", "example"]) required(obj[key], path + "." + key)
+  if (obj.props !== undefined) required(obj.props, path + ".props")
+  for (const key of ["keywords", "constraints", "related", "platforms"]) {
+    if (key === "keywords" || obj[key] !== undefined) strings(obj[key], path + "." + key)
+  }
+  return obj as unknown as Entry
+}
+
+function exception(value: unknown, i: number): Exception {
+  const path = "exceptions[" + i + "]"
+  const obj = object(value, path, ["file", "rule", "reason", "key"])
+  const rule = required(obj.rule, path + ".rule")
+  if (!ruleIds.some((id) => id === rule)) throw new Error("Unknown " + path + ".rule " + rule + ".")
+  const file = sourcePath(required(obj.file, path + ".file"), path + ".file", true)
+  const reason = required(obj.reason, path + ".reason").trim()
+  return {
+    rule,
+    file,
+    reason,
+    ...(obj.key !== undefined ? { key: required(obj.key, path + ".key") } : {}),
+  }
+}
+
+export function loadProject(directory: string): Project {
+  const root = realpathSync(directory)
+  const file = join(root, "flick.config.json")
+  const stat = lstatSync(file, { throwIfNoEntry: false })
+  if (!stat?.isFile())
+    throw new Error("Missing local flick.config.json. Run flick init or set --root.")
+  if (stat.size > 1024 * 1024) throw new Error("Keep flick.config.json under 1 MiB.")
+  let value: unknown
+  try {
+    value = JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/u, ""))
+  } catch (error) {
+    throw new Error(
+      "Invalid flick.config.json. " +
+        (error instanceof Error ? error.message : "Check JSON syntax."),
+    )
+  }
+  const config = object(value, "config", [
+    "$schema",
+    "theme",
+    "sources",
+    "previews",
+    "allowStyles",
+    "components",
+    "rules",
+    "exceptions",
+    "copy",
+  ])
+  if (config.$schema !== undefined) required(config.$schema, "$schema")
+  const theme = config.theme === undefined ? { name: defaultTheme.name } : (config.theme as Theme)
+  compileTheme(theme)
+  const rules: Project["rules"] = {}
+  if (config.rules !== undefined)
+    for (const [key, level] of Object.entries(object(config.rules, "rules", ruleIds))) {
+      if (level !== "error" && level !== "warning" && level !== "off")
+        throw new Error("Use error, warning or off for rules." + key + ".")
+      rules[key] = level
+    }
+  const components =
+    config.components === undefined ? [] : list(config.components, "components").map(entry)
+  const names = new Set<string>()
+  for (const component of components) {
+    const name = component.name.toLowerCase()
+    if (names.has(name)) throw new Error("Duplicate component " + component.name + ".")
+    names.add(name)
+  }
+  const sources = patterns(config.sources, "sources", defaultSources)
+  if (!sources.length) throw new Error("Set at least one source pattern.")
+  return {
+    root,
+    theme,
+    sources,
+    rules,
+    components,
+    previews: patterns(config.previews, "previews", defaultPreviews),
+    allowStyles: patterns(config.allowStyles, "allowStyles", []),
+    exceptions:
+      config.exceptions === undefined ? [] : list(config.exceptions, "exceptions").map(exception),
+    copy: config.copy === undefined ? {} : policy(config.copy),
+  }
+}

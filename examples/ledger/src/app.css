@@ -1,0 +1,33 @@
+body {
+  margin: 0;
+}
+.transfer {
+  width: min(100%, 32rem);
+  margin-inline: auto;
+  padding: var(--fl-space-2xl) var(--fl-space-lg);
+}
+.transfer h1 {
+  margin: var(--fl-space-md) 0 0;
+  letter-spacing: -0.045em;
+  font-size: clamp(1.625rem, 5vw, 2.5rem);
+}
+.brand {
+  font-weight: 750;
+  color: var(--fl-accent);
+}
+.amount {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fl-space-sm);
+  justify-content: space-between;
+  padding-block: var(--fl-space-lg);
+  border-block: 1px solid var(--fl-line);
+  font-variant-numeric: tabular-nums;
+}
+.amount strong {
+  font-size: 1.25rem;
+}
+.transfer [role="status"] {
+  color: var(--fl-positive);
+  text-align: center;
+}

@@ -1,0 +1,9 @@
+{
+  "theme": {
+    "name": "ledger",
+    "density": "compact",
+    "radius": 7,
+    "light": { "accent": "#005d48", "focus": "#1b725e", "canvas": "#f4f6f5" },
+    "dark": { "accent": "#81dfc6", "focus": "#72d8bb" }
+  }
+}

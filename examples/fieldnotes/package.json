@@ -1,0 +1,17 @@
+{
+  "name": "@flick/fieldnotes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@flick/ui": "workspace:*",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@flick/dev": "workspace:*",
+    "vite": "8.4.6"
+  }
+}

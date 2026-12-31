@@ -1,0 +1,12 @@
+{
+  "semi": false,
+  "printWidth": 100,
+  "trailingComma": "all",
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/.flick/**",
+    "**/flick.theme.css",
+    "**/pnpm-lock.yaml"
+  ]
+}

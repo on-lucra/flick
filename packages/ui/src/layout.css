@@ -1,0 +1,38 @@
+.fl-screen {
+  box-sizing: border-box;
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  background: var(--fl-canvas);
+  color: var(--fl-text);
+  font: 1rem/1.5 var(--fl-font);
+  overflow-wrap: anywhere;
+}
+.fl-stack {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+.fl-stack > * {
+  min-inline-size: 0;
+}
+.fl-gap-none {
+  gap: 0;
+}
+.fl-gap-xs {
+  gap: var(--fl-space-xs);
+}
+.fl-gap-sm {
+  gap: var(--fl-space-sm);
+}
+.fl-gap-md {
+  gap: var(--fl-space-md);
+}
+.fl-gap-lg {
+  gap: var(--fl-space-lg);
+}
+.fl-gap-xl {
+  gap: var(--fl-space-xl);
+}
+.fl-gap-2xl {
+  gap: var(--fl-space-2xl);
+}

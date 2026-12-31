@@ -1,0 +1,80 @@
+.fl-button,
+.fl-input {
+  box-sizing: border-box;
+  font: inherit;
+  min-block-size: var(--fl-control);
+  border-radius: var(--fl-radius);
+  padding: var(--fl-space-sm) var(--fl-space-md);
+  transition:
+    background-color var(--fl-fast),
+    transform var(--fl-fast);
+}
+.fl-button {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  background: var(--fl-accent);
+  color: var(--fl-on-accent);
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+.fl-button--secondary {
+  background: var(--fl-surface);
+  border-color: var(--fl-line);
+  color: var(--fl-text);
+}
+.fl-button--quiet {
+  background: transparent;
+  color: var(--fl-accent);
+}
+.fl-button--danger {
+  background: var(--fl-danger);
+  color: var(--fl-on-danger);
+}
+.fl-button--sm {
+  font-size: 0.875rem;
+  padding-block: var(--fl-space-xs);
+}
+.fl-button[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+.fl-button[aria-busy="true"] {
+  cursor: progress;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fl-button:active:not([data-disabled]) {
+    transform: translateY(var(--fl-press, 1px));
+  }
+}
+.fl-field {
+  display: grid;
+  gap: var(--fl-space-xs);
+  min-inline-size: 0;
+}
+.fl-label {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+.fl-input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  background: var(--fl-surface);
+  color: var(--fl-text);
+  border: 1px solid var(--fl-muted);
+}
+.fl-input[aria-invalid="true"] {
+  border-color: var(--fl-danger);
+}
+.fl-hint,
+.fl-error {
+  font-size: 0.875rem;
+  color: var(--fl-muted);
+}
+.fl-error {
+  color: var(--fl-danger);
+}
+.fl-input:focus-visible,
+.fl-button:focus-visible {
+  outline: 2px solid var(--fl-focus);
+  outline-offset: 3px;
+}

@@ -1,0 +1,127 @@
+import type { Theme, ThemeMode } from "@flick/ui/theme"
+
+export const copyRoles = [
+  "action",
+  "navigation",
+  "badge",
+  "label",
+  "placeholder",
+  "heading",
+  "tooltip",
+  "notice",
+  "hint",
+  "error",
+  "description",
+  "body",
+] as const
+export type CopyRole = (typeof copyRoles)[number]
+export interface CopyBudget {
+  words: number
+  characters: number
+}
+export type Budgets = Partial<Record<CopyRole, Partial<CopyBudget>>>
+export interface CopyPolicy {
+  locale?: string
+  limits?: Budgets
+  locales?: Record<string, Budgets>
+}
+export interface CopyIssue {
+  rule: "copy-length" | "copy-filler" | "redundant-copy"
+  role: CopyRole
+  message: string
+  hint: string
+  words: number
+  characters: number
+  limit?: CopyBudget
+}
+export type Severity = "warning" | "error"
+export interface Diagnostic {
+  file: string
+  line: number
+  column: number
+  rule: string
+  severity: Severity
+  message: string
+  hint: string
+  key?: string
+  role?: CopyRole
+  words?: number
+  characters?: number
+  limit?: CopyBudget
+  excerpt?: string
+}
+export const ruleIds = [
+  "raw-control",
+  "inline-style",
+  "raw-color",
+  "raw-spacing",
+  "unsafe-style",
+  "missing-label",
+  "unsafe-link",
+  "copy-length",
+  "copy-filler",
+  "redundant-copy",
+  "nested-surface",
+  "overflow",
+  "clipping",
+  "duplicate-id",
+  "broken-reference",
+  "small-target",
+] as const
+export interface Exception {
+  rule: string
+  file: string
+  reason: string
+  key?: string
+}
+export interface Entry {
+  name: string
+  purpose: string
+  from: string
+  example: string
+  keywords: readonly string[]
+  props?: string
+  constraints?: readonly string[]
+  related?: readonly string[]
+  platforms?: readonly string[]
+}
+export interface Project {
+  root: string
+  theme: Theme
+  sources: readonly string[]
+  previews: readonly string[]
+  components: readonly Entry[]
+  rules: Record<string, Severity | "off">
+  exceptions: readonly Exception[]
+  allowStyles: readonly string[]
+  copy: CopyPolicy
+}
+export interface FrameOptions {
+  width: number
+  height: number
+  mode: ThemeMode
+  locale: string
+  reducedMotion: boolean
+}
+export interface PreviewServer {
+  url: string
+  frame: (id: string | undefined, options: FrameOptions) => string
+  close: () => Promise<void>
+}
+export interface CaptureOptions extends FrameOptions {
+  id?: string
+  output?: string
+  force?: boolean
+  timeout: number
+  browser?: string
+  signal?: AbortSignal
+}
+export interface CaptureResult {
+  id: string
+  width: number
+  height: number
+  mode: ThemeMode
+  elapsedMs: number
+  output?: string
+  diagnostics: Diagnostic[]
+}

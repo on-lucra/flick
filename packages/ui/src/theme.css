@@ -1,0 +1,88 @@
+/* Keep the mode independent of the palette, including inside a nested Screen. */
+:where([data-flick-mode="light"]) {
+  --fl-scheme: light;
+}
+
+:where([data-flick-mode="dark"]) {
+  --fl-scheme: dark;
+}
+
+:where([data-flick-mode="system"]) {
+  --fl-scheme: light dark;
+}
+
+:where([data-flick], [data-flick-theme], [data-flick-mode]) {
+  color-scheme: light;
+}
+
+@supports (color: light-dark(black, white)) {
+  :where([data-flick], [data-flick-theme], [data-flick-mode]) {
+    color-scheme: var(--fl-scheme, light dark);
+  }
+}
+
+:where([data-flick], [data-flick-theme]:not(:root), [data-flick-mode]:not(:root)) {
+  background-color: var(--fl-canvas);
+  color: var(--fl-text);
+  font-family: var(--fl-font);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+:where([data-flick], [data-flick] *),
+:where([data-flick], [data-flick] *)::before,
+:where([data-flick], [data-flick] *)::after {
+  box-sizing: border-box;
+}
+
+:where([data-flick] :focus-visible) {
+  outline: 2px solid var(--fl-focus);
+  outline-offset: 3px;
+}
+
+@media (any-pointer: coarse) {
+  :root {
+    --fl-target-min: 2.75rem;
+  }
+}
+
+/* Preference selectors outrank generated :where() scopes, even when imported first. */
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-flick-theme] {
+    --fl-fast: 0ms;
+    --fl-press: 0px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  [data-flick-theme] {
+    --fl-muted: var(--fl-text);
+    --fl-line: var(--fl-text);
+  }
+}
+
+@media (forced-colors: active) {
+  :root,
+  [data-flick-theme] {
+    --fl-canvas: Canvas;
+    --fl-surface: Canvas;
+    --fl-inset: Canvas;
+    --fl-text: CanvasText;
+    --fl-muted: CanvasText;
+    --fl-line: ButtonText;
+    --fl-accent: Highlight;
+    --fl-on-accent: HighlightText;
+    --fl-danger: CanvasText;
+    --fl-on-danger: Canvas;
+    --fl-positive: CanvasText;
+    --fl-warning: CanvasText;
+    --fl-focus: Highlight;
+  }
+
+  :where([data-flick] [aria-invalid="true"]:not(:focus-visible)) {
+    outline: 2px dashed CanvasText;
+    outline-offset: 1px;
+  }
+}

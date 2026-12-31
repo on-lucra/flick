@@ -7,7 +7,6 @@
   overflow-wrap: anywhere;
 }
 
-.fl-tab-list,
 .fl-dialog-actions,
 .fl-breadcrumbs ul {
   display: flex;
@@ -15,30 +14,18 @@
   gap: var(--fl-space-sm);
 }
 
-.fl-tab-list {
-  gap: 0 var(--fl-space-xs);
-  border-block-end: 1px solid var(--fl-line);
-}
-
 .fl-tab {
   box-sizing: border-box;
-  min-block-size: var(--fl-control);
-  min-inline-size: min(var(--fl-control), 100%);
-  max-inline-size: 100%;
-  padding: var(--fl-space-sm) var(--fl-space-md);
   border: 0;
-  border-block-end: 0.1875rem solid transparent;
   background: transparent;
-  color: var(--fl-muted);
-  font: 600 0.9375rem/1.4 var(--fl-font);
+  font-variant-numeric: lining-nums tabular-nums;
   cursor: pointer;
-  overflow-wrap: anywhere;
   transition: background-color var(--fl-fast);
 }
 
 .fl-tab[aria-selected="true"] {
-  border-block-end-color: currentColor;
-  color: var(--fl-accent);
+  background: var(--fl-accent);
+  color: var(--fl-on-accent);
 }
 
 .fl-tab[aria-disabled="true"] {
@@ -66,8 +53,8 @@
 }
 
 @media (hover: hover) {
-  .fl-tab:not([aria-disabled]):hover {
-    background-color: var(--fl-inset);
+  .fl-tab:not([aria-disabled="true"], [aria-selected="true"]):hover {
+    color: var(--fl-text);
   }
 }
 
@@ -78,7 +65,7 @@
 }
 
 .fl-dialog-backdrop {
-  background: var(--fl-scrim, rgb(0 0 0 / 42%));
+  background: var(--fl-scrim);
 }
 
 .fl-dialog-viewport {
@@ -101,11 +88,12 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding: min(var(--fl-space-lg), 6vi);
-  border: 1px solid var(--fl-line);
-  border-radius: calc(1.5 * var(--fl-radius));
+  border: 1px solid var(--fl-edge);
+  border-radius: var(--fl-radius-card);
   background: var(--fl-surface);
   color: var(--fl-text);
-  font: 1rem/1.5 var(--fl-font);
+  box-shadow: var(--fl-shadow-card);
+  font: var(--fl-weight-body) var(--fl-type-body)/1.5 var(--fl-font);
   text-align: start;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -118,7 +106,14 @@
 
 .fl-dialog-title {
   margin: 0;
-  font: 650 1.25rem/1.3 var(--fl-display);
+  font: var(--fl-weight-display) var(--fl-type-title)/1.25 var(--fl-display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.fl-dialog-title:dir(rtl) {
+  letter-spacing: normal;
+  line-height: 1.4;
 }
 
 .fl-dialog-description {
@@ -134,11 +129,13 @@
 
 .fl-notice {
   --fl-notice-ink: var(--fl-text);
-  padding: var(--fl-space-sm) var(--fl-space-md);
+  padding: max(var(--fl-space-sm), 0.75em) var(--fl-space-md);
   border-inline-start: 0.1875rem solid var(--fl-notice-ink);
+  border-start-end-radius: var(--fl-radius-control);
+  border-end-end-radius: var(--fl-radius-control);
   background: var(--fl-inset);
   color: var(--fl-text);
-  font: 0.9375rem/1.5 var(--fl-font);
+  font: var(--fl-weight-body) var(--fl-type-sm)/1.5 var(--fl-font);
 }
 
 .fl-notice--accent {
@@ -161,6 +158,7 @@
 
 .fl-notice strong {
   color: var(--fl-notice-ink);
+  font-weight: var(--fl-weight-label);
 }
 
 .fl-notice p {
@@ -174,7 +172,7 @@
   padding: 0;
   list-style: none;
   color: var(--fl-muted);
-  font: 0.875rem/1.4 var(--fl-font);
+  font: var(--fl-weight-body) var(--fl-type-sm)/1.4 var(--fl-font);
 }
 
 .fl-breadcrumbs li,
@@ -187,10 +185,15 @@
 
 .fl-breadcrumbs li + li::before {
   content: "";
-  block-size: 0.9em;
+  flex: none;
+  block-size: 1.15cap;
   margin-inline-end: var(--fl-space-sm);
   border-inline-start: 1px solid currentColor;
   transform: skew(-18deg);
+}
+
+.fl-breadcrumbs li + li:dir(rtl)::before {
+  transform: skew(18deg);
 }
 
 .fl-breadcrumbs a {
@@ -202,15 +205,22 @@
 
 .fl-breadcrumbs [aria-current] {
   color: var(--fl-text);
-  font-weight: 600;
+  font-weight: var(--fl-weight-label);
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+  .fl-tab:lang(en, fr, de, es, it, pt, nl):dir(ltr),
+  .fl-breadcrumbs :is(span, a):lang(en, fr, de, es, it, pt, nl):dir(ltr) {
+    display: block;
+    align-content: center;
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 @media (forced-colors: active) {
-  .fl-tab:not([aria-selected="true"]) {
-    border-block-end-color: Canvas;
-  }
-
   .fl-tab[aria-selected="true"] {
-    border-block-end-color: Highlight;
+    background: ButtonFace;
+    color: ButtonText;
+    border: 3px double ButtonText;
   }
 }

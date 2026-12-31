@@ -1,18 +1,21 @@
+import "@flick/ui/allo.css"
 import "@flick/ui/styles.css"
 import "__THEME__"
+import type { PreviewNavigation } from "@flick/dev"
+import { globe, smile, spark } from "@flick/ui/icons"
 import { Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Case } from "effect/ui/testing"
 import {
   ActionBar,
-  Avatar,
   Badge,
   Button,
   Card,
   Container,
   Divider,
   Facts,
+  Icon,
   Identity,
   Metric,
   Money,
@@ -22,6 +25,7 @@ import {
   Select,
   Stack,
 } from "@flick/ui"
+import { chevronDown, close, flower } from "@flick/ui/icons"
 import { createLocale, messages } from "@flick/ui/locale"
 import { locale } from "__LOCALE__"
 import en from "./locales/en.json"
@@ -121,7 +125,7 @@ const Wallet = Html.component({
             header: Identity(h, {
               title: "Atlas Studio",
               detail: t("account.label", { ending: "2914" }),
-              leading: Avatar(h, { name: "Atlas Studio", decorative: true }),
+              leading: Icon(h, { glyph: flower, tone: "pink", size: "xl", decorative: true }),
               trailing: Badge(h, { text: t("badge"), tone: "positive" }),
             }),
             ...(!model.precision
@@ -130,6 +134,10 @@ const Wallet = Html.component({
                     status: plural("activity", 2),
                     primary: Button(h, {
                       label: t(model.expanded ? "action.close" : "action.details"),
+                      icon: Icon(h, {
+                        glyph: model.expanded ? close : chevronDown,
+                        decorative: true,
+                      }),
                       onPress: Message.Toggle(),
                     }),
                   }),
@@ -172,3 +180,10 @@ export const ready = {
   arabic: "#accounts",
   precision: "#accounts",
 }
+
+export const navigation = {
+  default: { label: "Accounts", glyph: flower, tone: "pink" },
+  french: { glyph: globe, tone: "blue" },
+  arabic: { glyph: smile, tone: "green" },
+  precision: { label: "Precision", glyph: spark, tone: "violet" },
+} satisfies PreviewNavigation<typeof previews>

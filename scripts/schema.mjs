@@ -34,6 +34,17 @@ const pattern = {
 }
 const budgetRef = { $ref: "#/definitions/budgets" }
 const paletteRef = { $ref: "#/definitions/palette" }
+const typography = record(
+  each(Object.keys(defaultTheme.typography), (key) => {
+    const weight = key.endsWith("Weight")
+    return {
+      type: "integer",
+      minimum: weight ? 100 : 12,
+      maximum: weight ? 900 : 256,
+      default: defaultTheme.typography[key],
+    }
+  }),
+)
 
 export const schema = {
   $schema: "http://json-schema.org/draft-07/schema#",
@@ -52,6 +63,13 @@ export const schema = {
         dark: paletteRef,
         font: { ...text, maxLength: 256 },
         display: { ...text, maxLength: 256 },
+        mono: { ...text, maxLength: 256, default: defaultTheme.mono },
+        controlShape: { enum: ["rounded", "pill"], default: defaultTheme.controlShape },
+        typography: {
+          ...typography,
+          description:
+            "Sizes must increase from caption to label, body, title, display and poster.",
+        },
         density: { enum: ["compact", "regular", "relaxed"], default: defaultTheme.density },
         radius: { type: "number", minimum: 0, maximum: 32, default: defaultTheme.radius },
         motion: { enum: ["system", "reduced"], default: defaultTheme.motion },

@@ -1,5 +1,7 @@
+import "@flick/ui/allo.css"
 import "@flick/ui/styles.css"
 import "../flick.theme.css"
+import "./dinner.css"
 import { Container, Screen } from "@flick/ui"
 import { Effect, Layer, Schema } from "effect"
 import { UiSchema } from "effect/ui"

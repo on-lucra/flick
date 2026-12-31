@@ -1,5 +1,8 @@
+import "@flick/ui/allo.css"
 import "@flick/ui/styles.css"
 import "../flick.theme.css"
+import type { PreviewNavigation } from "@flick/dev"
+import { book, mail, flower, person, globe } from "@flick/ui/icons"
 import { Case } from "effect/ui/testing"
 import { Structure } from "./catalog-statement.js"
 import { Controls, Edit } from "./catalog-editor.js"
@@ -24,3 +27,11 @@ export const ready = {
   access: "#access-tabs",
   stress: "#invoice-invert",
 } satisfies Record<keyof typeof previews, string>
+
+export const navigation = {
+  statement: { group: "Components", label: "Statement", glyph: book, tone: "violet" },
+  editor: { group: "Components", label: "Invoice alert", glyph: mail, tone: "blue" },
+  balances: { group: "Components", label: "Balance checks", glyph: flower, tone: "pink" },
+  access: { group: "Components", label: "Payment access", glyph: person, tone: "green" },
+  stress: { group: "Components", label: "Languages", glyph: globe, tone: "orange" },
+} satisfies PreviewNavigation<typeof previews>

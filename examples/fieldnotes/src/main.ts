@@ -1,3 +1,4 @@
+import "@flick/ui/allo.css"
 import "@flick/ui/styles.css"
 import "../flick.theme.css"
 import "./app.css"

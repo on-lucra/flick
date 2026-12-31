@@ -1,0 +1,58 @@
+{
+  "$schema": "./node_modules/@flick/dev/dist/schema.json",
+  "theme": {
+    "name": "hello",
+    "font": "Allo, Allo Fallback, ui-rounded, system-ui, sans-serif",
+    "controlShape": "pill",
+    "density": "relaxed",
+    "radius": 18,
+    "typography": {
+      "caption": 13,
+      "label": 15,
+      "body": 17,
+      "title": 22,
+      "display": 32,
+      "poster": 148,
+      "bodyWeight": 450,
+      "labelWeight": 640,
+      "displayWeight": 830
+    },
+    "light": {
+      "canvas": "#ffffff",
+      "surface": "#ffffff",
+      "inset": "#f5f5f7",
+      "text": "#19191e",
+      "muted": "#63636d",
+      "line": "#e7e7eb",
+      "accent": "#18181c",
+      "onAccent": "#ffffff",
+      "blue": "#1676f5",
+      "violet": "#7147fb",
+      "orange": "#f04912",
+      "pink": "#f51f69",
+      "green": "#00986e",
+      "yellow": "#ffb400"
+    },
+    "dark": {
+      "canvas": "#121214",
+      "surface": "#303035",
+      "inset": "#222225",
+      "text": "#fdfdfd",
+      "muted": "#babac6",
+      "line": "#393940",
+      "accent": "#fafafa",
+      "onAccent": "#141416",
+      "blue": "#3a99ff",
+      "violet": "#9b78ff",
+      "orange": "#ff7136",
+      "pink": "#ff407c",
+      "green": "#00d9a5",
+      "yellow": "#ffd02b"
+    }
+  },
+  "locale": {
+    "default": "en-US",
+    "supported": ["en-US", "fr-FR", "ar-KW"],
+    "currency": "USD"
+  }
+}

@@ -42,7 +42,31 @@ section.fl-screen.fl-pad-none:not(.fl-screen--center) > .fl-card:only-child {
   flex-grow: 1;
 }
 
+/* A narrow document starts at the top. The page supplies one gutter when
+   its content is already a single panel, preserving full-width fields. */
+@media (max-width: 38rem) {
+  main.fl-screen--center:not(.fl-pad-none) {
+    justify-content: flex-start;
+    padding-block-start: max(var(--fl-pad), 1.5rem, env(safe-area-inset-top, 0px));
+  }
+
+  main.fl-screen:not(.fl-pad-none) > .fl-container:only-child > .fl-card:only-child,
+  main.fl-screen--center:not(.fl-pad-none)
+    > .fl-container:only-child
+    > :is(.fl-page-header, .fl-heading):first-child
+    + .fl-card:last-child {
+    --fl-pad: 0px;
+    --fl-card-inset: 0px;
+    --fl-card-bleed: var(--fl-space-sm);
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
 .fl-container {
+  container-type: inline-size;
   inline-size: 100%;
   margin-inline: auto;
 }
@@ -254,29 +278,56 @@ section.fl-screen.fl-pad-none:not(.fl-screen--center) > .fl-card:only-child {
   overflow-wrap: anywhere;
 }
 
-.fl-text--body {
-  font-size: var(--fl-type-body, 1rem);
+.fl-text,
+.fl-label,
+.fl-link {
+  font-family: var(--fl-font);
+}
+
+.fl-text {
+  font-size: var(--fl-type-body);
+  font-weight: var(--fl-weight-body);
   line-height: 1.5;
+}
+
+.fl-text--body {
   text-wrap: pretty;
 }
 
 .fl-text--label,
 .fl-label {
-  font-size: var(--fl-type-sm, 0.875rem);
-  font-weight: 600;
+  font-size: var(--fl-type-sm);
+  font-weight: var(--fl-weight-label);
   line-height: 1.4;
 }
 
+/* Balance a short Latin word against a neighboring icon. Put back the leading
+   equally on both sides of the capitals so the row keeps its original height. */
+@supports (text-box: trim-both cap alphabetic) {
+  :where(.fl-inline, .fl-cluster):not(.fl-align-baseline) > .fl-label-word:dir(ltr) {
+    text-box: trim-both cap alphabetic;
+    padding-block: calc((1lh - 1cap) / 2);
+  }
+}
+
 .fl-text--caption {
-  font-size: var(--fl-type-xs, 0.8125rem);
-  line-height: 1.5;
+  font-size: var(--fl-type-xs);
+}
+
+.fl-text--mono {
+  font-family: var(--fl-mono);
+  font-size: var(--fl-type-sm);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: isolate;
 }
 
 .fl-text--metric {
   unicode-bidi: isolate;
-  font-size: var(--fl-type-display, 1.75rem);
+  font-family: var(--fl-display);
+  font-size: var(--fl-type-display);
   font-variant-numeric: lining-nums tabular-nums;
-  font-weight: 650;
+  font-weight: var(--fl-weight-display);
   letter-spacing: -0.02em;
   line-height: 1.25;
 }
@@ -306,35 +357,52 @@ section.fl-screen.fl-pad-none:not(.fl-screen--center) > .fl-card:only-child {
 }
 
 .fl-heading {
-  font: 650 var(--fl-type-body, 1rem)/1.25 var(--fl-display, var(--fl-font, system-ui));
   margin: 0;
-  letter-spacing: -0.015em;
+  font-family: var(--fl-display);
+  font-weight: var(--fl-weight-display);
   text-wrap: balance;
   hyphens: auto;
   hyphenate-limit-chars: 6 3 3;
 }
 
-h1.fl-heading {
-  font-size: var(--fl-type-display, 1.75rem);
+.fl-heading,
+.fl-heading.fl-heading--body {
+  font-size: var(--fl-type-body);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+h1.fl-heading,
+.fl-heading.fl-heading--display {
+  font-size: var(--fl-type-display);
   line-height: 1.2;
   letter-spacing: -0.035em;
 }
 
-h2.fl-heading {
-  font-size: var(--fl-type-title, 1.25rem);
+h2.fl-heading,
+.fl-heading.fl-heading--title {
+  font-size: var(--fl-type-title);
+  line-height: 1.25;
   letter-spacing: -0.025em;
 }
 
 h3.fl-heading {
-  font-size: 1.125rem;
+  font-size: calc((var(--fl-type-body) + var(--fl-type-title)) / 2);
 }
 
 h5.fl-heading {
-  font-size: 0.9375rem;
+  font-size: calc((var(--fl-type-sm) + var(--fl-type-body)) / 2);
 }
 
 h6.fl-heading {
-  font-size: var(--fl-type-sm, 0.875rem);
+  font-size: var(--fl-type-sm);
+}
+
+.fl-heading.fl-heading--poster {
+  font-size: var(--fl-type-display);
+  font-size: clamp(var(--fl-type-display), var(--fl-type-title) + 8cqi, var(--fl-type-poster));
+  line-height: 1.08;
+  letter-spacing: -0.045em;
 }
 
 .fl-heading:dir(rtl),
@@ -345,7 +413,7 @@ h6.fl-heading {
 
 .fl-link {
   color: var(--fl-accent);
-  font-weight: 550;
+  font-weight: var(--fl-weight-label);
   text-decoration-line: underline;
   text-underline-offset: 0.18em;
 }
@@ -358,7 +426,7 @@ h6.fl-heading {
 }
 
 .fl-link[aria-current] {
-  font-weight: 650;
+  font-weight: var(--fl-weight-display);
   text-decoration-thickness: 0.14em;
 }
 

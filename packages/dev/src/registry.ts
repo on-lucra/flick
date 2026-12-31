@@ -14,6 +14,36 @@ const editor = "Controls/editor"
 const balances = "Patterns/balances"
 const access = "Interactions/access"
 const stress = "Theme/stress"
+const optics = "Hello/optics"
+
+// Search by glyph name without loading any drawing data into the CLI.
+const glyphNames = [
+  "plus",
+  "close",
+  "check",
+  "arrowRight",
+  "arrowUpRight",
+  "chevronRight",
+  "chevronDown",
+  "calendar",
+  "clock",
+  "search",
+  "bookmark",
+  "bookmarkFilled",
+  "undo",
+  "redo",
+  "heart",
+  "star",
+  "sun",
+  "flower",
+  "bolt",
+  "smile",
+  "spark",
+  "globe",
+  "mail",
+  "leaf",
+  "pen",
+] satisfies readonly (keyof typeof import("@flick/ui/icons"))[]
 
 const guides = {
   Screen: {
@@ -134,20 +164,46 @@ const guides = {
   },
   Text: {
     preview: statement,
-    purpose: "Display body copy, a caption or a numeric value.",
-    props: "text, role (body, caption, label or metric) and tone",
-    example: 'Text(h, { text: "Account ending 8216", role: "caption", tone: "muted" })',
-    keywords: ["typography", "paragraph", "body text", "caption", "muted", "copy"],
-    constraints: ["Use Heading for hierarchy and Label for an associated form label."],
+    purpose: "Display body copy, a caption, a metric or a monospaced reference.",
+    props: "text, role (body, caption, label, metric or mono), tone and id",
+    example: 'Text(h, { text: "May 09", role: "mono", tone: "muted" })',
+    keywords: [
+      "typography",
+      "paragraph",
+      "body text",
+      "caption",
+      "muted",
+      "copy",
+      "mono",
+      "monospace",
+      "fixed width",
+      "reference number",
+      "type scale",
+    ],
+    constraints: [
+      "Use theme.mono to set the project’s monospace family. Use Label to name a control.",
+    ],
     related: ["Heading", "Label", "Metric"],
   },
   Heading: {
-    preview: statement,
-    purpose: "Give a page or section an explicit heading level.",
-    props: "text, level (1–6) and optional id",
-    example: 'Heading(h, { level: 2, id: "statement-activity", text: "Activity" })',
-    keywords: ["typography", "title", "h1", "h2", "subtitle", "section heading"],
-    constraints: ["Follow the document outline when choosing a level."],
+    preview: optics,
+    purpose: "Choose a heading’s visual size independently of its document level.",
+    props: "text, level (1–6), optional size (body, title, display or poster) and id",
+    example: 'Heading(h, { level: 1, size: "poster", text: "Hello" })',
+    keywords: [
+      "typography",
+      "title",
+      "h1",
+      "h2",
+      "subtitle",
+      "section heading",
+      "poster",
+      "large headline",
+      "display type",
+      "font size",
+      "type scale",
+    ],
+    constraints: ["Follow the document outline for level. Reserve poster for short headlines."],
     related: ["PageHeader", "Section", "Text"],
   },
   Link: {
@@ -162,7 +218,7 @@ const guides = {
   Label: {
     preview: statement,
     purpose: "Connect a visible name to a labelable element such as an output.",
-    props: "text and htmlFor",
+    props: "text, htmlFor, optional id and required",
     example:
       'h.div.children(Label(h, { text: "Transactions shown", htmlFor: "count" }), h.output.id("count").children("4 of 12"))',
     keywords: ["typography", "form field label", "accessible name", "output", "association"],
@@ -178,10 +234,35 @@ const guides = {
     constraints: ["Use a gap when the groups need only visual space."],
     related: ["Stack", "Section"],
   },
+  Icon: {
+    preview: optics,
+    purpose: "Draw a named glyph or custom symbol with shared sizing and optical alignment.",
+    props:
+      "glyph, either decorative: true or label, optional size (inline, sm, md, lg, xl or display) and tone",
+    example:
+      'import { spark } from "@flick/ui/icons"\nIcon(h, { glyph: spark, decorative: true, size: "inline", tone: "violet" })',
+    keywords: [
+      "glyph",
+      "svg icon",
+      "symbol",
+      "decorative icon",
+      "inline icon",
+      "custom icon",
+      "optical alignment",
+      "cap height",
+      ...glyphNames.map((name) => name + " icon"),
+    ],
+    constraints: [
+      "Label an informative icon. Mark it decorative beside equivalent text or inside a button.",
+      "Use inline to align with capital letters. Keep optical corrections in the glyph definition.",
+    ],
+    related: ["IconButton", "Button", "Identity"],
+  },
   Button: {
     preview: editor,
     purpose: "Send a message from a named action.",
-    props: "label, onPress or explicit form type, intent, size, loading and disabled",
+    props:
+      "label, onPress or explicit form type, optional icon (an Icon view), intent, size, loading and disabled",
     example: 'Button(h, { label: "Save changes", onPress: Edit.Save() })',
     keywords: [
       "action",
@@ -192,26 +273,30 @@ const guides = {
       "cta",
       "click",
       "loading button",
+      "button with icon",
+      "icon and text",
     ],
     constraints: [
       "onPress takes a message. Use type submit or reset without onPress for native forms.",
+      "Pass a decorative Icon in the icon slot. The button’s label names the action.",
     ],
-    related: ["ButtonGroup", "IconButton", "ConfirmDialog"],
+    related: ["Icon", "ButtonGroup", "IconButton", "ConfirmDialog"],
   },
   IconButton: {
     preview: editor,
     purpose: "Give a compact icon action an accessible name.",
-    props: "label, icon content, onPress or form type, intent and size",
-    example: 'IconButton(h, { label: "Undo changes", icon: h.span("↶"), onPress: Edit.Undo() })',
-    keywords: ["action", "icon only", "symbol", "toolbar button", "undo", "compact action"],
-    constraints: ["Describe the action in the label. Keep the icon decorative."],
-    related: ["Button", "ButtonGroup"],
+    props: "label, icon (an Icon view), onPress or form type, intent and size",
+    example:
+      'import { Icon } from "@flick/ui"\nimport { undo } from "@flick/ui/icons"\nIconButton(h, { label: "Undo changes", icon: Icon(h, { glyph: undo, decorative: true }), onPress: Edit.Undo() })',
+    keywords: ["action", "icon only", "toolbar button", "undo", "redo", "compact action"],
+    constraints: ["Name the action on the button. Pass a decorative Icon view in its icon slot."],
+    related: ["Icon", "Button", "ButtonGroup"],
   },
   ButtonGroup: {
     preview: editor,
     purpose: "Group buttons that act on the same content.",
     props: "label and button children",
-    example: 'ButtonGroup(h, { label: "Edit history" }, undo, redo)',
+    example: 'ButtonGroup(h, { label: "Edit history" }, undoButton, redoButton)',
     keywords: ["action", "button row", "toolbar", "group actions", "related buttons"],
     constraints: ["Name the group and give each child its own action label."],
     related: ["Button", "IconButton", "ActionBar"],
@@ -219,8 +304,8 @@ const guides = {
   ActionBar: {
     preview: editor,
     purpose: "Keep a primary action, a secondary action and feedback together at narrow widths.",
-    props: "primary content, optional secondary content, status as text or content, id",
-    example: 'ActionBar(h, { primary: save, secondary: editActions, status: "Unsaved changes" })',
+    props: "primary, optional secondary, visible status or screen-reader announcement, id",
+    example: 'ActionBar(h, { primary: save, secondary: editActions, announcement: "Saved" })',
     keywords: [
       "action",
       "form actions",
@@ -452,7 +537,7 @@ const guides = {
     related: ["Notice", "Text"],
   },
   Avatar: {
-    preview: balances,
+    preview: access,
     purpose: "Identify a person or organization with an image or initials.",
     props: "name, src, size and decorative",
     example: 'Avatar(h, { name: "Rae Kim", decorative: true })',
@@ -728,7 +813,20 @@ function entries(project: Project): readonly Entry[] {
   return visible.map((entry) => {
     if (!entry.related?.some((name) => preferred.has(name))) return entry
     const related = entry.related.map((name) => preferred.get(name) ?? name)
-    return { ...entry, related: [...new Set(related)].filter((name) => name !== entry.name) }
+    const choice = {
+      ...entry,
+      related: [...new Set(related)].filter((name) => name !== entry.name),
+    }
+    // The project's Icon can have its own props. Keep the consuming example
+    // useful without recommending an import that the guard would reject.
+    if (entry === builtins.get("IconButton") && preferred.has("Icon")) {
+      choice.example =
+        'IconButton(h, { label: "Undo changes", icon: undoIcon, onPress: Edit.Undo() })'
+      choice.constraints = [
+        "Name the action on the button. Run flick inspect Icon to build undoIcon with the project’s component.",
+      ]
+    }
+    return choice
   })
 }
 

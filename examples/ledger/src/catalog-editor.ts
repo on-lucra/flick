@@ -9,15 +9,17 @@ import {
   Container,
   Grid,
   Heading,
+  Icon,
   IconButton,
+  Inline,
   RadioGroup,
   Screen,
   Select,
   SettingsGroup,
-  Text,
   TextArea,
   TextField,
 } from "@flick/ui"
+import { check, mail, redo as redoGlyph, undo } from "@flick/ui/icons"
 import { LedgerPanel } from "./ledger-panel.js"
 
 const schedules = [
@@ -41,7 +43,7 @@ const Reminder = Schema.Struct({
 type Reminder = typeof Reminder.Type
 const initial: Reminder = {
   subject: "Invoice reminder",
-  body: "Hi there,\n\nYour invoice is ready to review. Reply if you have any questions.",
+  body: "Hi there,\n\nYour invoice is ready.\nReply if you have questions.",
   delivery: "email",
   schedule: "before",
   copy: true,
@@ -88,43 +90,29 @@ export const Controls = Html.component({
   },
   view: (h, { draft, saved, redo }) => {
     const dirty = changed(draft, saved)
-    const arrow = (path: string) =>
-      h.svg
-        .attrs({
-          viewBox: "0 0 24 24",
-          fill: "none",
-          stroke: "currentColor",
-          "stroke-width": "2",
-          "stroke-linecap": "round",
-          "stroke-linejoin": "round",
-        })
-        .children(h.path.attr("d", path))
     const footer = ActionBar(h, {
-      status: Text(h, {
-        role: "label",
-        text: dirty ? "Unsaved changes" : redo ? "Changes undone" : "Changes saved",
-        tone: dirty ? "warning" : redo ? "muted" : "positive",
-      }),
+      announcement: dirty ? "Edited" : redo ? "Changes undone" : "Saved",
       secondary: ButtonGroup(
         h,
         { label: "Edit history" },
         IconButton(h, {
           label: "Undo changes",
-          intent: "secondary",
+          intent: "quiet",
           onPress: Edit.Undo(),
           disabled: !dirty,
-          icon: arrow("M9 4 3 10l6 6M3 10h12a5 5 0 0 1 0 10h-2"),
+          icon: Icon(h, { glyph: undo, decorative: true }),
         }),
         IconButton(h, {
           label: "Redo changes",
-          intent: "secondary",
+          intent: "quiet",
           onPress: Edit.Redo(),
           disabled: !redo,
-          icon: arrow("M15 4l6 6-6 6M21 10H9a5 5 0 0 0 0 10h2"),
+          icon: Icon(h, { glyph: redoGlyph, decorative: true }),
         }),
       ),
       primary: Button(h, {
-        label: "Save changes",
+        label: dirty ? "Save changes" : "Saved",
+        ...(!dirty && { icon: Icon(h, { glyph: check, decorative: true, size: "sm" }) }),
         onPress: Edit.Save(),
         disabled: !dirty || !valid(draft),
       }),
@@ -138,14 +126,19 @@ export const Controls = Html.component({
         LedgerPanel(
           h,
           {
-            header: Heading(h, { level: 1, text: "Invoice reminder" }),
+            header: Inline(
+              h,
+              { gap: "md" },
+              Icon(h, { glyph: mail, decorative: true, size: "xl", tone: "blue" }),
+              Heading(h, { level: 1, size: "display", text: "Invoice alert" }),
+            ),
             footer,
             padding: "xl",
             gap: "xl",
           },
           Grid(
             h,
-            { columns: 2, gap: "2xl" },
+            { columns: 2, gap: "xl" },
             SettingsGroup(
               h,
               { title: "Template" },

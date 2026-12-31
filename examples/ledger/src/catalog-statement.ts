@@ -8,6 +8,7 @@ import {
   Divider,
   Facts,
   Heading,
+  Icon,
   Identity,
   Inline,
   Label,
@@ -22,6 +23,7 @@ import {
   Stack,
   Text,
 } from "@flick/ui"
+import { calendar } from "@flick/ui/icons"
 import { LedgerPanel } from "./ledger-panel.js"
 import { language, TransferAmount } from "./transfer.js"
 
@@ -97,7 +99,7 @@ export const Structure = Html.component({
           rows.map((row) =>
             Identity(h, {
               leading: Text(h, {
-                text: "May " + String(row.day).padStart(2, "0"),
+                text: String(row.day).padStart(2, "0"),
                 role: "caption",
                 tone: "muted",
               }),
@@ -125,11 +127,20 @@ export const Structure = Html.component({
           {
             padding: "xl",
             gap: "xl",
-            header: Stack(
+            header: Inline(
               h,
-              { gap: "xs" },
-              Text(h, { role: "caption", tone: "muted", text: "Print shop · Account ending 8216" }),
-              Heading(h, { level: 1, text: "May statement" }),
+              { gap: "md" },
+              Icon(h, { glyph: calendar, decorative: true, size: "display", tone: "orange" }),
+              Stack(
+                h,
+                { gap: "xs" },
+                Text(h, {
+                  role: "caption",
+                  tone: "muted",
+                  text: "Print shop · Account ending 8216",
+                }),
+                Heading(h, { level: 1, text: "May statement" }),
+              ),
             ),
           },
           Split(h, { gap: "2xl" }, summary, entries),

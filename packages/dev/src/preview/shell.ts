@@ -1,3 +1,6 @@
+import "@flick/ui/allo.css"
+import type { IconGlyph } from "@flick/ui"
+
 function element<T extends HTMLElement = HTMLElement>(id: string) {
   const node = document.querySelector<T>("#" + id)
   if (!node) throw new Error("Missing preview control: " + id)
@@ -21,6 +24,8 @@ const status = element("status")
 const narrow = matchMedia("(max-width: 800px)")
 const params = new URL(location.href).searchParams
 let current = params.get("case") ?? ""
+let collapsed = params.get("sidebar") === "hide"
+const folded = new Set<string>()
 let started = performance.now()
 let names: string[] = []
 let browser: Window["__flickBrowse"]
@@ -32,21 +37,40 @@ for (const control of [size, mode]) {
   }
 }
 
-function drawer(show: boolean) {
-  if (!show && !library.hasAttribute("data-open")) return
-  const active = narrow.matches && show
-  library.toggleAttribute("data-open", active)
-  menu.setAttribute("aria-expanded", String(active))
-  element("shade").hidden = !active
+function setSidebar(show: boolean, focus = true) {
+  const modal = narrow.matches && show
+  if (!narrow.matches) collapsed = !show
+  document.body.toggleAttribute("data-collapsed", collapsed)
+  library.toggleAttribute("data-open", modal)
+  menu.setAttribute("aria-expanded", String(show))
+  element("shade").hidden = !modal
   const main = board.parentElement
-  if (main) main.inert = active
-  if (active) search.focus()
-  else if (narrow.matches) menu.focus()
+  if (main) main.inert = modal
+  if (!focus) return
+  if (show) {
+    const active = list.querySelector<HTMLButtonElement>("details[open] > [aria-current]")
+    const target = active ?? element("close")
+    target.focus({ preventScroll: true })
+    target.scrollIntoView({ block: "nearest" })
+  } else menu.focus()
+  syncUrl()
 }
 
-menu.onclick = () => drawer(true)
-element("shade").onclick = element("close").onclick = () => drawer(false)
-narrow.onchange = () => drawer(false)
+menu.onclick = () => setSidebar(true)
+element("shade").onclick = element("close").onclick = () => setSidebar(false)
+narrow.onchange = () => {
+  const show = !narrow.matches && !collapsed
+  const moveFocus = show
+    ? document.activeElement === menu
+    : library.contains(document.activeElement)
+  setSidebar(show, moveFocus)
+}
+setSidebar(!narrow.matches && !collapsed, false)
+
+function tint() {
+  document.documentElement.style.colorScheme = mode.value === "system" ? "light dark" : mode.value
+}
+tint()
 
 function viewport() {
   const w = board.clientWidth
@@ -83,6 +107,7 @@ function syncUrl() {
   options.set("case", current)
   if (current) open.href = "/__flick/frame?" + options
   options.set("size", size.value)
+  if (collapsed) options.set("sidebar", "hide")
   if (location.search !== "?" + options) history.replaceState(null, "", "?" + options)
 }
 
@@ -91,6 +116,7 @@ size.onchange = () => {
   syncUrl()
 }
 mode.onchange = () => {
+  tint()
   const html = frame.contentDocument?.documentElement
   if (html) html.dataset.flickMode = mode.value
   syncUrl()
@@ -114,16 +140,61 @@ function mark(state: "loading" | "ready" | "error", message?: string) {
   error.textContent = message ?? ""
 }
 
+function humanize(value: string) {
+  return value
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/[-_]+/g, " ")
+    .replace(/^\p{Ll}/u, (first) => first.toLocaleUpperCase())
+}
+
 function split(name: string) {
   const slash = name.indexOf("/")
-  return { group: name.slice(0, slash), label: name.slice(slash + 1) }
+  const meta = browser?.navigation.get(name)
+  return {
+    group: meta?.group?.trim() || (slash < 0 ? "Cases" : humanize(name.slice(0, slash))),
+    label: meta?.label?.trim() || humanize(name.slice(slash + 1)),
+    glyph: meta?.glyph,
+    tone: meta?.tone,
+  }
+}
+
+// The shell stays outside the mounted Effect tree. Draw only a case's own
+// path data, preserving its optical correction without parsing markup.
+function symbol(glyph?: IconGlyph, tone?: string) {
+  const ns = "http://www.w3.org/2000/svg"
+  const svg = document.createElementNS(ns, "svg")
+  svg.setAttribute("aria-hidden", "true")
+  const [x, y] = glyph?.shift ?? [0, 0]
+  svg.setAttribute("viewBox", [-x, -y, 24, 24].join(" "))
+  if (tone) svg.dataset.tone = tone
+  const path = document.createElementNS(ns, "path")
+  path.setAttribute(
+    "d",
+    glyph?.path ??
+      "M8 3.8h8q4.2 0 4.2 4.2v8q0 4.2-4.2 4.2H8Q3.8 20.2 3.8 16V8Q3.8 3.8 8 3.8ZM4 9h16",
+  )
+  if (glyph && !glyph.stroke) {
+    path.setAttribute("fill", "currentColor")
+    path.setAttribute("fill-rule", "evenodd")
+    path.setAttribute("stroke", "none")
+  } else if (glyph) path.setAttribute("stroke-width", "2.4")
+  svg.append(path)
+  if (glyph?.detail) {
+    const detail = document.createElementNS(ns, "path")
+    detail.setAttribute("d", glyph.detail)
+    detail.setAttribute("fill", "white")
+    detail.setAttribute("opacity", "0.6")
+    detail.setAttribute("stroke", "none")
+    svg.append(detail)
+  }
+  return svg
 }
 
 function buttons() {
-  return Array.from(list.querySelectorAll("button"))
+  return Array.from(list.querySelectorAll<HTMLButtonElement>("details[open] > button"))
 }
 
-function select(name: string) {
+function select(name: string, dismiss = true) {
   if (!browser) return
   started = performance.now()
   current = name
@@ -131,15 +202,17 @@ function select(name: string) {
   const { group, label } = split(name)
   const prefix = document.createElement("span")
   prefix.textContent = group
-  title.replaceChildren(prefix, label)
+  const selected = document.createElement("strong")
+  selected.textContent = label
+  title.replaceChildren(prefix, selected)
   title.title = frame.title = name
   document.title = name + " · Flick"
   syncUrl()
-  for (const button of buttons()) {
+  for (const button of list.querySelectorAll("button")) {
     if (button.value === name) button.setAttribute("aria-current", "true")
     else button.removeAttribute("aria-current")
   }
-  if (library.hasAttribute("data-open")) drawer(false)
+  if (dismiss && library.hasAttribute("data-open")) setSidebar(false)
   mark("loading")
   browser.select(name, locale.value)
   element("source").textContent = frame.contentWindow?.__flickSource ?? ""
@@ -147,29 +220,46 @@ function select(name: string) {
 
 function filter() {
   const needle = search.value.trim().toLocaleLowerCase()
-  const groups = new Map<string, HTMLElement>()
+  const groups = new Map<string, HTMLDetailsElement>()
   for (const name of names) {
-    if (!name.toLocaleLowerCase().includes(needle)) continue
-    const { group, label } = split(name)
+    const { group, label, glyph, tone } = split(name)
+    if (
+      needle &&
+      ![name, group + " " + label].some((value) => value.toLocaleLowerCase().includes(needle))
+    )
+      continue
     let section = groups.get(group)
     if (!section) {
-      section = document.createElement("section")
-      const heading = document.createElement("h3")
+      const area = document.createElement("details")
+      const heading = document.createElement("summary")
       heading.textContent = group
-      section.append(heading)
-      groups.set(group, section)
+      area.open = !!needle || !folded.has(group)
+      area.ontoggle = () => {
+        if (needle || !area.isConnected) return
+        if (area.open) folded.delete(group)
+        else folded.add(group)
+      }
+      area.append(heading)
+      section = area
+      groups.set(group, area)
     }
     const button = document.createElement("button")
     button.type = "button"
     button.value = name
-    button.textContent = label
+    const caption = document.createElement("span")
+    caption.textContent = label
+    button.append(symbol(glyph, tone), caption)
     button.title = name
     if (current === name) button.setAttribute("aria-current", "true")
     button.onclick = () => select(name)
     section.append(button)
   }
   list.replaceChildren(...groups.values())
-  if (!groups.size) list.textContent = needle ? "No matches" : "No cases"
+  if (!groups.size) {
+    const empty = document.createElement("p")
+    empty.textContent = needle ? "No matches" : "No cases"
+    list.append(empty)
+  }
 }
 
 search.oninput = filter
@@ -237,23 +327,32 @@ function cycle(control: HTMLSelectElement) {
 }
 
 document.addEventListener("keydown", (event) => {
-  if (event.altKey || event.metaKey || event.ctrlKey) return
+  if (event.isComposing || event.altKey || event.metaKey || event.ctrlKey) return
   if (event.key === "Escape" && library.hasAttribute("data-open")) {
-    drawer(false)
+    setSidebar(false)
+    return
+  }
+  if (event.target instanceof HTMLSelectElement) return
+  if (event.shiftKey && event.key === "B" && event.target !== search) {
+    event.preventDefault()
+    setSidebar(!library.checkVisibility())
     return
   }
   if (event.target === search) {
-    if (event.key === "Enter") buttons()[0]?.click()
+    if (event.key === "Enter") {
+      // Focus moves to the menu on mobile. Don't activate it a second time.
+      event.preventDefault()
+      buttons()[0]?.click()
+    }
     if (event.key === "ArrowDown") {
       event.preventDefault()
       buttons()[0]?.focus()
     }
     return
   }
-  if (event.target instanceof HTMLSelectElement) return
   if (event.key === "/") {
     event.preventDefault()
-    if (narrow.matches) drawer(true)
+    if (narrow.matches || collapsed) setSidebar(true)
     search.focus()
     search.select()
   } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -264,8 +363,10 @@ document.addEventListener("keydown", (event) => {
     const i = focused < 0 ? items.findIndex((button) => button.value === current) : focused
     const delta = event.key === "ArrowUp" ? -1 : 1
     const button = items[(i + delta + items.length) % items.length]
-    button?.click()
-    button?.focus()
+    if (button) {
+      select(button.value, false)
+      if (library.checkVisibility()) button.focus()
+    }
   } else if (event.shiftKey) {
     if (event.key === "R") reset.click()
     if (event.key === "V") cycle(size)

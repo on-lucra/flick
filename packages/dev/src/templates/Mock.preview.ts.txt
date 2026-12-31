@@ -1,5 +1,8 @@
+import "@flick/ui/allo.css"
 import "@flick/ui/styles.css"
 import "__THEME__"
+import type { PreviewNavigation } from "@flick/dev"
+import { person } from "@flick/ui/icons"
 import { Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
@@ -11,10 +14,12 @@ import {
   Card,
   Container,
   Heading,
+  Icon,
   Identity,
   Screen,
   TextField,
 } from "@flick/ui"
+import { check } from "@flick/ui/icons"
 
 const Message = UiSchema.TaggedEnum({
   Edit: { value: Schema.String },
@@ -38,7 +43,7 @@ const Example = Html.component({
       Container(
         h,
         { size: "sm", gap: "lg" },
-        Heading(h, { level: 1, text: "Profile" }),
+        Heading(h, { level: 1, text: "__LABEL__" }),
         Card(
           h,
           {
@@ -51,6 +56,7 @@ const Example = Html.component({
               status: model.saved ? "Changes saved" : "",
               primary: Button(h, {
                 label: "Save changes",
+                icon: Icon(h, { glyph: check, decorative: true }),
                 onPress: Message.Save(),
                 disabled: !model.name.trim() || model.saved,
               }),
@@ -68,3 +74,7 @@ const Example = Html.component({
 })
 export const previews = Case.make(Example, { default: {} })
 export const ready = { default: "#display-name" }
+
+export const navigation = {
+  default: { group: "Mocks", label: "__LABEL__", glyph: person, tone: "violet" },
+} satisfies PreviewNavigation<typeof previews>

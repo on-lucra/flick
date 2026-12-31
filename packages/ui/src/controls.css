@@ -1,5 +1,6 @@
 .fl-button-group,
-.fl-segments {
+.fl-segments,
+.fl-tab-list {
   display: flex;
   flex-wrap: wrap;
   gap: var(--fl-space-sm);
@@ -13,46 +14,47 @@
 .fl-button,
 .fl-input,
 .fl-choice input,
-.fl-segment span {
+.fl-segment input {
   box-sizing: border-box;
+  margin: 0;
   border: 1px solid var(--fl-field-line);
-  border-radius: var(--fl-radius-control);
   background: var(--fl-surface);
   color: var(--fl-text);
   transition:
     border-color var(--fl-fast),
     background-color var(--fl-fast),
-    box-shadow var(--fl-fast),
-    transform var(--fl-fast);
+    box-shadow var(--fl-fast);
 }
 
 .fl-button,
-.fl-input {
-  min-block-size: var(--fl-control);
+.fl-segment,
+.fl-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   max-inline-size: 100%;
-  padding: var(--fl-space-sm) var(--fl-space-md);
-  font: 400 var(--fl-type-body)/1.375 var(--fl-font);
+  font: var(--fl-weight-label) var(--fl-type-sm)/1.4 var(--fl-font);
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .fl-button {
   --fl-button-size: var(--fl-control);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  vertical-align: middle;
-  gap: var(--fl-space-sm);
   min-inline-size: min(var(--fl-button-size), 100%);
   min-block-size: var(--fl-button-size);
-  font-size: var(--fl-type-sm);
-  font-weight: 600;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  box-shadow: var(--fl-shadow-control);
+  padding: var(--fl-space-xs) var(--fl-space-md);
+  gap: 0.45em;
+  vertical-align: middle;
+  border-color: transparent;
+  border-radius: min(var(--fl-radius-action), var(--fl-button-size) / 2);
+  background: var(--fl-inset);
   cursor: pointer;
 }
 
 .fl-button--primary,
-.fl-choice input:checked {
+.fl-choice input:checked,
+.fl-segment input:checked {
   background: var(--fl-accent);
   border-color: var(--fl-accent);
   color: var(--fl-on-accent);
@@ -60,8 +62,6 @@
 
 .fl-button--quiet {
   background: transparent;
-  border-color: transparent;
-  box-shadow: none;
   color: var(--fl-accent);
 }
 
@@ -74,7 +74,7 @@
 .fl-button--sm {
   --fl-button-size: max(var(--fl-target-min, 1.75rem), calc(var(--fl-control) - 0.5rem));
   font-size: var(--fl-type-xs);
-  padding: var(--fl-space-xs) var(--fl-space-sm);
+  padding-inline: 0.75em;
 }
 
 .fl-icon-button {
@@ -91,14 +91,31 @@
   block-size: 1.25em;
 }
 
-.fl-button-icon > * {
+.fl-icon-button .fl-button-icon {
+  inline-size: 100%;
+  block-size: calc(var(--fl-button-size) - 2 * var(--fl-space-xs) - 2px);
+}
+
+.fl-button-icon > .fl-icon {
   max-inline-size: 100%;
   max-block-size: 100%;
 }
 
-.fl-button-icon > svg {
-  inline-size: 100%;
-  block-size: 100%;
+.fl-button-label,
+.fl-segment span,
+.fl-select-value span {
+  min-inline-size: 0;
+}
+
+/* Balance the leading around capitals. Leave line spacing between wrapped
+   lines, native editors and scripts without a Latin baseline alone. */
+@supports (text-box: trim-both cap alphabetic) {
+  :is(.fl-button-label, .fl-choice > span, .fl-segment span, .fl-select-value span):lang(
+      en, fr, es, it, de, nl, pt
+    ):dir(ltr) {
+    text-box: trim-both cap alphabetic;
+    padding-block: calc((1lh - 1cap) / 2);
+  }
 }
 
 .fl-button[aria-pressed="true"] {
@@ -138,8 +155,8 @@
 }
 
 .fl-field {
-  --fl-field-gap: calc(var(--fl-space-xs) + 0.125rem);
-  --fl-field-pad: calc(var(--fl-space-xs) + var(--fl-space-sm));
+  --fl-field-gap: max(0.375rem, var(--fl-space-sm));
+  --fl-field-radius: var(--fl-radius-field);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--fl-field-gap);
@@ -147,6 +164,27 @@
   overflow-wrap: anywhere;
 }
 
+.fl-field > .fl-label:not(.fl-label--hidden) {
+  padding-inline-start: min(var(--fl-space-xs), var(--fl-field-radius) / 3);
+}
+
+.fl-required {
+  white-space: nowrap;
+}
+.fl-required .fl-icon {
+  --fl-icon-size: 0.73em;
+  vertical-align: baseline;
+}
+
+@supports (width: 1cap) {
+  .fl-required .fl-icon {
+    --fl-icon-size: 1cap;
+    /* Baseline to cap height puts the center on the visible letterforms. */
+    vertical-align: calc((1cap - var(--fl-icon-size)) / 2);
+  }
+}
+
+.fl-visually-hidden,
 .fl-label--hidden {
   position: absolute;
   inline-size: 1px;
@@ -156,12 +194,27 @@
   white-space: nowrap;
 }
 
+.fl-input,
+.fl-select-value {
+  min-inline-size: 0;
+  padding: var(--fl-space-xs) var(--fl-field-pad);
+  font: var(--fl-weight-body) var(--fl-type-body)/1.375 var(--fl-font);
+}
+
 .fl-input {
   inline-size: 100%;
-  min-inline-size: 0;
-  padding-inline: var(--fl-field-pad);
-  box-shadow: inset 0 1px 2px var(--fl-shadow-ink);
+  min-block-size: var(--fl-control);
+  border: 0;
+  border-radius: var(--fl-field-radius);
+  background: var(--fl-inset);
   caret-color: var(--fl-accent);
+}
+
+@media (any-pointer: coarse), (max-width: 38rem) {
+  .fl-input,
+  .fl-select-value {
+    font-size: max(1rem, var(--fl-type-body));
+  }
 }
 
 .fl-input::placeholder {
@@ -170,9 +223,22 @@
 }
 
 textarea.fl-input {
-  resize: vertical;
-  resize: block;
+  --fl-editor-pad: max(0.625rem, var(--fl-space-sm));
+  padding-block: var(--fl-editor-pad);
+  resize: none;
   line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Keep the author's row count. Grow for edits and scroll once a long message
+   occupies the available reading area. Older engines retain native rows. */
+@supports (field-sizing: content) and (min-height: calc(attr(rows type(<number>), 4) * 1lh)) {
+  textarea.fl-input {
+    field-sizing: content;
+    min-block-size: calc(attr(rows type(<number>), 4) * 1lh + 2 * var(--fl-editor-pad));
+    max-block-size: max(9lh, 45dvh);
+    overflow: auto;
+  }
 }
 
 .fl-search,
@@ -183,52 +249,51 @@ textarea.fl-input {
   min-inline-size: 0;
 }
 
-.fl-search > svg {
+.fl-search > .fl-icon,
+.fl-select > .fl-icon {
   position: absolute;
   align-self: center;
-  inset-inline-start: var(--fl-field-pad);
-  inline-size: 1.125em;
-  block-size: 1.125em;
-  color: var(--fl-muted);
   pointer-events: none;
 }
 
+.fl-search > .fl-icon {
+  inset-inline-start: var(--fl-field-pad);
+  inline-size: calc(var(--fl-type-body) * 1.125);
+  block-size: calc(var(--fl-type-body) * 1.125);
+}
+
+.fl-search .fl-input::-webkit-search-decoration {
+  appearance: none;
+}
+
 .fl-search .fl-input {
+  appearance: none;
   padding-inline-start: calc(var(--fl-field-pad) + 1.125em + var(--fl-space-sm));
 }
 
-.fl-select select {
+.fl-select > .fl-icon {
+  inset-inline-end: var(--fl-field-pad);
+}
+
+.fl-select select,
+.fl-select-value {
   grid-area: 1 / 1;
+  padding-inline-end: calc(var(--fl-field-pad) + 1rem + var(--fl-space-sm));
+}
+
+.fl-select select {
   appearance: none;
   block-size: 100%;
-  padding-inline-end: calc(var(--fl-field-pad) + 1.25em);
   cursor: pointer;
 }
 
 .fl-select-value {
-  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
   position: relative;
-  align-content: center;
-  margin: 1px;
-  padding: var(--fl-space-sm) var(--fl-field-pad);
-  padding-inline-end: calc(var(--fl-field-pad) + 1.25em);
-  border-radius: max(0px, var(--fl-radius-control) - 1px);
-  background: var(--fl-surface);
+  border-radius: var(--fl-field-radius);
+  background: var(--fl-inset);
   color: var(--fl-text);
-  font: 400 var(--fl-type-body)/1.375 var(--fl-font);
-  pointer-events: none;
-}
-
-.fl-select::after {
-  content: "";
-  align-self: center;
-  position: absolute;
-  inset-inline-end: var(--fl-field-pad);
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
-  border: solid var(--fl-muted);
-  border-width: 0 0.125rem 0.125rem 0;
-  transform: translateY(-20%) rotate(45deg);
   pointer-events: none;
 }
 
@@ -245,33 +310,37 @@ textarea.fl-input {
 }
 
 .fl-choice {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--fl-space-sm);
   min-block-size: var(--fl-control);
   cursor: pointer;
 }
 
+.fl-choice input,
+.fl-choice > .fl-icon {
+  grid-area: 1 / 1;
+  justify-self: center;
+}
+
 .fl-choice input {
   appearance: none;
   display: grid;
   place-items: center;
-  margin: 0;
-  inline-size: 1.1875rem;
-  block-size: 1.1875rem;
-  flex: none;
+  inline-size: var(--fl-choice-size);
+  block-size: var(--fl-choice-size);
   border-radius: min(var(--fl-radius-inset), 0.375rem);
-  box-shadow: var(--fl-shadow-control);
   cursor: inherit;
 }
 
-.fl-checkbox:checked::before {
-  content: "";
-  inline-size: 0.375rem;
-  block-size: 0.6875rem;
-  border: solid currentColor;
-  border-width: 0 0.125rem 0.125rem 0;
-  transform: translateY(-8%) rotate(45deg);
+.fl-choice > .fl-icon {
+  color: var(--fl-on-accent);
+  pointer-events: none;
+}
+
+.fl-choice input:not(:checked) + .fl-icon {
+  display: none;
 }
 
 .fl-choice .fl-radio,
@@ -308,84 +377,99 @@ textarea.fl-input {
   margin-inline-start: 1rem;
 }
 
-/* Let the label set the intrinsic width. The native radio covers its entire segment. */
-.fl-segments {
+/* Cap the corner radius at one row even when translated labels wrap. */
+.fl-segments,
+.fl-tab-list {
   --fl-trim: 0.1875rem;
+  --fl-segment-size: calc(var(--fl-control) - 2 * var(--fl-trim));
+  --fl-rail-radius: var(--fl-radius-field);
   gap: 0.125rem;
   padding: var(--fl-trim);
-  border-radius: var(--fl-radius-control);
+  border-radius: var(--fl-rail-radius);
   background: var(--fl-inset);
-  box-shadow: inset 0 0 0 1px var(--fl-edge);
 }
 
-.fl-segment {
-  display: flex;
+.fl-segment,
+.fl-tab {
+  --fl-field-pad: max(0.75rem, var(--fl-space-md));
   position: relative;
   flex: 1 1 auto;
   min-inline-size: 0;
-  max-inline-size: 100%;
+  min-block-size: var(--fl-segment-size);
+  padding: var(--fl-space-xs) var(--fl-field-pad);
+  border-radius: max(0px, var(--fl-rail-radius) - var(--fl-trim));
+  color: var(--fl-muted);
 }
 
+/* Keep natural widths from 13em up. As the rail shrinks to 12em,
+   push sets of three or more to one choice per row. */
+.fl-segments:has(> :nth-child(3)) .fl-segment {
+  min-inline-size: clamp(0px, (13em - 100%) * 12, 100%);
+}
+
+/* The label sets the intrinsic width. The radio covers its entire segment. */
 .fl-segment input {
   appearance: none;
   position: absolute;
   inset: 0;
-  margin: 0;
   inline-size: 100%;
   block-size: 100%;
-  border-radius: var(--fl-radius-inset);
+  border-radius: inherit;
+  border-color: transparent;
+  background: transparent;
   cursor: pointer;
 }
 
 .fl-segment span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 100%;
-  min-inline-size: 0;
-  min-block-size: max(var(--fl-target-min, 0px), calc(var(--fl-control) - 2 * var(--fl-trim)));
-  padding: var(--fl-space-xs) var(--fl-field-pad);
-  border-radius: var(--fl-radius-inset);
-  border-color: transparent;
-  background: transparent;
-  text-align: center;
-  font: 600 var(--fl-type-sm)/1.35 var(--fl-font);
-  color: var(--fl-muted);
+  position: relative;
+  pointer-events: none;
 }
 
 .fl-segment input:checked + span {
-  color: var(--fl-text);
-  background: var(--fl-surface);
-  border-color: var(--fl-field-line);
-  box-shadow: var(--fl-shadow-control);
+  color: var(--fl-on-accent);
 }
 
 @media (hover: hover) {
-  .fl-input:enabled:hover,
   .fl-choice:hover input:enabled:not(:checked) {
     border-color: var(--fl-muted);
   }
 
-  .fl-button:is(.fl-button--quiet, .fl-button--secondary):not([data-disabled]):hover {
+  .fl-button--quiet:not([data-disabled]):hover {
     background: var(--fl-inset);
   }
 
-  .fl-button:is(.fl-button--primary, .fl-button--danger):not([data-disabled]):hover {
-    box-shadow:
-      var(--fl-shadow-control),
-      0 2px 6px var(--fl-shadow-ink);
+  .fl-button--secondary:not([data-disabled]):hover {
+    background: color-mix(in srgb, var(--fl-text) 6%, var(--fl-inset));
   }
 
-  .fl-segment input:enabled:hover + span {
+  .fl-button:is(.fl-button--primary, .fl-button--danger):not([data-disabled]):hover {
+    box-shadow: var(--fl-shadow-control);
+  }
+
+  .fl-segment input:enabled:not(:checked):hover + span {
     color: var(--fl-text);
   }
 }
 
-.fl-button:not([data-disabled]):active,
+/* Press the contents so focus rings and extended row targets stay put. */
+.fl-button-icon,
+.fl-button-label,
+.fl-segment span,
+.fl-choice input,
+.fl-choice > .fl-icon {
+  transition: transform var(--fl-fast) cubic-bezier(0.2, 0.8, 0.3, 1.25);
+}
+
+.fl-button:not([data-disabled]):active > span,
 .fl-segment input:enabled:active + span,
-.fl-choice:active input:enabled {
-  transform: translateY(var(--fl-press));
-  box-shadow: inset 0 1px 2px var(--fl-shadow-ink);
+.fl-choice:active input:enabled,
+.fl-choice:active input:enabled + .fl-icon {
+  transform: scale(var(--fl-press-scale));
+  transition-duration: calc(var(--fl-fast) / 2);
+}
+
+.fl-icon-button:not([data-disabled]):active .fl-button-icon {
+  transform: scale(calc(2 * var(--fl-press-scale) - 1));
 }
 
 .fl-input:disabled,
@@ -394,14 +478,31 @@ textarea.fl-input {
 .fl-choice input:disabled {
   background: var(--fl-inset);
   color: var(--fl-muted);
-  border-color: var(--fl-edge);
+  border-color: transparent;
   box-shadow: none;
   cursor: not-allowed;
   opacity: 1;
 }
 
-.fl-choice input:checked:disabled {
+.fl-button--quiet:is(:disabled, [data-disabled]):not([aria-busy="true"]) {
+  background: transparent;
+  color: var(--fl-muted);
+  opacity: 0.5;
+}
+
+.fl-choice input:disabled {
+  border-color: var(--fl-field-line);
+}
+
+.fl-choice input:checked:disabled,
+.fl-segment input:checked:disabled {
   background: var(--fl-muted);
+  border-color: var(--fl-muted);
+  color: var(--fl-surface);
+}
+
+.fl-choice input:disabled + .fl-icon,
+.fl-segment input:disabled:checked + span {
   color: var(--fl-surface);
 }
 
@@ -416,7 +517,17 @@ textarea.fl-input {
 }
 
 .fl-field .fl-input[aria-invalid="true"] {
-  border-color: var(--fl-danger);
+  box-shadow: 0 0 0 1.5px var(--fl-danger);
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .fl-input {
+    border: 1px solid var(--fl-field-line);
+  }
+
+  .fl-select-value {
+    margin: 1px;
+  }
 }
 
 .fl-hint,
@@ -426,7 +537,7 @@ textarea.fl-input {
 }
 
 .fl-error {
-  font-weight: 600;
+  font-weight: var(--fl-weight-label);
   color: var(--fl-danger);
 }
 
@@ -436,9 +547,12 @@ textarea.fl-input {
   outline-offset: 2px;
 }
 
+.fl-segment:focus-within {
+  z-index: 1;
+}
+
 .fl-segment input:focus-visible {
   outline-offset: 0;
-  z-index: 1;
 }
 
 @media (forced-colors: active) {
@@ -448,17 +562,28 @@ textarea.fl-input {
   }
 
   .fl-choice .fl-switch {
-    inline-size: 1.1875rem;
+    inline-size: 1.25rem;
   }
 
   .fl-choice input::before,
+  .fl-choice > .fl-icon,
   .fl-select-value,
-  .fl-select::after {
+  .fl-select > .fl-icon {
     display: none;
   }
 
-  .fl-button[aria-pressed="true"],
+  /* Let the OS supply one consistent ink and backdrop. A highlight fill
+     can disappear behind a browser's forced text backplate. */
+  .fl-button,
+  .fl-segment input:checked,
   .fl-segment input:checked + span {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+  }
+
+  .fl-button[aria-pressed="true"],
+  .fl-segment input:checked {
     border: 3px double ButtonText;
   }
 }

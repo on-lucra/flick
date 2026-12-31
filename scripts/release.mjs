@@ -12,7 +12,7 @@ import {
 } from "node:fs"
 import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
-import { basename, join } from "node:path"
+import { basename, dirname, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { parseArgs } from "node:util"
 import { inspectBundle } from "./size/inspect.mjs"
@@ -60,6 +60,8 @@ function pack(name) {
   const exports = Object.values(manifest.exports).flatMap((entry) =>
     typeof entry === "string" ? entry : Object.values(entry),
   )
+  // The optional font's binary and license are assets next to its exported CSS.
+  if (name === "ui") exports.push("./dist/fonts/Allo.woff2", "./dist/fonts/OFL.txt")
   for (const path of [...exports, ...Object.values(manifest.bin ?? {})]) {
     if (!paths.has(path)) throw new Error(`Missing ${path} in ${manifest.name}. Run pnpm build.`)
   }
@@ -121,7 +123,16 @@ function scaffold(app, flick) {
   if (project.locale?.default !== "en" || project.locale.currency !== "KWD")
     throw new Error("The starter did not adopt the selected language and currency.")
   run(app, flick, ["theme", "--check"])
-  project.theme = { name: "dinner", density: "compact", radius: 5 }
+  const family = "Allo, Allo Fallback, ui-rounded, system-ui, sans-serif"
+  project.theme = {
+    name: "dinner",
+    font: family,
+    display: family,
+    typography: { display: 34, displayWeight: 720 },
+    controlShape: "pill",
+    density: "compact",
+    radius: 14,
+  }
   project.locale.supported = languages
   project.components = [
     {
@@ -161,13 +172,14 @@ function checkConsumer(app, flick) {
   scaffold(app, flick)
   function check(stage, status) {
     copy(stage + "/controls.ts.txt", "src/controls.ts")
+    copy(stage + "/dinner.css.txt", "src/dinner.css")
     copy(stage + "/en.json.txt", "locales/en.json")
     copy(stage + "/fr.json.txt", "locales/fr.json")
     const args = ["check", "--json"]
     if (!status) args.push("--strict")
     const result = JSON.parse(run(app, flick, args, [status]))
-    // Three app modules, a starter preview and two sets of three translations.
-    if (result.scope !== "full" || result.files !== 10 || !Array.isArray(result.diagnostics))
+    // Three app modules, a stylesheet, a starter and two sets of three translations.
+    if (result.scope !== "full" || result.files !== 11 || !Array.isArray(result.diagnostics))
       throw new Error("Expected a full consumer check. Received " + JSON.stringify(result))
     return result
   }
@@ -178,6 +190,10 @@ function checkConsumer(app, flick) {
     ["src/controls.ts", "raw-surface"],
     ["src/controls.ts", "duplicate-component"],
     ["src/controls.ts", "noncanonical-import"],
+    ["src/controls.ts", "raw-icon"],
+    ["src/dinner.css", "raw-typography"],
+    ["src/dinner.css", "optical-offset"],
+    ["src/dinner.css", "field-consistency"],
     ["locales/en.json", "copy-length", "action"],
     ["locales/fr.json", "copy-placeholder", "heading"],
   ]) {
@@ -193,7 +209,7 @@ function checkConsumer(app, flick) {
   if (corrected.diagnostics.length)
     throw new Error("Expected a clean check of the same consumer files.")
   console.log(
-    `Guard caught ${rejected.diagnostics.length} control, component and copy issues · ${corrected.files} corrected files clean`,
+    `Guard caught ${rejected.diagnostics.length} issues · ${corrected.files} files clean after correction`,
   )
   return { rejected, corrected }
 }
@@ -237,6 +253,43 @@ function declarations(app) {
   return { versions, upstream }
 }
 
+function verifyFont(app, local, files) {
+  const directory = dirname(local.resolve("@flick/ui/allo.css"))
+  const license = read(join(directory, "OFL.txt"))
+  if (
+    !license.includes("Josh Puckett") ||
+    !license.includes("Inter Project Authors") ||
+    !license.includes("SIL OPEN FONT LICENSE Version 1.1")
+  )
+    throw new Error("Keep both font copyright notices and the OFL in the UI archive.")
+
+  const packaged = readFileSync(join(directory, "Allo.woff2"))
+  const font = files.find(({ name }) => name.endsWith(".woff2"))
+  if (
+    !font ||
+    packaged.toString("ascii", 0, 4) !== "wOF2" ||
+    !packaged.equals(readFileSync(join(app, "dist", font.name)))
+  )
+    throw new Error("Expected the packed Allo WOFF2 in the app output.")
+
+  const css = files
+    .filter(({ name }) => name.endsWith(".css"))
+    .map(({ name }) => read(join(app, "dist", name)))
+    .join("\n")
+  for (const part of [
+    basename(font.name),
+    "Allo Fallback",
+    "Noto Sans Arabic",
+    "size-adjust:",
+    "ascent-override:",
+    "descent-override:",
+    "line-gap-override:",
+  ]) {
+    if (!css.includes(part)) throw new Error("Missing Allo font or fallback in built CSS · " + part)
+  }
+  return font.bytes
+}
+
 async function production(app, local) {
   const { build, version } = await import(pathToFileURL(local.resolve("vite")))
   const result = await build({ root: app, configFile: false, envDir: false, logLevel: "warn" })
@@ -245,11 +298,15 @@ async function production(app, local) {
     throw new Error("Unexpected modules: " + bundle.violations.join(", "))
   for (const id of [
     "@flick/ui/dist/button.js",
+    "@flick/ui/dist/icon.js",
+    "@flick/ui/dist/icons.js",
+    "@flick/ui/dist/fonts/allo.css",
     "@flick/ui/dist/styles.css",
     "@flick/ui/dist/locale.js",
     "@flick/ui/dist/money.js",
     "flick.theme.css",
     "flick.locale.ts",
+    "src/dinner.css",
     ...languages.map((tag) => "locales/" + tag + ".json"),
   ]) {
     if (!bundle.modules.includes(id)) throw new Error("Missing production module " + id)
@@ -259,7 +316,10 @@ async function production(app, local) {
     if (statSync(join(app, "dist", file.name)).size !== file.bytes)
       throw new Error("Unexpected production output size for " + file.name)
   }
-  console.log(`Vite ${version} · ${bundle.js.bytes} JS bytes · ${bundle.css.bytes} CSS bytes`)
+  const fontBytes = verifyFont(app, local, bundle.files)
+  console.log(
+    `Vite ${version} · ${bundle.js.bytes} JS bytes · ${bundle.css.bytes} CSS bytes · ${fontBytes} WOFF2 bytes`,
+  )
   return { version, ...bundle }
 }
 

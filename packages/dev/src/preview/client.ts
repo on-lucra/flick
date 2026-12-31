@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect"
 import * as BrowserCase from "effect/ui/html/testing/BrowserCase"
-import { discover, type Entry } from "./cases.js"
+import { discover, type Entry, type Link } from "./cases.js"
 
 type Status = { state: "ready"; id: string } | { state: "error"; message: string }
 declare global {
@@ -10,6 +10,7 @@ declare global {
     __flickSource?: string
     __flickBrowse?: {
       errors: string[]
+      navigation: Map<string, Link>
       languages: string[]
       select(id: string, locale: string): void
     }
@@ -53,6 +54,8 @@ function deadline(message: string) {
 }
 
 addEventListener("pagehide", () => active.abort(), { once: true })
+// Let the component see the submit first. Never leave the local preview.
+document.addEventListener("submit", (event) => event.preventDefault())
 addEventListener("error", (event) => fail(event.error ?? event.message))
 addEventListener("unhandledrejection", (event) => fail(event.reason))
 document.addEventListener(
@@ -144,6 +147,7 @@ async function start() {
   if (browsing) {
     window.__flickBrowse = {
       errors,
+      navigation: new Map(Array.from(entries, ([id, entry]) => [id, entry.link])),
       languages: Object.keys(languages),
       select(id, locale) {
         const entry = entries.get(id)

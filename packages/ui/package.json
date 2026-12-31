@@ -26,6 +26,11 @@
       "import": "./dist/button.js"
     },
     "./styles.css": "./dist/styles.css",
+    "./allo.css": "./dist/fonts/allo.css",
+    "./icons": {
+      "types": "./dist/icons.d.ts",
+      "import": "./dist/icons.js"
+    },
     "./locale": {
       "types": "./dist/locale.d.ts",
       "import": "./dist/locale.js"

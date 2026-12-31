@@ -1,5 +1,6 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
+import { fieldLabel } from "./field-label.js"
 import { nonblank } from "./required.js"
 import type { Space, ThemeMode, Tone } from "./theme.js"
 
@@ -169,23 +170,39 @@ export function Text<M>(
   h: Html.H<M>,
   props: {
     readonly text: string
-    readonly role?: "body" | "label" | "caption" | "metric"
+    readonly role?: "body" | "label" | "caption" | "metric" | "mono"
     readonly tone?: Tone | "muted"
     readonly id?: string
   },
 ) {
   return h.span
-    .class("fl-text", `fl-text--${props.role ?? "body"}`, props.tone && `fl-tone-${props.tone}`)
+    .class(
+      "fl-text",
+      `fl-text--${props.role ?? "body"}`,
+      props.role === "label" &&
+        /^[\p{Script=Latin}0-9]{1,10}$/u.test(props.text) &&
+        "fl-label-word",
+      props.tone && `fl-tone-${props.tone}`,
+    )
     .attr("id", props.id)
     .children(props.text)
 }
 
 export function Heading<M>(
   h: Html.H<M>,
-  props: { readonly level: 1 | 2 | 3 | 4 | 5 | 6; readonly text: string; readonly id?: string },
+  props: {
+    readonly level: 1 | 2 | 3 | 4 | 5 | 6
+    readonly text: string
+    /** Visual emphasis only. The level always determines the HTML heading. */
+    readonly size?: "body" | "title" | "display" | "poster"
+    readonly id?: string
+  },
 ) {
   const tag = `h${props.level}` as const
-  return h[tag].class("fl-heading").attr("id", props.id).children(props.text)
+  return h[tag]
+    .class("fl-heading", props.size && `fl-heading--${props.size}`)
+    .attr("id", props.id)
+    .children(props.text)
 }
 
 /** Shared by Link and Breadcrumbs. Resolve only for validation, preserving the relative address. */
@@ -226,12 +243,17 @@ export function Link<M>(
 
 export function Label<M>(
   h: Html.H<M>,
-  props: { readonly text: string; readonly htmlFor: string; readonly id?: string },
+  props: {
+    readonly text: string
+    readonly htmlFor: string
+    readonly id?: string
+    readonly required?: boolean
+  },
 ) {
   return h.label
     .class("fl-label")
     .attrs({ id: props.id, for: nonblank(props.htmlFor, "Label.htmlFor") })
-    .children(nonblank(props.text, "Label.text"))
+    .children(fieldLabel(h, nonblank(props.text, "Label.text"), props.required))
 }
 
 export function Divider<M>(h: Html.H<M>, props: { readonly id?: string } = {}) {

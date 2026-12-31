@@ -1,31 +1,28 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Button as KitButton, type ButtonElement } from "effect/ui/kit/Button"
+import type { IconView } from "./icon.js"
 import { nonblank } from "./required.js"
 
 export type Action<M> =
   | { readonly onPress: M; readonly type?: "button"; readonly pressed?: boolean }
   | { readonly type: "submit" | "reset"; readonly onPress?: never; readonly pressed?: never }
 
-export type ButtonProps<M, R = never> = Action<M> & {
+export type ButtonProps<M> = Action<M> & {
   readonly id?: string
   readonly label: string
-  readonly icon?: View.Content<M, R>
+  readonly icon?: IconView<M>
   readonly intent?: "primary" | "secondary" | "danger" | "quiet"
   readonly size?: "sm" | "md"
   readonly disabled?: boolean
   readonly loading?: boolean
 }
 
-export type IconButtonProps<M, R = never> = ButtonProps<M, R> & {
-  readonly icon: View.Content<M, R>
+export type IconButtonProps<M> = ButtonProps<M> & {
+  readonly icon: IconView<M>
 }
 
-function action<M, R>(
-  h: Html.H<M>,
-  props: ButtonProps<M, R>,
-  iconOnly: boolean,
-): ButtonElement<M, R> {
+function action<M>(h: Html.H<M>, props: ButtonProps<M>, iconOnly: boolean): ButtonElement<M> {
   const label = nonblank(props.label, iconOnly ? "IconButton.label" : "Button.label")
   const busy = props.loading === true
   return KitButton(h, {
@@ -51,17 +48,17 @@ function action<M, R>(
     .children(
       props.icon !== undefined &&
         h.span.class("fl-button-icon").attr("aria-hidden", "true").children(props.icon),
-      !iconOnly && label,
+      !iconOnly && h.span.class("fl-button-label").children(label),
     )
 }
 
 /** A press sends a message. Only an explicit submit can submit a form. */
-export function Button<M, R = never>(h: Html.H<M>, props: ButtonProps<NoInfer<M>, R>) {
+export function Button<M>(h: Html.H<M>, props: ButtonProps<NoInfer<M>>) {
   return action(h, props, false)
 }
 
 /** The icon is decorative. Give the action a short, stable accessible name. */
-export function IconButton<M, R = never>(h: Html.H<M>, props: IconButtonProps<NoInfer<M>, R>) {
+export function IconButton<M>(h: Html.H<M>, props: IconButtonProps<NoInfer<M>>) {
   return action(h, props, true)
 }
 

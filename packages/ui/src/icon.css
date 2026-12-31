@@ -1,0 +1,76 @@
+.fl-icon {
+  --fl-icon-size: 1.25rem;
+  display: inline-block;
+  flex: none;
+  inline-size: var(--fl-icon-size);
+  block-size: var(--fl-icon-size);
+  vertical-align: -0.125em;
+  vertical-align: calc((1cap - var(--fl-icon-size)) / 2);
+}
+
+.fl-icon--inline {
+  /* The drawing fills roughly four fifths of its square. */
+  --fl-icon-size: 0.9em;
+}
+
+@supports (width: 1cap) {
+  .fl-icon--inline {
+    --fl-icon-size: 1.24cap;
+  }
+}
+
+.fl-icon--sm {
+  --fl-icon-size: 1rem;
+}
+
+.fl-icon--lg {
+  --fl-icon-size: 1.5rem;
+}
+
+.fl-icon--xl {
+  --fl-icon-size: 2.5rem;
+}
+
+.fl-icon--display {
+  --fl-icon-size: 4rem;
+}
+
+.fl-icon--mirror:dir(rtl) {
+  scale: -1 1;
+}
+
+.fl-icon-detail {
+  fill: white;
+  fill-opacity: 0.6;
+  stroke: none;
+}
+
+.fl-tone-blue {
+  color: var(--fl-blue);
+}
+
+.fl-tone-pink {
+  color: var(--fl-pink);
+}
+
+.fl-tone-violet {
+  color: var(--fl-violet);
+}
+
+.fl-tone-orange {
+  color: var(--fl-orange);
+}
+
+.fl-tone-green {
+  color: var(--fl-green);
+}
+
+.fl-tone-yellow {
+  color: var(--fl-yellow);
+}
+
+@media (forced-colors: active) {
+  .fl-icon-detail {
+    display: none;
+  }
+}

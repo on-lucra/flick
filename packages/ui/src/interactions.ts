@@ -110,7 +110,7 @@ export function ConfirmDialog<M>(
                 "aria-busy": busy ? "true" : undefined,
               }),
           )
-          .children(trigger),
+          .children(h.span.class("fl-button-label").children(trigger)),
         dialog.portal(h.div)?.children(
           dialog.backdrop(h.div.class("fl-dialog-backdrop")),
           dialog.viewport(h.div.class("fl-dialog-viewport")).children(
@@ -123,7 +123,7 @@ export function ConfirmDialog<M>(
                   .initialFocus(
                     dialog.close(h.button.class("fl-button fl-button--secondary fl-button--md")),
                   )
-                  .children(cancel),
+                  .children(h.span.class("fl-button-label").children(cancel)),
                 Button(h, {
                   label: confirm,
                   intent,

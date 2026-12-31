@@ -103,17 +103,15 @@ async function render() {
   if (scope.kind === "all") await node("scripts/starter.mjs")
   for (const app of scope.apps) {
     const root = "examples/" + app
-    const name = app === "ledger" ? "Ledger" : "Fieldnotes"
+    const name = app[0].toUpperCase() + app.slice(1)
+    const extra = { ledger: "/confirm", fieldnotes: "/new", hello: "/optics" }[app]
     await node(cli, "theme", "--root", root, "--check")
     for (const [width, height, mode] of [
       [1200, 760, "light"],
       [390, 844, "dark"],
     ]) {
       const dest = ".flick/evidence/" + mode
-      const cases =
-        scope.kind === "all"
-          ? []
-          : [name + "/default", name + (app === "ledger" ? "/confirm" : "/new")]
+      const cases = scope.kind === "all" ? [] : [name + "/default", name + extra]
       mkdirSync(root + "/" + dest, { recursive: true })
       await run(
         process.execPath,

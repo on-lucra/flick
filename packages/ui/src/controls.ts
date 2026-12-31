@@ -1,6 +1,9 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Input } from "effect/ui/kit/Input"
+import { fieldLabel } from "./field-label.js"
+import { Icon } from "./icon.js"
+import { check, chevronDown, search } from "./icons.js"
 import { nonblank } from "./required.js"
 
 interface FieldProps {
@@ -25,9 +28,12 @@ interface TextEntryProps<M> extends LabeledField {
   readonly autoComplete?: string
 }
 
-export type SearchFieldProps<M> = TextEntryProps<M>
+export interface SearchFieldProps<M> extends TextEntryProps<M> {
+  /** Attach focus commands to the native input inside the field. */
+  readonly ref?: ReturnType<typeof Html.ref<"input">>
+}
 
-export interface TextFieldProps<M> extends TextEntryProps<M> {
+export interface TextFieldProps<M> extends SearchFieldProps<M> {
   readonly type?: "text" | "email" | "password" | "tel" | "url" | "date"
 }
 
@@ -78,10 +84,7 @@ function attributes(props: FieldProps) {
 }
 
 function label<M>(h: Html.H<M>, props: FieldProps) {
-  return [
-    nonblank(props.label, "Field label"),
-    props.required && h.span.attr("aria-hidden", "true").children(" *"),
-  ]
+  return fieldLabel(h, nonblank(props.label, "Field label"), props.required)
 }
 
 function details<M>(h: Html.H<M>, props: FieldProps) {
@@ -103,8 +106,9 @@ function field<M>(h: Html.H<M>, props: LabeledField, control: View.Content<M>) {
   )
 }
 
-function textInput<M>(h: Html.H<M>, props: TextEntryProps<M>, type: string) {
+function textInput<M>(h: Html.H<M>, props: SearchFieldProps<M>, type: string) {
   return Input(h, {
+    element: props.ref && h.input.ref(props.ref),
     props: { value: props.value, disabled: props.disabled },
     onUpdate: ({ value }) => props.onInput(value),
   })
@@ -125,19 +129,12 @@ export function SearchField<M>(h: Html.H<M>, props: SearchFieldProps<NoInfer<M>>
   return field(
     h,
     props,
-    h.span.class("fl-search").children(
-      h.svg
-        .attrs({
-          "aria-hidden": "true",
-          viewBox: "0 0 24 24",
-          fill: "none",
-          stroke: "currentColor",
-          "stroke-width": "2",
-          "stroke-linecap": "round",
-        })
-        .children(h.circle.attrs({ cx: "10", cy: "10", r: "7" }), h.path.attr("d", "m15 15 6 6")),
-      textInput(h, props, "search"),
-    ),
+    h.span
+      .class("fl-search")
+      .children(
+        Icon(h, { glyph: search, decorative: true, tone: "muted" }),
+        textInput(h, props, "search"),
+      ),
   )
 }
 
@@ -190,7 +187,11 @@ export function Select<M, const V extends string>(h: Html.H<M>, props: SelectPro
       .children(
         control,
         selected &&
-          h.span.class("fl-select-value").attr("aria-hidden", "true").children(selected.label),
+          h.span
+            .class("fl-select-value")
+            .attr("aria-hidden", "true")
+            .children(h.span.children(selected.label)),
+        Icon(h, { glyph: chevronDown, size: "sm", decorative: true, tone: "muted" }),
       ),
   )
 }
@@ -208,6 +209,7 @@ function toggle<M>(h: Html.H<M>, props: CheckboxProps<M>, asSwitch: boolean) {
       .attr("for", props.id)
       .children(
         props.disabled ? input : input.on("change", ({ checked }) => props.onChange(checked)),
+        !asSwitch && Icon(h, { glyph: check, size: "sm", decorative: true }),
         h.span.class("fl-label").children(label(h, props)),
       ),
     details(h, props),

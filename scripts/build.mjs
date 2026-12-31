@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process"
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
+import { copyFileSync, cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+import { apps } from "./scope.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 process.chdir(root)
@@ -22,6 +23,8 @@ const styles = readdirSync(ui)
 const css = styles.map((name) => readFileSync(join(ui, name), "utf8")).join("\n")
 writeFileSync("packages/ui/dist/styles.css", compileTheme() + "@layer flick {\n" + css + "\n}\n")
 
+cpSync(join(ui, "fonts"), "packages/ui/dist/fonts", { recursive: true })
+
 const dev = "packages/dev/src"
 for (const file of readdirSync(dev, { recursive: true, withFileTypes: true })) {
   if (!file.isFile() || file.name.endsWith(".ts")) continue
@@ -36,7 +39,8 @@ writeFileSync("packages/dev/dist/schema.json", JSON.stringify(schema, null, 2) +
 
 if (!process.argv.includes("--packages")) {
   const { loadProject, themeFile } = await import("../packages/dev/dist/index.js")
-  for (const app of ["examples/ledger", "examples/fieldnotes"]) {
+  for (const name of apps) {
+    const app = "examples/" + name
     themeFile(loadProject(app), process.argv.includes("--check"))
     run("tsc", "-p", app, "--pretty", "false")
     run("vite", "build", app, "--logLevel", "warn")

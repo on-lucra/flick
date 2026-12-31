@@ -1,0 +1,193 @@
+body {
+  margin: 0;
+}
+
+#hello {
+  --edge: min(4%, var(--fl-space-2xl));
+  padding: var(--fl-space-lg) var(--edge) var(--fl-space-xl);
+  gap: var(--fl-space-xl);
+}
+
+.hello-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--fl-space-md);
+}
+
+.hello-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fl-space-xs);
+  font: var(--fl-weight-display) var(--fl-type-display)/1 var(--fl-display);
+  letter-spacing: -0.06em;
+  direction: ltr;
+}
+
+.hello-stage {
+  flex: 1 0 auto;
+  display: grid;
+  align-items: center;
+  container-type: inline-size;
+}
+
+.greeting {
+  font: var(--fl-weight-display)
+    clamp(var(--fl-type-display), min(13.5cqi, 16.5dvh), var(--fl-type-poster))/1.045
+    var(--fl-display);
+  letter-spacing: -0.038em;
+  text-align: center;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.greeting .line {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: min(2cqi, var(--fl-space-lg));
+  row-gap: var(--fl-space-sm);
+}
+
+.greeting .line > :is(span, bdi) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  text-wrap: balance;
+}
+
+.hello-opening {
+  color: var(--fl-blue);
+}
+
+.hello-person {
+  color: var(--fl-orange);
+  font-weight: var(--fl-weight-label);
+}
+
+.greeting--name .line:first-child {
+  font-size: max(var(--fl-type-display), 65%);
+}
+
+.hello-middle {
+  color: var(--fl-green);
+  font-weight: var(--fl-weight-body);
+}
+
+.hello-bridge {
+  color: var(--fl-pink);
+  font-weight: var(--fl-weight-label);
+}
+
+.hello-ending {
+  color: var(--fl-violet);
+}
+
+.greeting:lang(ar) {
+  letter-spacing: normal;
+  line-height: 1.35;
+  font-size: clamp(var(--fl-type-display), min(12cqi, 12dvh), var(--fl-type-poster));
+}
+
+.hello-dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: calc(var(--fl-control) + 2 * var(--fl-space-sm));
+}
+.wishes .fl-button-group {
+  justify-content: center;
+  gap: var(--fl-space-xs);
+  border-radius: var(--fl-radius-action);
+  padding: var(--fl-space-sm);
+  background: var(--fl-inset);
+}
+
+.wishes .fl-icon-button {
+  --fl-button-size: calc(var(--fl-control) + var(--fl-space-xs));
+  font-size: var(--fl-type-title);
+}
+
+/* The yellow artwork needs more contrast when it names a small action. */
+.wishes .fl-tone-yellow {
+  color: light-dark(color-mix(in srgb, var(--fl-yellow) 68%, var(--fl-text)), var(--fl-yellow));
+}
+
+.wishes .fl-icon-button[aria-pressed="true"] {
+  background: var(--fl-surface);
+  border-color: transparent;
+  box-shadow: var(--fl-shadow-card);
+}
+
+.recipient {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--fl-space-sm);
+}
+
+@media (max-width: 28rem) {
+  #hello {
+    gap: var(--fl-space-lg);
+    padding-block: var(--fl-space-md);
+  }
+  .hello-nav {
+    gap: var(--fl-space-sm);
+  }
+  .hello-brand {
+    font-size: var(--fl-type-title);
+  }
+  .hello-nav .fl-button {
+    padding-inline: var(--fl-space-sm);
+  }
+  .wishes .fl-button-group {
+    justify-content: center;
+    border-radius: var(--fl-radius-card);
+  }
+  .wishes .fl-icon-button {
+    --fl-button-size: max(2.75rem, min(var(--fl-control), 12vw));
+  }
+}
+
+/* Make a taller composition when the device is held upright. */
+@container (max-width: 36rem) {
+  .greeting {
+    font-size: clamp(var(--fl-type-display), min(23cqi, 12dvh), var(--fl-type-poster));
+    line-height: 1.02;
+  }
+  .greeting:lang(en) .hello-opening,
+  .greeting:lang(en) .hello-bridge {
+    flex-basis: 100%;
+  }
+  .greeting:lang(en) .line:last-child {
+    font-size: max(var(--fl-type-display), 17cqi);
+  }
+  .greeting:lang(ar) {
+    font-size: clamp(var(--fl-type-display), min(19cqi, 12dvh), var(--fl-type-poster));
+  }
+  .greeting:lang(fr) {
+    font-size: clamp(var(--fl-type-display), min(19cqi, 11.5dvh), var(--fl-type-poster));
+    line-height: 1.08;
+  }
+}
+@media (max-width: 22rem) {
+  .hello-nav,
+  .hello-nav > .fl-inline {
+    justify-content: center;
+  }
+  .wishes .fl-button-group {
+    padding: var(--fl-space-xs);
+    gap: 0;
+  }
+  .wishes .fl-icon-button {
+    --fl-button-size: max(2.75rem, 12vw);
+  }
+}
+
+@media (forced-colors: active) {
+  .wishes .fl-icon-button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}

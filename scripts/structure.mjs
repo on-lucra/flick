@@ -1,5 +1,6 @@
 import { existsSync, globSync, readFileSync, realpathSync } from "node:fs"
 import { dirname, relative, resolve } from "node:path"
+import { apps } from "./scope.mjs"
 
 const text = (path) => readFileSync(path, "utf8")
 const json = (path) => JSON.parse(text(path))
@@ -60,7 +61,7 @@ function boundaries() {
   }
 }
 
-/** Read existing imports from both apps. No second parser in Flick's guard. */
+/** Read existing imports from the apps. No second parser in Flick's guard. */
 async function coverage() {
   const { parseSync } = await import("vite")
   const { catalog } = await import("../packages/dev/dist/registry.js")
@@ -69,7 +70,7 @@ async function coverage() {
   if (names.sort().join() !== entries.sort().join())
     throw new Error("Catalog and public UI exports differ.")
   const used = new Set()
-  for (const file of globSync("examples/{ledger,fieldnotes}/src/**/*.{ts,tsx}")) {
+  for (const file of globSync(apps.map((name) => "examples/" + name + "/src/**/*.{ts,tsx}"))) {
     const { module, errors } = parseSync(file, text(file))
     if (errors.length) throw new Error(file + " · " + errors[0].message)
     for (const statement of [...module.staticImports, ...module.staticExports]) {

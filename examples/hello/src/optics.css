@@ -1,0 +1,42 @@
+#optics {
+  text-align: center;
+}
+.optical-samples {
+  display: grid;
+  inline-size: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: var(--fl-space-sm);
+}
+.sample {
+  background: var(--fl-inset);
+  display: grid;
+  place-items: center;
+  min-block-size: 6.5rem;
+  border-radius: var(--fl-radius-card);
+}
+.optical-row {
+  padding: var(--fl-space-md);
+}
+.axis .sample,
+.optical-row.axis {
+  position: relative;
+}
+.axis .sample::before,
+.axis .sample::after,
+.optical-row.axis::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  border-block-start: 1px solid var(--fl-pink);
+  opacity: 0.65;
+  z-index: 1;
+  pointer-events: none;
+}
+.axis .sample::after {
+  top: 0;
+  bottom: 0;
+  inset-inline: 50% auto;
+  border: 0;
+  border-inline-start: 1px solid var(--fl-pink);
+}

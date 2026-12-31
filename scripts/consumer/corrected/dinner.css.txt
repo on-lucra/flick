@@ -1,0 +1,3 @@
+#dinner-heading {
+  font-size: clamp(var(--fl-type-title), 8cqi, var(--fl-type-display));
+}

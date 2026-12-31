@@ -36,7 +36,7 @@ export function Card<
 export function Badge<M>(h: Html.H<M>, props: { readonly text: string; readonly tone?: Tone }) {
   return h.span
     .class("fl-badge", `fl-tone-${props.tone ?? "neutral"}`)
-    .children(nonblank(props.text, "Badge.text"))
+    .children(h.span(nonblank(props.text, "Badge.text")))
 }
 
 let segmenter: Intl.Segmenter | undefined

@@ -9,20 +9,20 @@ import {
   Cluster,
   ConfirmDialog,
   DataView,
-  Divider,
   EmptyState,
   Facts,
   Heading,
+  Icon,
   IconButton,
   Identity,
   Inline,
   RadioGroup,
   Screen,
   SearchField,
-  Stack,
   Text,
   TextField,
 } from "@flick/ui"
+import { arrowRight, calendar, chevronRight } from "@flick/ui/icons"
 import {
   dollars,
   language,
@@ -33,7 +33,7 @@ import {
   transferDate,
 } from "./transfer.js"
 import { LedgerPanel } from "./ledger-panel.js"
-import { Engraving, Glyph, VendorMark, Wordmark } from "./marks.js"
+import { VendorMark, Wordmark } from "./marks.js"
 
 const title = Html.ref("title", "h1")
 const filterGroup = Html.ref("status", "fieldset")
@@ -203,18 +203,9 @@ export const Ledger = Html.component({
       h.div
         .class("ledger-frame")
         .children(
-          h.div
-            .class("ledger-heading")
-            .children(
-              Cluster(
-                h,
-                { justify: "between", gap: "sm" },
-                Heading(h, { level: 1, text: "Transfers", id: "transfers" })
-                  .ref(title)
-                  .attr("tabindex", "-1"),
-                model.phase === "ready" && model.rows.length > 0 && Outstanding(h, model.rows),
-              ),
-            ),
+          Heading(h, { level: 1, text: "Transfers", id: "transfers" })
+            .ref(title)
+            .attr("tabindex", "-1"),
           Book(h, model),
         ),
     ),
@@ -241,24 +232,14 @@ function Masthead(h: H) {
               { gap: "md" },
               h.span
                 .class("ledger-date")
-                .children(Glyph(h, "calendar"), transferDate("2026-09-22", true)),
+                .children(
+                  Icon(h, { glyph: calendar, size: "sm", decorative: true }),
+                  transferDate("2026-09-22", true),
+                ),
               Avatar(h, { name: "Mira Chen", size: "sm" }),
             ),
           ),
         ),
-    )
-}
-
-function Outstanding(h: H, rows: readonly Transfer[]) {
-  const pending = rows.filter((row) => row.status === "Pending")
-  return h.div
-    .class("ledger-outstanding")
-    .attr("role", "status")
-    .children(
-      Glyph(h, pending.length ? "clock" : "check"),
-      pending.length ? language.number(pending.length) + " awaiting approval" : "All approved",
-      pending.length > 0 &&
-        TransferAmount(h, { cents: pending.reduce((sum, row) => sum + BigInt(row.cents), 0n) }),
     )
 }
 
@@ -313,7 +294,7 @@ function Book(h: H, model: Model) {
         SearchField(h, {
           id: "search",
           label: "Search transfers",
-          placeholder: "Name or ID",
+          placeholder: "Search transfers",
           hideLabel: true,
           value: model.search,
           onInput: (search) => Message.Search({ search }),
@@ -337,7 +318,7 @@ function Book(h: H, model: Model) {
             .attr("aria-hidden", "true")
             .children(
               h.span("Recipient"),
-              h.span("Transfer ID"),
+              h.span("Date"),
               h.span("Status"),
               h.span.class("ledger-total").children("Amount"),
             ),
@@ -350,7 +331,7 @@ function Book(h: H, model: Model) {
     )
 }
 
-const tones = { Pending: "warning", Scheduled: "neutral", Sent: "positive" } as const
+const tones = { Pending: "warning", Scheduled: "accent", Sent: "positive" } as const
 
 function Entry(h: H, row: Transfer, model: Model) {
   const selected = row.id === model.selected
@@ -362,15 +343,18 @@ function Entry(h: H, row: Transfer, model: Model) {
         Identity(h, {
           id: "recipient-" + row.id,
           title: row.recipient,
-          detail: transferDate(row.date),
           leading: VendorMark(h, row.mark),
         }),
-        h.span.class("ledger-reference").children(row.id),
+        h.time.class("ledger-when").attr("datetime", row.date).children(transferDate(row.date)),
         Badge(h, { text: row.status, tone: tones[row.status] }),
         h.span.class("ledger-total").children(TransferAmount(h, row)),
         IconButton(h, {
           id: "view-" + row.id,
-          icon: Glyph(h, "next"),
+          icon: Icon(h, {
+            glyph: selected ? arrowRight : chevronRight,
+            decorative: true,
+            size: "sm",
+          }),
           label: "View " + row.id,
           intent: "quiet",
           size: "sm",
@@ -389,14 +373,15 @@ function Entry(h: H, row: Transfer, model: Model) {
 
 function Slip(h: H, row: Transfer, model: Model) {
   const memo = model.drafts[row.id] ?? row.memo
-  const value = h.header
+  const heading = h.header
     .class("ledger-value")
     .children(
-      Engraving(h),
-      h.span.class("ledger-slip-id").children(row.id + " / " + language.currency),
+      VendorMark(h, row.mark, "xl"),
+      Heading(h, { level: 2, text: row.recipient }),
+      h.span.class("ledger-reference").children(row.id + " · " + language.currency),
       TransferAmount(h, row),
-      h.span.class("ledger-payee").children(row.recipient),
     )
+
   return h.aside
     .class("ledger-slip")
     .attrs({ id: "transfer-details", "aria-label": "Transfer details" })
@@ -405,32 +390,26 @@ function Slip(h: H, row: Transfer, model: Model) {
         h,
         {
           as: "article",
-          padding: "none",
-          gap: "none",
-          header: value,
-          footer: Stack(h, { padding: "lg" }, Actions(h, row, model, memo !== row.memo)),
+          padding: "xl",
+          gap: "xl",
+          header: heading,
+          footer: Actions(h, row, model, memo !== row.memo),
         },
-        Stack(
-          h,
-          { gap: "lg", padding: "lg" },
-          Heading(h, { level: 2, text: "Transfer details" }),
-          Facts(h, {
-            items: [
-              { label: "From", value: "Operating •• 2914" },
-              { label: "To", value: "Checking •• " + row.bank },
-              { label: "Method", value: row.method },
-              { label: "Date", value: transferDate(row.date, true) },
-            ],
-          }),
-          Divider(h),
-          TextField(h, {
-            label: "Memo",
-            id: "memo",
-            value: memo,
-            placeholder: "Add a note",
-            onInput: (value) => Message.Edit({ value }),
-          }),
-        ),
+        Facts(h, {
+          items: [
+            { label: "From", value: "Operating •• 2914" },
+            { label: "To", value: "Checking •• " + row.bank },
+            { label: "Method", value: row.method },
+            { label: "Date", value: transferDate(row.date, true) },
+          ],
+        }),
+        TextField(h, {
+          label: "Memo",
+          id: "memo",
+          value: memo,
+          placeholder: "Add a note",
+          onInput: (value) => Message.Edit({ value }),
+        }),
       ),
     )
 }

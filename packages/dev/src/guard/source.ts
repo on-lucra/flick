@@ -1,8 +1,9 @@
 import { matchesGlob } from "node:path"
+import type { Swatch } from "@flick/ui/theme"
 import type { Context, ESTree } from "@oxlint/plugins"
 import { excerpt, inspectCopy } from "../copy.js"
 import type { CopyRole, Project } from "../types.js"
-import { definition, literal, nameOf, properties, resolve, tagOf } from "./ast.js"
+import { definition, importedSymbol, literal, nameOf, properties, resolve, tagOf } from "./ast.js"
 import { attributeRole, builder, domTag, inputControl } from "./html.js"
 import { ownership, suggestion } from "./ownership.js"
 import { containers, controls, propRole, requiredLabel, roleFor } from "./roles.js"
@@ -11,6 +12,15 @@ import { designValue } from "./style.js"
 
 type Arg = ESTree.Argument
 type Call = ESTree.CallExpression
+
+const swatches: Record<Swatch, true> = {
+  blue: true,
+  pink: true,
+  violet: true,
+  orange: true,
+  green: true,
+  yellow: true,
+}
 
 function blank(text: string) {
   return !text.replace(/[\p{Cc}\p{Cf}\s]+/gu, "")
@@ -80,7 +90,10 @@ export function source(context: Context, project: Project, file: string, report:
       severity: "error",
       rule: "missing-label",
       message: "Missing " + key + ".",
-      hint: "Provide a short, meaningful name.",
+      hint:
+        key === "Icon label"
+          ? "Give Icon a label or set decorative to true."
+          : "Provide a short, meaningful name.",
     })
   }
 
@@ -175,12 +188,63 @@ export function source(context: Context, project: Project, file: string, report:
     }
   }
 
+  function iconSlot(node: Call, value: ESTree.Expression) {
+    const source = importedSymbol(context, node.callee)?.from
+    if (source !== "@flick/ui" && source !== "@flick/ui/button") return
+    const icon = resolve(context, value)
+    if (!icon) return
+    const raw =
+      icon.type === "CallExpression"
+        ? builder(context, icon)
+        : icon.type === "MemberExpression"
+          ? tagOf(context, icon)
+          : undefined
+    if (
+      !raw &&
+      text(icon) === undefined &&
+      importedSymbol(context, icon)?.from !== "@flick/ui/icons"
+    )
+      return
+    report(value, {
+      severity: "error",
+      rule: "raw-icon",
+      message: "Raw button icon.",
+      hint: "Use Icon(h, { glyph, decorative: true }) and label the button.",
+    })
+  }
+
   function flick(node: Call, name: string) {
     if (name === "Unsafe.style") return escape(node)
     const { fields, unknown } = properties(context, node.arguments[1])
     const get = (key: string) => text(fields.get(key))
     const state = get("state")
-    const labelRequired = requiredLabel.has(name) || (name === "DataView" && state === "loading")
+    if (name === "Heading" && get("size") === "poster") {
+      const level = fields.get("level")
+      const value = level && resolve(context, level)
+      if (value?.type === "Literal" && typeof value.value === "number" && value.value > 1)
+        report(node, {
+          rule: "oversized-heading",
+          severity: "warning",
+          message: "Poster type on a section heading.",
+          hint: "Use the level's default size or reserve poster type for the main headline.",
+        })
+    }
+    const icon = name === "Icon" && importedSymbol(context, node.callee)?.from === "@flick/ui"
+    const decorative = icon ? fields.get("decorative") : undefined
+    const flag = decorative && resolve(context, decorative)
+    const label = icon && fields.get("label")
+    if (flag?.type === "Literal" && flag.value === true && label && !absent(label))
+      report(label, {
+        severity: "error",
+        rule: "invalid-structure",
+        message: "Decorative icon has a label.",
+        hint: "Keep the label or decorative: true.",
+      })
+    const labelRequired =
+      requiredLabel.has(name) ||
+      (name === "DataView" && state === "loading") ||
+      (icon &&
+        (!decorative || absent(decorative) || (flag?.type === "Literal" && flag.value !== true)))
     if (labelRequired && (!unknown || !node.arguments[1]) && !fields.has("label"))
       missing(node, name + " label")
     const title = get("title")
@@ -195,9 +259,12 @@ export function source(context: Context, project: Project, file: string, report:
       if (name === "Text" && key === "text")
         copyRole = get("role") === "label" ? "label" : effective
       if (name === "DataView" && key === "description" && state === "empty") copyRole = "body"
+      if (icon && key === "tone" && Object.hasOwn(swatches, get("tone") ?? "")) continue
+      if (key === "icon" && (name === "Button" || name === "IconButton")) iconSlot(node, value)
       if (copyRole) {
         const content = text(value)
         if (
+          !(icon && flag?.type === "Literal" && flag.value === true) &&
           ((content !== undefined && blank(content)) || (absent(value) && labelRequired)) &&
           (key === "label" ||
             copyRole === "action" ||
@@ -219,7 +286,7 @@ export function source(context: Context, project: Project, file: string, report:
       else if (key === "style") inline(value, false)
       else if (key === "items" || key === "columns" || key === "options") entries(name, key, value)
       else if (
-        /^(?:padding|gap|color|background|backgroundColor|borderColor|tone|margin|fill|stroke)$/.test(
+        /^(?:padding|gap|color|background|backgroundColor|borderColor|tone|margin|fill|stroke|font|fontSize|fontWeight|fontFamily)$/.test(
           key,
         ) ||
         (name === "Spacer" && key === "size")

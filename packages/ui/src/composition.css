@@ -24,18 +24,37 @@
   flex: 1 1 6em;
   min-inline-size: 0;
   line-height: 1.4;
+  text-wrap: pretty;
+}
+
+/* With no trailing action, give long details room before wrapping the row. */
+.fl-identity-name:last-child:has(> small) {
+  flex-basis: 8em;
 }
 
 .fl-identity-name > strong {
   display: block;
-  font-weight: 600;
+  font-weight: var(--fl-weight-label);
 }
 
 .fl-identity-name > small,
 .fl-action-status {
   display: block;
   color: var(--fl-muted);
-  font-size: var(--fl-type-sm);
+  font-weight: var(--fl-weight-body);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.fl-identity-name > small {
+  font-size: var(--fl-type-xs);
+}
+
+/* Center a lone Latin label alongside a portrait or button. Two-line
+   identities keep their full interline spacing. */
+:is(.fl-identity-name > strong:only-child, .fl-action-status):lang(en, fr, de, es, it, pt, nl):has(
+    > bdi:only-child:dir(ltr)
+  ) {
+  text-box: trim-both cap alphabetic;
 }
 
 .fl-facts {
@@ -58,8 +77,8 @@
 
 .fl-facts > div > dd {
   margin: 0;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
+  font-weight: var(--fl-weight-label);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .fl-action-bar,
@@ -74,18 +93,20 @@
 
 .fl-action-status {
   flex: 1 1 auto;
+  font-size: var(--fl-type-sm);
 }
 
 /* Keep a live region mounted without reserving an empty row. */
-.fl-action-status:empty {
+.fl-action-status:empty,
+.fl-action-status.fl-visually-hidden {
   position: absolute;
 }
 
 .fl-action-buttons {
-  gap: var(--fl-space-sm);
+  gap: var(--fl-space-md);
 }
 
-@container fl-action-bar (inline-size <= 22rem) {
+@container fl-action-bar (inline-size <= 26rem) {
   .fl-action-buttons {
     flex-basis: 100%;
   }

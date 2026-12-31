@@ -2,7 +2,6 @@ import { Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import {
-  Avatar,
   Badge,
   Button,
   Checkbox,
@@ -13,6 +12,7 @@ import {
   ErrorState,
   Grid,
   Heading,
+  Icon,
   Identity,
   Metric,
   PageHeader,
@@ -22,14 +22,15 @@ import {
   Select,
   Skeleton,
 } from "@flick/ui"
+import { members } from "./catalog-members.js"
 import { LedgerPanel } from "./ledger-panel.js"
 import { TransferAmount } from "./transfer.js"
 
 const accounts = [
-  { id: "print", name: "Print shop", owner: "Rae Kim", cents: 318000 },
-  { id: "studio", name: "Studio", owner: "Jules Chen", cents: 215000 },
-  { id: "stock", name: "Supplies", owner: "Nora Lin", cents: 110000 },
-  { id: "freight", name: "Freight", owner: "Leo James", cents: 85900 },
+  { id: "print", name: "Print shop", owner: members.rae, cents: 318000 },
+  { id: "studio", name: "Studio", owner: members.jules, cents: 215000 },
+  { id: "stock", name: "Supplies", owner: members.nora, cents: 110000 },
+  { id: "freight", name: "Freight", owner: members.leo, cents: 85900 },
 ]
 const sources = [
   { value: "cached", label: "Snapshot" },
@@ -70,7 +71,7 @@ export const Patterns = Html.component({
     const ready = !pending && !offline
     const query = model.query.trim().toLowerCase()
     const rows = accounts.filter((row) =>
-      (row.name + " " + row.owner).toLowerCase().includes(query),
+      (row.name + " " + row.owner.name).toLowerCase().includes(query),
     )
     const checked = accounts.filter((row) => model.checked.includes(row.id))
     const total = checked.reduce((sum, row) => sum + row.cents, 0)
@@ -118,8 +119,8 @@ export const Patterns = Html.component({
               heading: "Owner",
               render: (row) =>
                 Identity(h, {
-                  title: row.owner,
-                  leading: Avatar(h, { name: row.owner, size: "sm", decorative: true }),
+                  title: row.owner.name,
+                  leading: Icon(h, { ...row.owner.mark, size: "lg", decorative: true }),
                 }),
             },
             {

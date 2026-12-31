@@ -8,6 +8,7 @@ import {
   Container,
   Grid,
   Heading,
+  Icon,
   Identity,
   Metric,
   Money,
@@ -15,6 +16,7 @@ import {
   Screen,
   Switch,
 } from "@flick/ui"
+import { pen } from "@flick/ui/icons"
 import { direction, messages } from "@flick/ui/locale"
 import { LedgerPanel } from "./ledger-panel.js"
 
@@ -109,6 +111,7 @@ export const Theme = Html.component({
           },
           Identity(h, {
             title: t("supplier"),
+            leading: Icon(h, { glyph: pen, decorative: true, size: "xl", tone: "violet" }),
             detail: "TXN2026123162N95711308MERRIWEATHER2026REPRINT",
           }),
           Metric(h, {

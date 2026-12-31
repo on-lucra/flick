@@ -1,13 +1,24 @@
 import type { Html } from "effect/ui/html"
-import { Card, Heading } from "@flick/ui"
+import { Card, Cluster, Heading, Icon } from "@flick/ui"
 import { Button } from "@flick/ui/button"
+import { flower, plus } from "@flick/ui/icons"
 import { amounts, OrderActions, region, t } from "./order.js"
 
 export function PaymentCard<M>(h: Html.H<M>, guests: number, add: NoInfer<M>, reset: NoInfer<M>) {
   return Card(
     h,
     {
-      header: Heading(h, { level: 1, text: t("heading", { count: region.number(guests) }) }),
+      header: Cluster(
+        h,
+        { gap: "sm" },
+        Icon(h, { glyph: flower, decorative: true, size: "xl", tone: "orange" }),
+        Heading(h, {
+          id: "dinner-heading",
+          level: 1,
+          size: "display",
+          text: t("heading", { count: region.number(guests) }),
+        }),
+      ),
       footer: OrderActions(
         h,
         Button(h, {
@@ -16,7 +27,11 @@ export function PaymentCard<M>(h: Html.H<M>, guests: number, add: NoInfer<M>, re
           intent: "secondary",
           disabled: guests === 1,
         }),
-        Button(h, { label: t("addAction"), onPress: add }),
+        Button(h, {
+          label: t("addAction"),
+          icon: Icon(h, { glyph: plus, decorative: true, size: "sm" }),
+          onPress: add,
+        }),
       ),
     },
     amounts(h, guests),

@@ -1,4 +1,5 @@
 import type { Diagnostic } from "../types.js"
+import { rawType } from "./typography.js"
 
 type StyleIssue = Pick<Diagnostic, "rule" | "severity" | "message" | "hint">
 
@@ -7,6 +8,12 @@ const rawColor: StyleIssue = {
   severity: "error",
   message: "Hard-coded color.",
   hint: "Use a palette token such as var(--fl-accent).",
+}
+const rawTypography: StyleIssue = {
+  rule: "raw-typography",
+  severity: "error",
+  message: "Hard-coded typography.",
+  hint: "Use type tokens such as var(--fl-type-title), var(--fl-weight-label) and var(--fl-font).",
 }
 const rawSpacing: StyleIssue = {
   rule: "raw-spacing",
@@ -41,6 +48,7 @@ export function designValue(
   component = false,
 ): StyleIssue | undefined {
   const prop = property.replace(/[A-Z]/g, (char) => "-" + char.toLowerCase())
+  if (rawType(prop, input)) return rawTypography
   const value = input.replace(ignored, " ")
   if (paint.test(prop) || prop.startsWith("--") || prop === "tone") {
     if (hexOrFunction.test(value)) return rawColor

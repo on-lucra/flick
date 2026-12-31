@@ -1,8 +1,9 @@
 export type ThemeMode = "light" | "dark" | "system"
 export type Tone = "neutral" | "accent" | "positive" | "warning" | "danger"
 export type Space = "none" | "xs" | "sm" | "md" | "lg" | "xl" | "2xl"
+export type Swatch = "blue" | "pink" | "violet" | "orange" | "green" | "yellow"
 
-export interface Palette {
+export interface Palette extends Partial<Readonly<Record<Swatch, string>>> {
   readonly canvas: string
   readonly surface: string
   readonly inset: string
@@ -17,55 +18,94 @@ export interface Palette {
   readonly focus: string
 }
 
+const sizes = ["caption", "label", "body", "title", "display", "poster"] as const
+const weights = ["body", "label", "display"] as const
+
+export type Typography = {
+  readonly [Key in (typeof sizes)[number] | `${(typeof weights)[number]}Weight`]?: number
+}
+
 export interface Theme {
   readonly name: string
   readonly light?: Partial<Palette>
   readonly dark?: Partial<Palette>
   readonly font?: string
   readonly display?: string
+  readonly mono?: string
+  readonly typography?: Typography
+  readonly controlShape?: "rounded" | "pill"
   readonly radius?: number
   readonly density?: "compact" | "regular" | "relaxed"
   readonly motion?: "system" | "reduced"
 }
 
-const systemFont = "system-ui, sans-serif"
+const defaultFont = "Allo, Allo Fallback, ui-rounded, system-ui, sans-serif"
 
 export const defaultTheme = {
   name: "flick",
   light: {
-    canvas: "#f6f5f2",
+    canvas: "#ffffff",
     surface: "#ffffff",
-    inset: "#efeeeb",
-    text: "#211f1c",
-    muted: "#68655f",
-    line: "#dcdad4",
-    accent: "#26231f",
+    inset: "#f2f2f5",
+    text: "#19191c",
+    muted: "#64646d",
+    line: "#e9e9ed",
+    accent: "#19191c",
     onAccent: "#ffffff",
-    danger: "#ad3124",
-    positive: "#1a6a46",
-    warning: "#834905",
-    focus: "#c1491b",
+    danger: "#b22644",
+    positive: "#146e42",
+    warning: "#935108",
+    focus: "#2467ed",
+    blue: "#2466f5",
+    pink: "#f51f69",
+    violet: "#7147fb",
+    orange: "#f04912",
+    green: "#00986e",
+    yellow: "#ffb400",
   },
   dark: {
-    canvas: "#171614",
-    surface: "#22211f",
-    inset: "#2e2c29",
-    text: "#f7f5f0",
-    muted: "#bbb8b1",
-    line: "#4a4842",
-    accent: "#f4f1eb",
-    onAccent: "#211f1c",
+    canvas: "#141416",
+    surface: "#1e1e21",
+    inset: "#2a2a2e",
+    text: "#fafafa",
+    muted: "#acacb6",
+    line: "#343438",
+    accent: "#fafafa",
+    onAccent: "#141416",
     danger: "#ff9183",
     positive: "#77d7a4",
     warning: "#f5bc69",
-    focus: "#ff8552",
+    focus: "#7faaff",
+    blue: "#559dff",
+    pink: "#ff5491",
+    violet: "#a181ff",
+    orange: "#ff773c",
+    green: "#35d68b",
+    yellow: "#ffcf30",
   },
-  font: systemFont,
-  display: systemFont,
-  radius: 8,
+  font: defaultFont,
+  display: defaultFont,
+  mono: "ui-monospace, monospace",
+  typography: {
+    caption: 13,
+    label: 14,
+    body: 16,
+    title: 20,
+    display: 30,
+    poster: 72,
+    bodyWeight: 440,
+    labelWeight: 590,
+    displayWeight: 720,
+  },
+  controlShape: "pill",
+  radius: 14,
   density: "regular",
   motion: "system",
-} as const satisfies Required<Omit<Theme, "light" | "dark">> & { light: Palette; dark: Palette }
+} as const satisfies Required<Theme> & {
+  light: Required<Palette>
+  dark: Required<Palette>
+  typography: Required<Typography>
+}
 
 const roles = Object.keys(defaultTheme.light) as (keyof Palette)[]
 const spacing: Record<Space, number> = { none: 0, xs: 4, sm: 8, md: 16, lg: 24, xl: 32, "2xl": 48 }
@@ -89,7 +129,7 @@ function checkKeys(input: unknown, known: object, path: string) {
   }
 }
 
-function familyStack(value: string, key: "font" | "display"): string {
+function familyStack(value: string, key: "font" | "display" | "mono"): string {
   const error = `theme.${key} must be a comma-separated list of font families.`
   if (typeof value !== "string" || value.length > 256) throw new Error(error)
   return value
@@ -105,6 +145,33 @@ function familyStack(value: string, key: "font" | "display"): string {
       return family === name && !name.includes(" ") ? name : `"${name}"`
     })
     .join(", ")
+}
+
+function typeDeclarations(overrides?: Typography) {
+  if (overrides !== undefined) checkKeys(overrides, defaultTheme.typography, "theme.typography")
+  const scale = { ...defaultTheme.typography, ...overrides }
+  const rules: string[] = []
+  let previous: (typeof sizes)[number] | undefined
+  for (const size of sizes) {
+    const value = scale[size]
+    if (!Number.isInteger(value) || value < 12 || value > 256) {
+      throw new Error(`theme.typography.${size} must be an integer from 12 to 256.`)
+    }
+    if (previous && value <= scale[previous]) {
+      throw new Error(`theme.typography.${size} must exceed theme.typography.${previous}.`)
+    }
+    const name = size === "caption" ? "xs" : size === "label" ? "sm" : size
+    rules.push(`--fl-type-${name}: ${value / 16}rem;`)
+    previous = size
+  }
+  for (const weight of weights) {
+    const value = scale[`${weight}Weight`]
+    if (!Number.isInteger(value) || value < 100 || value > 900) {
+      throw new Error(`theme.typography.${weight}Weight must be an integer from 100 to 900.`)
+    }
+    rules.push(`--fl-weight-${weight}: ${value};`)
+  }
+  return rules
 }
 
 function channels(color: string) {
@@ -201,8 +268,10 @@ export function compileTheme(theme?: Theme): string {
   const config = theme ?? defaultTheme
   const {
     name,
-    font = systemFont,
+    font = defaultFont,
     display = font,
+    mono = defaultTheme.mono,
+    controlShape = defaultTheme.controlShape,
     radius = defaultTheme.radius,
     density = defaultTheme.density,
     motion = defaultTheme.motion,
@@ -214,6 +283,9 @@ export function compileTheme(theme?: Theme): string {
   }
   if (typeof radius !== "number" || !Number.isFinite(radius) || radius < 0 || radius > 32) {
     throw new Error("theme.radius must be between 0 and 32.")
+  }
+  if (controlShape !== "rounded" && controlShape !== "pill") {
+    throw new Error("theme.controlShape must be rounded or pill.")
   }
   if (typeof density !== "string" || !Object.hasOwn(densities, density)) {
     throw new Error("theme.density must be compact, regular or relaxed.")
@@ -234,10 +306,14 @@ export function compileTheme(theme?: Theme): string {
     ...colors.map((key) => `${property(key)}: ${light[key]};`),
     `--fl-font: ${familyStack(font, "font")};`,
     `--fl-display: ${familyStack(display, "display")};`,
+    `--fl-mono: ${familyStack(mono, "mono")};`,
+    ...typeDeclarations(config.typography),
     `--fl-radius: ${radius / 16}rem;`,
+    `--fl-radius-action: ${controlShape === "pill" ? "999rem" : "var(--fl-radius)"};`,
     `--fl-control: max(var(--fl-target-min, 0px), ${control / 16}rem);`,
     `--fl-fast: ${motion === "reduced" ? 0 : 140}ms;`,
     `--fl-press: ${motion === "reduced" ? 0 : 1}px;`,
+    `--fl-press-scale: ${motion === "reduced" ? 1 : 0.97};`,
     ...Object.entries(spacing).map(
       ([step, size]) => `--fl-space-${step}: ${(size * scale) / 16}rem;`,
     ),

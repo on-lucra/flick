@@ -64,18 +64,20 @@ export function ActionBar<M, Primary = never, Secondary = never, Status = never>
     readonly id?: string
     readonly primary: View.Content<NoInfer<M>, Primary>
     readonly secondary?: View.Content<NoInfer<M>, Secondary>
-    readonly status?: View.Content<NoInfer<M>, Status> | string
-  },
+  } & (
+    | { readonly status?: View.Content<NoInfer<M>, Status> | string; readonly announcement?: never }
+    | { readonly announcement: string; readonly status?: never }
+  ),
 ) {
-  const { status } = props
+  const { status, announcement } = props
   return h.div
     .class("fl-action-bar")
     .attr("id", props.id)
     .children(
       h.div
-        .class("fl-action-status")
+        .class("fl-action-status", announcement !== undefined && "fl-visually-hidden")
         .attr("role", "status")
-        .children(typeof status === "string" && status ? h.bdi(status) : status),
+        .children(announcement ?? (typeof status === "string" && status ? h.bdi(status) : status)),
       h.div.class("fl-action-buttons").children(props.secondary, props.primary),
     )
 }

@@ -6,7 +6,7 @@
     "composite": true,
     "declaration": true,
     "tsBuildInfoFile": ".flick/build.tsbuildinfo",
-    "types": ["node"]
+    "types": ["node", "vite/client"]
   },
   "include": ["src/**/*.ts"],
   "references": [

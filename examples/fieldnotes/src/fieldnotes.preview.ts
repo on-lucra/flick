@@ -1,6 +1,9 @@
+import "@flick/ui/allo.css"
 import "@flick/ui/styles.css"
 import "../flick.theme.css"
 import "./app.css"
+import type { PreviewNavigation } from "@flick/dev"
+import { leaf, bookmarkFilled, search, inbox, book, pen, warning, check } from "@flick/ui/icons"
 import { Case } from "effect/ui/testing"
 import { Fieldnotes, Message } from "./app.js"
 
@@ -38,3 +41,14 @@ export const ready = {
   invalid: "[aria-invalid=true]",
   added: "#entry-7",
 }
+
+export const navigation = {
+  default: { label: "Journal", glyph: leaf, tone: "green" },
+  saved: { glyph: bookmarkFilled, tone: "orange" },
+  search: { glyph: search, tone: "blue" },
+  empty: { label: "No results", glyph: inbox },
+  detail: { label: "Entry", glyph: book, tone: "violet" },
+  new: { label: "Write", glyph: pen, tone: "pink" },
+  invalid: { label: "Missing fields", glyph: warning, tone: "orange" },
+  added: { label: "Entry added", glyph: check, tone: "green" },
+} satisfies PreviewNavigation<typeof previews>

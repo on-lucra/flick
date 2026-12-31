@@ -10,6 +10,7 @@ import {
   Container,
   Facts,
   Heading,
+  Icon,
   Identity,
   Notice,
   Screen,
@@ -18,6 +19,7 @@ import {
   Tabs,
   Text,
 } from "@flick/ui"
+import { members } from "./catalog-members.js"
 import { LedgerPanel } from "./ledger-panel.js"
 import { TransferAmount } from "./transfer.js"
 
@@ -106,7 +108,9 @@ export const Interactions = Html.component({
         Stack(
           h,
           { gap: "xs" },
-          Breadcrumbs(h, { items: [{ label: "Team", href: "#team" }, { label: "Rae Kim" }] }),
+          Breadcrumbs(h, {
+            items: [{ label: "Team", href: "#team" }, { label: members.rae.name }],
+          }),
           Heading(h, { level: 1, text: "Payment access" }),
         ),
         LedgerPanel(
@@ -115,9 +119,9 @@ export const Interactions = Html.component({
             padding: "xl",
             gap: "lg",
             header: Identity(h, {
-              title: "Rae Kim",
+              title: members.rae.name,
               detail: "rae@example.com",
-              leading: Avatar(h, { name: "Rae Kim", decorative: true, size: "lg" }),
+              leading: Avatar(h, { name: members.rae.name, decorative: true, size: "lg" }),
               trailing: Badge(h, {
                 text: model.enabled ? "Active" : "Revoked",
                 tone: model.enabled ? "positive" : "neutral",
@@ -141,13 +145,13 @@ export const Interactions = Html.component({
           { id: "team", labelledBy: "team-heading" },
           Heading(h, { level: 2, id: "team-heading", text: "Team" }),
           Identity(h, {
-            title: "Jules Chen",
-            leading: Avatar(h, { name: "Jules Chen", decorative: true, size: "sm" }),
+            title: members.jules.name,
+            leading: Icon(h, { ...members.jules.mark, size: "lg", decorative: true }),
             trailing: Badge(h, { text: "Owner" }),
           }),
           Identity(h, {
-            title: "Rae Kim",
-            leading: Avatar(h, { name: "Rae Kim", decorative: true, size: "sm" }),
+            title: members.rae.name,
+            leading: Icon(h, { ...members.rae.mark, size: "lg", decorative: true }),
             trailing: Badge(h, { text: model.enabled ? "Approver" : "No access" }),
           }),
         ).attr("tabindex", "-1"),

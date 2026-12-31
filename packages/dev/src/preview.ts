@@ -101,7 +101,9 @@ function routes(project: Project, entries: string[]): Plugin {
           "frame-ancestors 'self'",
           "base-uri 'none'",
           "form-action 'none'",
-          ...(nonce ? ["sandbox allow-scripts allow-same-origin"] : []),
+          // Without allow-forms Chrome suppresses the submit event entirely.
+          // The app can now handle it locally. form-action still blocks navigation.
+          ...(nonce ? ["sandbox allow-scripts allow-same-origin allow-forms"] : []),
         ].join("; ")
         res.setHeader("Content-Security-Policy", policy)
         res.setHeader("Referrer-Policy", "no-referrer")

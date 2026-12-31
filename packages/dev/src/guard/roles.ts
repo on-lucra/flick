@@ -17,7 +17,7 @@ const action = { label: "action" } as const
 const roles: Record<string, Record<string, CopyRole>> = {
   Card: { header: "heading", footer: "body" },
   Identity: { title: "heading", detail: "hint" },
-  ActionBar: { status: "notice" },
+  ActionBar: { status: "notice", announcement: "notice" },
   Screen: label,
   Section: label,
   ScrollArea: label,
@@ -25,6 +25,7 @@ const roles: Record<string, Record<string, CopyRole>> = {
   Heading: { text: "heading" },
   Label: { text: "label" },
   Link: { label: "navigation" },
+  Icon: label,
   Button: action,
   IconButton: action,
   ButtonGroup: label,

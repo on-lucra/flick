@@ -4,11 +4,11 @@ import { join, resolve } from "node:path"
 import effect from "effect/package.json" with { type: "json" }
 import { build, normalizePath, version as vite } from "vite"
 import { inspectBundle } from "./size/inspect.mjs"
+import { apps as examples } from "./scope.mjs"
 
-const examples = ["ledger", "fieldnotes"]
 const selected = [...new Set(process.argv.slice(2))]
 if (selected.some((name) => !examples.includes(name))) {
-  throw new Error("Use node scripts/size.mjs [ledger] [fieldnotes]")
+  throw new Error("Use node scripts/size.mjs [ledger] [fieldnotes] [hello]")
 }
 const root = resolve(import.meta.dirname, "..")
 const output = join(root, ".flick", "size.json")
@@ -17,6 +17,8 @@ const limits = {
   cssGzipInclusive: 12 * 1024,
   moneyGzipInclusive: 1536,
   localeGzipInclusive: 3072,
+  iconGzipInclusive: 1024,
+  fontBytesInclusive: 100 * 1024,
 }
 const failures = []
 process.env.NODE_ENV = "production"
@@ -91,8 +93,8 @@ async function measure(app, specifier) {
 }
 
 // Retain each public export in a standalone ES module. A host supplies the
-// HTML builder to Money. Neither entry needs to bring its own runtime.
-async function languageEntry(app, name, code, exports) {
+// HTML builder for a view. These entries can be consumed without bundling Effect.
+async function standaloneEntry(app, name, code, exports) {
   const appRoot = join(root, "examples", app)
   const entry = normalizePath(join(appRoot, name + "-size.mjs"))
   const result = await build({
@@ -135,6 +137,13 @@ const kit = await measure(consumer, "effect/ui/kit/Button")
 const main = await measure(consumer, "@flick/ui")
 const subpath = await measure(consumer, "@flick/ui/button")
 for (const [name, bundle] of Object.entries({ main, subpath })) {
+  if (
+    bundle.modules.some((id) =>
+      /@flick\/ui\/dist\/(?:icon|icons|locale|money|currency)\.js|\/fonts\//u.test(id),
+    ) ||
+    bundle.files.some((file) => /\.woff2?$/u.test(file.name))
+  )
+    failures.push("The plain Button includes font, icon or locale assets.")
   bundle.addedJsGzip = bundle.js.gzip - kit.js.gzip
   if (bundle.addedJsGzip >= limits.addedJsGzipExclusive) {
     failures.push(`Button (${name}) adds ${bundle.addedJsGzip} B gzip. Keep it below 5 KiB.`)
@@ -153,17 +162,29 @@ console.log(
 )
 console.log(`Library CSS · ${main.css.bytes} B minified · ${main.css.gzip} B gzip`)
 
-const money = await languageEntry(consumer, "money", 'export { Money } from "@flick/ui"', ["Money"])
-const locale = await languageEntry(consumer, "locale", 'export * from "@flick/ui/locale"', [
+const money = await standaloneEntry(consumer, "money", 'export { Money } from "@flick/ui"', [
+  "Money",
+])
+const locale = await standaloneEntry(consumer, "locale", 'export * from "@flick/ui/locale"', [
   "createLocale",
   "direction",
   "formatMoney",
   "messages",
 ])
 console.log("Standalone gzip JS · Money " + money.js.gzip + " B · locale " + locale.js.gzip + " B")
+const icon = await standaloneEntry(
+  consumer,
+  "icon",
+  'export { Icon } from "@flick/ui"; export { arrowRight } from "@flick/ui/icons"',
+  ["Icon", "arrowRight"],
+)
+console.log("Icon and one arrow · " + icon.js.gzip + " B gzip")
 const apps = {}
 for (const app of selected.length ? selected : examples) {
   const bundle = await measure(app)
+  const fonts = bundle.files.filter((file) => /\.woff2?$/u.test(file.name))
+  if (fonts.length !== 1 || fonts.some((file) => file.bytes > limits.fontBytesInclusive))
+    failures.push(app + " should use one local font under 100 KiB.")
   apps[app] = bundle
   console.log(
     `${app} gzip · JS ${bundle.js.gzip} B · CSS ${bundle.css.gzip} B · ${bundle.modules.length} modules`,
@@ -182,6 +203,7 @@ const report = {
   button: { consumer, kit, main, subpath },
   money,
   locale,
+  icon,
   apps,
   failures,
 }

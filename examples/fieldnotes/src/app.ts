@@ -1,9 +1,11 @@
 import {
+  ActionBar,
   Button,
   Cluster,
   EmptyState,
   Grid,
   Heading,
+  Icon,
   IconButton,
   Inline,
   Screen,
@@ -13,13 +15,23 @@ import {
   TextArea,
   TextField,
 } from "@flick/ui"
+import {
+  arrowRight,
+  bookmark,
+  bookmarkFilled,
+  close,
+  flower,
+  leaf,
+  pen,
+  sun,
+} from "@flick/ui/icons"
 import { Schema } from "effect"
 import { Component, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import { Form } from "effect/ui/kit/Form"
 import alpine from "./alpine.webp"
 import { Journal, journal, type Entry } from "./journal.js"
-import { FieldStamp, Icon, Wordmark } from "./stamp.js"
+import { FieldStamp } from "./stamp.js"
 
 export const Message = UiSchema.TaggedEnum({
   Search: { query: Schema.String },
@@ -37,29 +49,49 @@ const entriesHeading = Html.ref("Entries", "div")
 const focusEntries = HtmlCommand.focus(entriesHeading, () => Component.noop)
 const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
 
+function Bookmark(h: H, saved: boolean) {
+  return Icon(h, {
+    glyph: saved ? bookmarkFilled : bookmark,
+    decorative: true,
+    tone: saved ? "green" : "muted",
+  })
+}
+
 function Cover(h: H, model: Journal) {
   return h.header.children(
     h.div.class("masthead").children(
-      Wordmark(h),
+      h.div
+        .class("wordmark")
+        .children(
+          Icon(h, { glyph: flower, decorative: true, size: "inline", tone: "pink" }),
+          " Fieldnotes",
+        ),
       Inline(
         h,
         {},
-        Button(h, {
-          label: "Saved",
-          icon: Icon(h, "bookmark"),
-          intent: "quiet",
+        IconButton(h, {
+          label: "Saved entries",
+          icon: Bookmark(h, model.savedOnly),
+          intent: "secondary",
           pressed: model.savedOnly,
           onPress: Message.FilterSaved(),
+        }).attr("title", "Saved entries"),
+        Button(h, {
+          label: "Write",
+          icon: Icon(h, { glyph: pen, decorative: true }),
+          intent: "secondary",
+          onPress: Message.Compose(),
         }),
-        Button(h, { label: "New entry", icon: Icon(h, "plus"), onPress: Message.Compose() }),
       ),
     ),
     h.div
       .class("cover-title")
       .children(
-        h.div.children(
-          h.div.class("edition").children("Vol. 03", h.span("Summer 2026")),
-          Heading(h, { level: 1, text: "North Cascades" }),
+        h.div.class("edition").children(h.span("Vol. 03"), "Summer 2026"),
+        h.h1(
+          "North ",
+          Icon(h, { glyph: sun, decorative: true, size: "inline", tone: "yellow" }),
+          h.span(" Cascades"),
         ),
         FieldStamp(h, { site: "Washington, USA", coordinates: "48°32′ N · 121°11′ W" }),
       ),
@@ -92,20 +124,24 @@ function Excerpt(h: H, entry: Entry) {
         Dateline(h, entry),
         IconButton(h, {
           label: "Save entry",
-          intent: "quiet",
-          icon: Icon(h, "bookmark"),
+          intent: "secondary",
+          size: "sm",
+          icon: Bookmark(h, entry.saved),
           pressed: entry.saved,
           onPress: Message.Bookmark({ id: entry.id }),
         }).attr("aria-describedby", title),
       ),
-      Heading(h, { id: title, level: 3, text: entry.title }),
+      Heading(h, { id: title, level: 3, text: entry.title, size: "title" }),
       h.p(entry.note),
-      Button(h, {
-        label: "Read entry",
-        intent: "quiet",
-        icon: Icon(h, "arrow"),
-        onPress: Message.Read({ id: entry.id }),
-      }).attr("aria-describedby", title),
+      h.div.class("read-action").children(
+        Button(h, {
+          label: "Read entry",
+          intent: "secondary",
+          size: "sm",
+          icon: Icon(h, { glyph: arrowRight, decorative: true }),
+          onPress: Message.Read({ id: entry.id }),
+        }).attr("aria-describedby", title),
+      ),
     )
 }
 
@@ -125,10 +161,12 @@ function Entries(h: H, model: Journal) {
         .class("index-title")
         .attrs({ tabindex: "-1", "aria-live": "polite" })
         .children(
+          Icon(h, { glyph: leaf, decorative: true, tone: "green", size: "lg" }),
           Heading(h, {
             level: 2,
             id: "entries-title",
-            text: model.savedOnly ? "Saved entries" : "All entries",
+            text: model.savedOnly ? "Saved" : "All entries",
+            size: "display",
           }),
           h.sup(String(visible.length)),
         ),
@@ -144,7 +182,7 @@ function Entries(h: H, model: Journal) {
     visible.length
       ? Grid(
           h,
-          { columns: 3, gap: "xl" },
+          { columns: 3, gap: "lg" },
           visible.map((entry) => Excerpt(h, entry)),
         )
       : EmptyState(h, {
@@ -171,7 +209,12 @@ function Editor(h: H, { draft, attempted }: Journal) {
         Stack(
           h,
           { gap: "md" },
-          Heading(h, { level: 2, text: "New entry", id: "dialog-title" }),
+          Inline(
+            h,
+            {},
+            Icon(h, { glyph: pen, decorative: true, tone: "blue", size: "lg" }),
+            Heading(h, { level: 2, text: "New entry", id: "dialog-title", size: "display" }),
+          ),
           TextField(h, { ...field("title", "Give your entry a title."), label: "Title" }),
           TextField(h, { ...field("date", "Choose a date."), label: "Date", type: "date" }),
           TextField(h, { ...field("place", "Name the field site."), label: "Place" }),
@@ -180,13 +223,15 @@ function Editor(h: H, { draft, attempted }: Journal) {
             label: "Observation",
             rows: 3,
           }),
-          Text(h, { role: "caption", tone: "muted", text: "Reloading clears your changes." }),
-          Cluster(
-            h,
-            { justify: "end" },
-            Button(h, { label: "Cancel", intent: "quiet", onPress: Message.Close() }),
-            Button(h, { label: "Add entry", type: "submit" }),
-          ),
+          ActionBar(h, {
+            status: Text(h, {
+              role: "caption",
+              tone: "muted",
+              text: "Reloading clears your changes.",
+            }),
+            secondary: Button(h, { label: "Cancel", intent: "quiet", onPress: Message.Close() }),
+            primary: Button(h, { label: "Add entry", type: "submit" }),
+          }),
         ),
       ),
   })
@@ -200,17 +245,17 @@ function Details(h: H, entry: Entry) {
       Dateline(h, entry),
       IconButton(h, {
         label: "Close entry",
-        intent: "quiet",
-        icon: Icon(h, "close"),
+        intent: "secondary",
+        icon: Icon(h, { glyph: close, decorative: true }),
         onPress: Message.Close(),
       }),
     ),
-    Heading(h, { level: 2, text: entry.title, id: "dialog-title" }),
+    Heading(h, { level: 2, text: entry.title, id: "dialog-title", size: "display" }),
     h.p(entry.note),
     entry.detail && h.p(entry.detail),
     Button(h, {
       label: "Save entry",
-      icon: Icon(h, "bookmark"),
+      icon: Bookmark(h, entry.saved),
       intent: "secondary",
       pressed: entry.saved,
       onPress: Message.Bookmark({ id: entry.id }),

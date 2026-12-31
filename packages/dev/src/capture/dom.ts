@@ -312,6 +312,120 @@ export function inspectDom(root: HTMLElement) {
   }
 
   const page = document.documentElement
+  const rem = parseFloat(getComputedStyle(page).fontSize)
+  const contrast = matchMedia("(forced-colors: active), (prefers-contrast: more)").matches
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches
+
+  // Custom properties retain their units. Let Chrome reduce min/max/clamp
+  // after resolving rem at the captured text scale. Skip unknown dimensions.
+  function length(css: CSSStyleDeclaration, name: string) {
+    const value = css.getPropertyValue("--fl-" + name)
+    try {
+      const px = value.replace(/(\d*\.?\d+)rem\b/gi, (_, n) => Number(n) * rem + "px")
+      return CSSNumericValue.parse(px).to("px").value
+    } catch {
+      return NaN
+    }
+  }
+
+  function readScope(node: Element) {
+    const css = getComputedStyle(node)
+    // A detached declaration normalizes the compiler's hex colors to rgb().
+    // Resolve light-dark() here, at the nearest mode or theme boundary.
+    const parser = document.createElement("span").style
+    parser.color = css.getPropertyValue("--fl-inset")
+    const pair = /^light-dark\((rgb\([^)]+\)),\s*(rgb\([^)]+\))\)$/.exec(parser.color)
+    const scheme = css.colorScheme
+    const useDark = scheme.includes("dark") && (!scheme.includes("light") || dark)
+    const color = pair ? pair[useDark ? 2 : 1] : parser.color
+    return {
+      fields: 0,
+      task: false,
+      body: length(css, "type-body"),
+      radius: length(css, "radius-field"),
+      pad: length(css, "field-pad"),
+      block: length(css, "space-xs"),
+      gap: length(css, "space-sm"),
+      inset: color?.startsWith("rgb(") ? color : undefined,
+    }
+  }
+  const scopes = new Map<Element, ReturnType<typeof readScope>>()
+  function scope(node: Element) {
+    const owner = node.closest("[data-flick],[data-flick-theme],[data-flick-mode]") ?? root
+    const known = scopes.get(owner)
+    if (known) return known
+    const current = readScope(owner)
+    scopes.set(owner, current)
+    return current
+  }
+
+  function field(node: Element) {
+    if (
+      (node instanceof HTMLInputElement &&
+        !/^(text|search|email|tel|url|password)$/.test(node.type)) ||
+      node.matches(":disabled,:focus,:invalid,:autofill,[readonly]") ||
+      node.closest("[aria-disabled=true],[aria-invalid=true],[data-disabled]") ||
+      !node.closest(".fl-field")
+    )
+      return
+    const select = node instanceof HTMLSelectElement
+    if (select && getComputedStyle(node).appearance !== "none") return
+    const theme = scope(node)
+    const search = node.matches(".fl-search > input")
+    const icon = (search || select) && node.parentElement?.querySelector(":scope > .fl-icon")
+    const extra = icon ? parseFloat(getComputedStyle(icon).inlineSize) + theme.gap : 0
+    const overlay = select && node.nextElementSibling
+    const parts = [node]
+    if (overlay && overlay.matches(".fl-select-value") && visible(overlay)) parts.push(overlay)
+    for (const part of parts) {
+      const css = getComputedStyle(part)
+      const issues: string[] = []
+      if (theme.inset && (css.backgroundColor !== theme.inset || css.backgroundImage !== "none"))
+        issues.push("fill")
+      const border = ["top", "right", "bottom", "left"].some((side) => {
+        const key = "border-" + side
+        const color = css.getPropertyValue(key + "-color")
+        return (
+          parseFloat(css.getPropertyValue(key + "-width")) > 0 &&
+          !/^rgba\(.*, 0\)$/.test(color) &&
+          color !== css.backgroundColor
+        )
+      })
+      if (border) issues.push("border")
+      const differs = (value: string, expected: number, tolerance = rem / 16) =>
+        Math.abs(parseFloat(value) - expected) > tolerance
+      const corners = [
+        css.borderTopLeftRadius,
+        css.borderTopRightRadius,
+        css.borderBottomLeftRadius,
+        css.borderBottomRightRadius,
+      ]
+      if (corners.some((corner) => corner.split(" ").some((v) => differs(v, theme.radius))))
+        issues.push("corner radius")
+      // The search glyph uses body type while its text may grow on touch screens.
+      const block = part instanceof HTMLTextAreaElement ? length(css, "editor-pad") : theme.block
+      if (
+        differs(
+          css.paddingInlineStart,
+          theme.pad + (search ? extra : 0),
+          search ? rem / 4 : undefined,
+        ) ||
+        differs(css.paddingInlineEnd, theme.pad + (select ? extra : 0)) ||
+        differs(css.paddingBlockStart, block) ||
+        differs(css.paddingBlockEnd, block)
+      )
+        issues.push("padding")
+      if (issues.length)
+        report(
+          part,
+          "field-consistency",
+          "Field differs from its theme in " + issues.join(", ") + ".",
+          "Keep the shared inset fill, borderless edge, radius and padding on fields.",
+          "warning",
+        )
+    }
+  }
+
   if (page.scrollWidth > page.clientWidth + 1) {
     let culprit: Element = root
     let edge = 1
@@ -341,13 +455,26 @@ export function inspectDom(root: HTMLElement) {
     }
     associations(node)
     if (!visible(node)) continue
+    if (
+      !contrast &&
+      node.matches(
+        "form,[role=form],table,[role=table],[role=grid],.fl-facts,.fl-field,.fl-input",
+      ) &&
+      !node.closest("[inert],[aria-hidden=true]") &&
+      (!modal || modal.contains(node))
+    ) {
+      if (node.matches(".fl-field")) scope(node).fields++
+      else if (node.matches(".fl-input:is(input,textarea,select)")) field(node)
+      else scope(node).task = true
+    }
     if (node.matches(".fl-money")) recordAmount(node)
     clipped(node)
     if (node.matches(named) && !node.closest("[inert]") && (!modal || modal.contains(node)))
       control(node, index)
     phrase(node, "tooltip", node.getAttribute("title"))
     phrase(node, "placeholder", node.getAttribute("placeholder"))
-    if (!node.matches(named)) phrase(node, "label", node.getAttribute("aria-label"))
+    if (!node.matches(named))
+      phrase(node, node.matches(heading) ? "heading" : "label", node.getAttribute("aria-label"))
   }
   // A parent can contain text on both sides of an inline element. Keep DOM
   // order for the copy excerpt as well as the accessible name.
@@ -360,6 +487,25 @@ export function inspectDom(root: HTMLElement) {
     const text = words.join(" ").replace(/\s+/g, " ").trim()
     const role = copyRole(owner)
     phrase(owner, role, text)
+    // A button alone does not make a display composition a working screen.
+    if (
+      !contrast &&
+      role === "heading" &&
+      owner.matches(".fl-heading") &&
+      !owner.closest("figure,[role=img],[aria-hidden=true],[inert]") &&
+      (!modal || modal.contains(owner))
+    ) {
+      const { task, fields, body } = scope(owner)
+      const size = parseFloat(getComputedStyle(owner).fontSize)
+      if ((task || fields >= 2) && body > 0 && size > body * 2.25)
+        report(
+          owner,
+          "oversized-heading",
+          "This task heading is " + (size / body).toFixed(1) + " times the body size.",
+          "Use the default Heading size. Reserve poster type for display compositions.",
+          "warning",
+        )
+    }
     const next = owner.nextElementSibling
     if (
       role === "heading" &&

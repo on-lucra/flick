@@ -1,6 +1,9 @@
+import "@flick/ui/allo.css"
 import "@flick/ui/styles.css"
 import "../flick.theme.css"
 import "./app.css"
+import type { PreviewNavigation } from "@flick/dev"
+import { layers, clock, inbox, warning, person, filter, check, spark } from "@flick/ui/icons"
 import { Effect } from "effect"
 import { Case } from "effect/ui/testing"
 import { Ledger, loaded, Message } from "./app.js"
@@ -33,3 +36,14 @@ export const ready = {
   approved: ".ledger-feedback",
   confirm: '[role="alertdialog"]',
 }
+
+export const navigation = {
+  default: { label: "Transfers", glyph: layers, tone: "blue" },
+  loading: { glyph: clock, tone: "violet" },
+  empty: { label: "No transfers", glyph: inbox },
+  failed: { label: "Offline", glyph: warning, tone: "orange" },
+  long: { label: "Long names", glyph: person, tone: "pink" },
+  filtered: { label: "Pending", glyph: filter, tone: "blue" },
+  approved: { glyph: check, tone: "green" },
+  confirm: { label: "Confirmation", glyph: spark, tone: "yellow" },
+} satisfies PreviewNavigation<typeof previews>

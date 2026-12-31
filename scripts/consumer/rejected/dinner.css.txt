@@ -1,0 +1,11 @@
+#dinner-heading {
+  font-size: 31px;
+}
+
+.fl-button-icon {
+  transform: translateY(1px);
+}
+
+.dinner .fl-input {
+  border-radius: var(--fl-radius-action);
+}

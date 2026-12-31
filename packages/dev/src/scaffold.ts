@@ -51,6 +51,7 @@ function view(project: Project, file: string, name: string, starter = false) {
   const path = (name: string) => JSON.stringify(specifier(file, join(project.root, name)))
   return template((starter ? "Starter" : "Mock") + ".preview.ts.txt")
     .replace('"__NAME__"', () => JSON.stringify(name))
+    .replaceAll('"__LABEL__"', () => JSON.stringify(name.replace(/([a-z])([A-Z])/g, "$1 $2")))
     .replace('"__THEME__"', () => path(styles))
     .replace('"__LOCALE__"', () => path(defaults).replace(/\.ts"$/u, '.js"'))
     .replace(/^import \{([^}]+)\} from "@flick\/ui"$/mu, (_, names: string) =>
@@ -133,7 +134,14 @@ export function initialize(
     ]
     const initial = {
       $schema: "./node_modules/@flick/dev/dist/schema.json",
-      theme: { name: "project", radius: 10, density: "regular" },
+      theme: {
+        name: "project",
+        font: "Allo, Allo Fallback, ui-rounded, system-ui, sans-serif",
+        typography: { display: 30, bodyWeight: 440, labelWeight: 590, displayWeight: 720 },
+        radius: 14,
+        controlShape: "pill",
+        density: "regular",
+      },
       locale: { default: tag, supported, currency: selected },
     }
     for (const path of [styles, defaults, starter, ...messages]) {

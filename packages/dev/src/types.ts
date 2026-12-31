@@ -1,4 +1,14 @@
-import type { Theme, ThemeMode } from "@flick/ui/theme"
+import type { IconGlyph, Swatch, Theme, ThemeMode } from "@flick/ui"
+
+/** Optional preview labels and artwork. Keys come from the previews record. */
+export type PreviewNavigation<Cases> = {
+  readonly [Key in keyof Cases]?: {
+    readonly label?: string
+    readonly group?: string
+    readonly glyph?: IconGlyph
+    readonly tone?: Swatch
+  }
+}
 
 export const copyRoles = [
   "action",
@@ -56,6 +66,11 @@ export const ruleIds = [
   "inline-style",
   "raw-color",
   "raw-spacing",
+  "raw-typography",
+  "raw-icon",
+  "optical-offset",
+  "field-consistency",
+  "oversized-heading",
   "unsafe-style",
   "missing-label",
   "unsafe-link",

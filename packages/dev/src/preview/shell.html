@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="/__flick/shell.css" />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ff500c'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' rx='5' width='24' height='24' transform='rotate(16 16 16)' fill='%23ff4915'/%3E%3C/svg%3E"
     />
     <script type="module" src="/__flick/shell.js"></script>
   </head>
@@ -15,19 +15,28 @@
     <aside id="library" aria-label="Cases">
       <header>
         <h1><img src="/__flick/wordmark.svg" alt="flick" /></h1>
-        <button id="close" class="narrow" type="button" aria-label="Close cases">
-          <svg viewBox="0 0 20 20"><path d="m5 5 10 10 M15 5 5 15" /></svg>
+        <button
+          id="close"
+          type="button"
+          aria-label="Hide sidebar"
+          title="Hide sidebar · Shift B"
+          aria-keyshortcuts="Shift+B"
+        >
+          <svg aria-hidden="true" viewBox="0 0 20 20">
+            <rect x="1.7" y="3" width="16.6" height="14" rx="3.3" />
+            <path d="M7 3v14" />
+          </svg>
         </button>
       </header>
       <label class="search">
-        <svg viewBox="0 0 20 20">
+        <svg aria-hidden="true" viewBox="0 0 20 20">
           <circle cx="8" cy="8" r="5.5" />
           <path d="m12 12 5 5" />
         </svg>
         <input
           id="search"
           type="search"
-          placeholder="Find a case"
+          placeholder="Search"
           aria-label="Find a case"
           accesskey="f"
           aria-keyshortcuts="/"
@@ -43,7 +52,7 @@
       </details>
       <details class="shortcuts">
         <summary>
-          <svg viewBox="0 0 20 20">
+          <svg aria-hidden="true" viewBox="0 0 20 20">
             <rect x="1.5" y="4" width="17" height="12" rx="2" />
             <path d="M5 8h.2 M8 8h.2 M11 8h.2 M14 8h.2 M6 12h8" />
           </svg>
@@ -54,6 +63,8 @@
           <dd>/</dd>
           <dt>Previous / next</dt>
           <dd>↑ ↓</dd>
+          <dt>Sidebar</dt>
+          <dd>Shift B</dd>
           <dt>Viewport</dt>
           <dd>Shift V</dd>
           <dt>Theme</dt>
@@ -71,52 +82,58 @@
         <button
           type="button"
           id="menu"
-          class="narrow"
           aria-label="Browse cases"
+          aria-keyshortcuts="Shift+B"
+          title="Show sidebar · Shift B"
           aria-controls="library"
           aria-expanded="false"
         >
-          <svg viewBox="0 0 20 20"><path d="M2 5h16 M2 10h16 M2 15h16" /></svg>
+          <svg aria-hidden="true" viewBox="0 0 20 20">
+            <rect x="1.7" y="3" width="16.6" height="14" rx="3.3" />
+            <path d="M7 3v14" />
+          </svg>
         </button>
         <h2 id="title">Previews</h2>
-        <label class="picker" title="Viewport · Shift V">
-          <svg viewBox="0 0 20 20">
-            <rect x="1.5" y="3" width="17" height="12" rx="1.5" />
-            <path d="M7 18h6 M10 15v3" />
-          </svg>
-          <select id="size" aria-label="Viewport" accesskey="v" aria-keyshortcuts="Shift+V">
-            <option value="fit">Fit</option>
-            <option value="320x640">Small</option>
-            <option value="390x844">Phone</option>
-            <option value="768x1024">Tablet</option>
-            <option value="1200x760">Laptop</option>
-            <option value="1440x900">Desktop</option>
-          </select>
-        </label>
-        <label class="picker" title="Theme · Shift M">
-          <svg viewBox="0 0 20 20">
-            <circle cx="10" cy="10" r="7.5" />
-            <path d="M10 2.5a7.5 7.5 0 0 0 0 15Z" fill="currentColor" />
-          </svg>
-          <select id="mode" aria-label="Theme" accesskey="m" aria-keyshortcuts="Shift+M">
-            <option value="system">System</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </label>
-        <label class="picker" id="language" title="Language · Shift L" data-languages hidden>
-          <svg viewBox="0 0 20 20">
-            <circle cx="10" cy="10" r="7.5" />
-            <ellipse cx="10" cy="10" rx="3.2" ry="7.5" />
-            <path d="M2.5 10h15" />
-          </svg>
-          <select
-            id="locale"
-            aria-label="Language"
-            accesskey="l"
-            aria-keyshortcuts="Shift+L"
-          ></select>
-        </label>
+        <div class="options">
+          <label class="picker" title="Viewport · Shift V">
+            <svg aria-hidden="true" viewBox="0 0 20 20">
+              <rect x="1.5" y="3" width="17" height="12" rx="1.5" />
+              <path d="M7 18h6 M10 15v3" />
+            </svg>
+            <select id="size" aria-label="Viewport" accesskey="v" aria-keyshortcuts="Shift+V">
+              <option value="fit">Fit</option>
+              <option value="320x640">Small</option>
+              <option value="390x844">Phone</option>
+              <option value="768x1024">Tablet</option>
+              <option value="1200x760">Laptop</option>
+              <option value="1440x900">Desktop</option>
+            </select>
+          </label>
+          <label class="picker" title="Theme · Shift M">
+            <svg aria-hidden="true" viewBox="0 0 20 20">
+              <circle cx="10" cy="10" r="7.5" />
+              <path d="M10 2.5a7.5 7.5 0 0 0 0 15Z" fill="currentColor" />
+            </svg>
+            <select id="mode" aria-label="Theme" accesskey="m" aria-keyshortcuts="Shift+M">
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+          <label class="picker" id="language" title="Language · Shift L" data-languages hidden>
+            <svg aria-hidden="true" viewBox="0 0 20 20">
+              <circle cx="10" cy="10" r="7.5" />
+              <ellipse cx="10" cy="10" rx="3.2" ry="7.5" />
+              <path d="M2.5 10h15" />
+            </svg>
+            <select
+              id="locale"
+              aria-label="Language"
+              accesskey="l"
+              aria-keyshortcuts="Shift+L"
+            ></select>
+          </label>
+        </div>
         <button
           id="reset"
           type="button"
@@ -126,7 +143,9 @@
           accesskey="r"
           disabled
         >
-          <svg viewBox="0 0 20 20"><path d="M3 3v5h5 M3 8a7.2 7.2 0 1 1 1 6" /></svg>
+          <svg aria-hidden="true" viewBox="0 0 20 20">
+            <path d="M3 3v5h5 M3 8a7.2 7.2 0 1 1 1 6" />
+          </svg>
         </button>
         <a
           id="open"
@@ -135,7 +154,9 @@
           title="Open preview"
           aria-label="Open preview"
         >
-          <svg viewBox="0 0 20 20"><path d="M11 3h6v6 M17 3l-8 8 M7 4H3v13h13v-4" /></svg>
+          <svg aria-hidden="true" viewBox="0 0 20 20">
+            <path d="M11 3h6v6 M17 3l-8 8 M7 4H3v13h13v-4" />
+          </svg>
         </a>
       </header>
       <section id="board" aria-label="Preview">

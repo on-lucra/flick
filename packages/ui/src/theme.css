@@ -1,12 +1,11 @@
 /* Rebind dependencies at each boundary, including a mode-only nested Screen. */
 :where(:root, [data-flick], [data-flick-theme], [data-flick-mode]) {
-  --fl-type-xs: 0.8125rem;
-  --fl-type-sm: 0.875rem;
-  --fl-type-body: 1rem;
-  --fl-type-title: 1.25rem;
-  --fl-type-display: 1.75rem;
+  --fl-scrim: rgb(0 0 0 / 42%);
   --fl-radius-inset: calc(var(--fl-radius) * 0.75);
   --fl-radius-control: var(--fl-radius);
+  --fl-choice-size: 1.25rem;
+  --fl-field-pad: max(0.875rem, var(--fl-space-md));
+  --fl-radius-field: min(var(--fl-radius-control), 0.75rem);
   --fl-radius-card: min(var(--fl-radius) * 2, var(--fl-radius) + 0.5rem);
   --fl-shadow-control: inset 0 1px 0 var(--fl-sheen), 0 1px 2px var(--fl-shadow-ink);
   --fl-shadow-card: var(--fl-shadow-control), 0 0.625rem 1.75rem -0.75rem var(--fl-shadow-ink);
@@ -40,6 +39,7 @@
   color: var(--fl-text);
   font-family: var(--fl-font);
   font-size: var(--fl-type-body);
+  font-weight: var(--fl-weight-body);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -55,7 +55,7 @@
   outline-offset: 3px;
 }
 
-@media (any-pointer: coarse) {
+@media (any-pointer: coarse), (max-width: 38rem) {
   :root {
     --fl-target-min: 2.75rem;
   }
@@ -67,6 +67,7 @@
   [data-flick-theme] {
     --fl-fast: 0ms;
     --fl-press: 0px;
+    --fl-press-scale: 1;
   }
 }
 
@@ -102,6 +103,12 @@
     --fl-positive: CanvasText;
     --fl-warning: CanvasText;
     --fl-focus: Highlight;
+    --fl-blue: CanvasText;
+    --fl-pink: CanvasText;
+    --fl-violet: CanvasText;
+    --fl-orange: CanvasText;
+    --fl-green: CanvasText;
+    --fl-yellow: CanvasText;
   }
 
   :where([data-flick] [aria-invalid="true"]:not(:focus-visible)) {

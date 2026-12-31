@@ -1,5 +1,4 @@
-import "@flick/ui/allo.css"
-import "@flick/ui/styles.css"
+import "@flick/example-ui/styles.css"
 import "../flick.theme.css"
 import "./app.css"
 import { Effect, Layer } from "effect"

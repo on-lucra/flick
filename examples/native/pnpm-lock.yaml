@@ -11,9 +11,9 @@ importers:
       '@effect/ui-native':
         specifier: 4.2.1
         version: 4.2.1(effect@4.2.1)
-      '@flick/ui':
-        specifier: link:../../packages/ui
-        version: link:../../packages/ui
+      '@flick/core':
+        specifier: link:../../packages/core
+        version: link:../../packages/core
       effect:
         specifier: 4.2.1
         version: 4.2.1

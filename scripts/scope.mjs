@@ -50,7 +50,7 @@ export function select(mode) {
   let native = false
   for (const file of files) {
     if (!existsSync(file)) return broad("deleted or renamed files")
-    if (/^(?:docs\/|README\.md$|packages\/(?:ui|dev)\/README\.md$)/u.test(file)) continue
+    if (/^(?:docs\/|README\.md$|packages\/(?:core|dev)\/README\.md$)/u.test(file)) continue
     if (file.startsWith("examples/native/")) {
       native = true
       continue

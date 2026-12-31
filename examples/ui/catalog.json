@@ -1,0 +1,1035 @@
+{
+  "components": [
+    {
+      "name": "Screen",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Theme/stress",
+      "purpose": "Place a page and set its theme, language, direction and color mode.",
+      "props": "placement (flow or center), padding, theme, mode, dir, lang, as, label and children",
+      "example": "Screen(h, { placement: \"center\", padding: \"lg\" }, editor)",
+      "keywords": [
+        "layout",
+        "center screen",
+        "center form",
+        "page root",
+        "theme scope",
+        "dark mode",
+        "rtl",
+        "light",
+        "locale"
+      ],
+      "constraints": [
+        "Use flow for long pages and center for a focused task. Use as section for nested scopes."
+      ],
+      "related": ["Container", "Section"]
+    },
+    {
+      "name": "Container",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Structure/statement",
+      "purpose": "Center a page or form at a readable width.",
+      "props": "size (sm, md, lg or full), padding and children",
+      "example": "Container(h, { size: \"md\" }, statement)",
+      "keywords": ["layout", "center", "max width", "responsive wrapper", "gutter"],
+      "constraints": ["Choose a named width. Place spacing between children inside a Stack."],
+      "related": ["Screen", "Stack"]
+    },
+    {
+      "name": "Stack",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Structure/statement",
+      "purpose": "Space children in a vertical column.",
+      "props": "gap, padding, align, justify and children",
+      "example": "Stack(h, { gap: \"lg\" }, heading, summary, activity)",
+      "keywords": ["layout", "vertical spacing", "column", "list", "gap", "vstack"],
+      "constraints": ["Use a named gap. Preserve reading order in the children."],
+      "related": ["Inline", "Grid"]
+    },
+    {
+      "name": "Inline",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Structure/statement",
+      "purpose": "Keep a short row of related items together inside a larger line.",
+      "props": "gap, align, justify, padding and children",
+      "example": "Inline(h, { gap: \"sm\", align: \"center\" }, avatar, name)",
+      "keywords": ["layout", "inline row", "horizontal spacing", "hstack", "inline flex"],
+      "constraints": ["Allow the items to wrap when their line gets narrow."],
+      "related": ["Cluster", "Stack"]
+    },
+    {
+      "name": "Cluster",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Structure/statement",
+      "purpose": "Distribute a wrapping row across the available width.",
+      "props": "gap, align, justify, padding and children",
+      "example": "Cluster(h, { justify: \"between\", align: \"center\" }, name, amount)",
+      "keywords": [
+        "layout",
+        "wrapping row",
+        "horizontal group",
+        "toolbar",
+        "space between",
+        "wrap"
+      ],
+      "constraints": ["Keep labels next to their values when the row wraps."],
+      "related": ["Inline", "ButtonGroup", "Spacer"]
+    },
+    {
+      "name": "Grid",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Controls/editor",
+      "purpose": "Lay out equal columns that reflow on narrow screens.",
+      "props": "columns (1–4 or auto), gap, padding and children",
+      "example": "Grid(h, { columns: 2, gap: \"2xl\" }, template, delivery)",
+      "keywords": [
+        "layout",
+        "responsive columns",
+        "responsive grid",
+        "tiles",
+        "auto fit",
+        "dashboard"
+      ],
+      "constraints": ["Set a column count or use auto. Keep each child usable in one column."],
+      "related": ["Split", "Stack"]
+    },
+    {
+      "name": "Split",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Structure/statement",
+      "purpose": "Pair a narrow summary or sidebar with a wider detail view.",
+      "props": "gap, padding and two children",
+      "example": "Split(h, { gap: \"xl\" }, summary, activity)",
+      "keywords": [
+        "layout",
+        "sidebar",
+        "two columns",
+        "master detail",
+        "responsive panels",
+        "split pane"
+      ],
+      "constraints": ["Put the narrower child first. Reading order stays the same after reflow."],
+      "related": ["Grid", "Section"]
+    },
+    {
+      "name": "Section",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Structure/statement",
+      "purpose": "Make a named region within a page.",
+      "props": "label or labelledBy, gap, padding and children",
+      "example": "Section(h, { labelledBy: \"statement-activity\" }, heading, entries)",
+      "keywords": ["layout", "landmark", "region", "content group", "semantic section"],
+      "constraints": ["Point labelledBy at a visible heading in the same document."],
+      "related": ["Heading", "Stack", "SettingsGroup"]
+    },
+    {
+      "name": "ScrollArea",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Structure/statement",
+      "purpose": "Keep wide or long content scrollable inside a named region.",
+      "props": "label, axis (inline, block or both) and children",
+      "example": "ScrollArea(h, { label: \"Account activity\", axis: \"block\" }, entries)",
+      "keywords": [
+        "layout",
+        "overflow",
+        "scroll region",
+        "horizontal scroll",
+        "vertical scroll",
+        "wide content"
+      ],
+      "constraints": ["Name the region and keep controls reachable by keyboard."],
+      "related": ["DataTable", "Section"]
+    },
+    {
+      "name": "Spacer",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Structure/statement",
+      "purpose": "Push items apart or reserve a named gap.",
+      "props": "optional size",
+      "example": "Spacer(h, {})",
+      "keywords": ["layout", "space", "flex grow", "push apart", "push right", "gap"],
+      "constraints": [
+        "Place between a title and an action in a flex row. Omit size to fill the gap."
+      ],
+      "related": ["Cluster", "Stack"]
+    },
+    {
+      "name": "Text",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Structure/statement",
+      "purpose": "Display body copy, a caption, a metric or a monospaced reference.",
+      "props": "text, role (body, caption, label, metric or mono), tone and id",
+      "example": "Text(h, { text: \"May 09\", role: \"mono\", tone: \"muted\" })",
+      "keywords": [
+        "typography",
+        "paragraph",
+        "body text",
+        "caption",
+        "muted",
+        "copy",
+        "mono",
+        "monospace",
+        "fixed width",
+        "reference number",
+        "type scale"
+      ],
+      "constraints": [
+        "Use theme.mono to set the project’s monospace family. Use Label to name a control."
+      ],
+      "related": ["Heading", "Label", "Metric"]
+    },
+    {
+      "name": "Heading",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Hello/optics",
+      "purpose": "Choose a heading’s visual size independently of its document level.",
+      "props": "text, level (1–6), optional size (body, title, display or poster) and id",
+      "example": "Heading(h, { level: 1, size: \"poster\", text: \"Hello\" })",
+      "keywords": [
+        "typography",
+        "title",
+        "h1",
+        "h2",
+        "subtitle",
+        "section heading",
+        "poster",
+        "large headline",
+        "display type",
+        "font size",
+        "type scale"
+      ],
+      "constraints": ["Follow the document outline for level. Reserve poster for short headlines."],
+      "related": ["PageHeader", "Section", "Text"],
+      "classes": ["fl-heading"]
+    },
+    {
+      "name": "Link",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Structure/statement",
+      "purpose": "Navigate to a destination or jump to a section.",
+      "props": "label, href and optional current",
+      "example": "Link(h, { label: \"View activity\", href: \"#statement-lines\" })",
+      "keywords": ["navigation", "anchor", "jump link", "href", "url", "navigate"],
+      "constraints": ["Give the destination a meaningful name. Use Button for a state change."],
+      "related": ["Breadcrumbs", "Button"]
+    },
+    {
+      "name": "Label",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Structure/statement",
+      "purpose": "Connect a visible name to a labelable element such as an output.",
+      "props": "text, htmlFor, optional id and required",
+      "example": "h.div.children(Label(h, { text: \"Transactions shown\", htmlFor: \"count\" }), h.output.id(\"count\").children(\"4 of 12\"))",
+      "keywords": ["typography", "form field label", "accessible name", "output", "association"],
+      "constraints": ["Match htmlFor to one unique id. These fields already include a label."],
+      "related": ["TextField", "Text"],
+      "classes": ["fl-label", "fl-text--label"]
+    },
+    {
+      "name": "Divider",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Structure/statement",
+      "purpose": "Separate two groups with a thematic break.",
+      "props": "optional id",
+      "example": "Divider(h)",
+      "keywords": ["layout", "typography", "separator", "horizontal rule", "line", "hr"],
+      "constraints": ["Use a gap when the groups need only visual space."],
+      "related": ["Stack", "Section"]
+    },
+    {
+      "name": "Icon",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Hello/optics",
+      "purpose": "Draw a named glyph or custom symbol with shared sizing and optical alignment.",
+      "props": "glyph, either decorative: true or label, optional size (inline, sm, md, lg, xl or display) and tone",
+      "example": "import { spark } from \"@flick/example-ui/icons\"\nIcon(h, { glyph: spark, decorative: true, size: \"inline\", tone: \"violet\" })",
+      "keywords": [
+        "glyph",
+        "svg icon",
+        "symbol",
+        "decorative icon",
+        "inline icon",
+        "custom icon",
+        "optical alignment",
+        "cap height"
+      ],
+      "constraints": [
+        "Label an informative icon. Mark it decorative beside equivalent text or inside a button.",
+        "Use inline to align with capital letters. Keep optical corrections in the glyph definition."
+      ],
+      "related": ["IconButton", "Button", "Identity"],
+      "classes": [
+        "fl-icon",
+        "fl-icon-detail",
+        "fl-icon--inline",
+        "fl-icon--sm",
+        "fl-icon--md",
+        "fl-icon--lg",
+        "fl-icon--xl",
+        "fl-icon--display",
+        "fl-icon--mirror"
+      ]
+    },
+    {
+      "name": "Button",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Controls/editor",
+      "purpose": "Send a message from a named action.",
+      "props": "label, onPress or explicit form type, optional icon (an Icon view), intent, size, loading and disabled",
+      "example": "Button(h, { label: \"Save changes\", onPress: Edit.Save() })",
+      "keywords": [
+        "action",
+        "save",
+        "submit",
+        "primary action",
+        "call to action",
+        "cta",
+        "click",
+        "loading button",
+        "button with icon",
+        "icon and text"
+      ],
+      "constraints": [
+        "onPress takes a message. Use type submit or reset without onPress for native forms.",
+        "Pass a decorative Icon in the icon slot. The button’s label names the action."
+      ],
+      "related": ["Icon", "ButtonGroup", "IconButton", "ConfirmDialog"],
+      "classes": [
+        "fl-button",
+        "fl-button-icon",
+        "fl-button-label",
+        "fl-button--primary",
+        "fl-button--secondary",
+        "fl-button--danger",
+        "fl-button--quiet",
+        "fl-button--sm",
+        "fl-button--md"
+      ]
+    },
+    {
+      "name": "IconButton",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Controls/editor",
+      "purpose": "Give a compact icon action an accessible name.",
+      "props": "label, icon (an Icon view), onPress or form type, intent and size",
+      "example": "import { Icon } from \"@flick/example-ui\"\nimport { undo } from \"@flick/example-ui/icons\"\nIconButton(h, { label: \"Undo changes\", icon: Icon(h, { glyph: undo, decorative: true }), onPress: Edit.Undo() })",
+      "keywords": ["action", "icon only", "toolbar button", "undo", "redo", "compact action"],
+      "constraints": [
+        "Name the action on the button. Pass a decorative Icon view in its icon slot."
+      ],
+      "related": ["Icon", "Button", "ButtonGroup"],
+      "classes": ["fl-icon-button"]
+    },
+    {
+      "name": "ButtonGroup",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Controls/editor",
+      "purpose": "Group buttons that act on the same content.",
+      "props": "label and button children",
+      "example": "ButtonGroup(h, { label: \"Edit history\" }, undoButton, redoButton)",
+      "keywords": ["action", "button row", "toolbar", "group actions", "related buttons"],
+      "constraints": ["Name the group and give each child its own action label."],
+      "related": ["Button", "IconButton", "ActionBar"]
+    },
+    {
+      "name": "ActionBar",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Controls/editor",
+      "purpose": "Keep a primary action, a secondary action and feedback together at narrow widths.",
+      "props": "primary, optional secondary, visible status or screen-reader announcement, id",
+      "example": "ActionBar(h, { primary: save, secondary: editActions, announcement: \"Saved\" })",
+      "keywords": [
+        "action",
+        "form actions",
+        "save and cancel",
+        "footer actions",
+        "action row",
+        "button bar",
+        "save status"
+      ],
+      "constraints": ["Pass real controls as actions. Status has its own live region."],
+      "related": ["Card", "Button", "ButtonGroup"]
+    },
+    {
+      "name": "TextField",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Controls/editor",
+      "purpose": "Edit a single line of text and show validation feedback.",
+      "props": "id, label, value, onInput, type, hint, error and required",
+      "example": "TextField(h, { id: \"reminder-subject\", label: \"Subject\", value: draft.subject, onInput: value => Edit.Subject({ value }) })",
+      "keywords": [
+        "field",
+        "form",
+        "input",
+        "text input",
+        "secure input",
+        "single line",
+        "email",
+        "password",
+        "date",
+        "date picker",
+        "phone number",
+        "validation"
+      ],
+      "constraints": [
+        "Return a message from onInput and render the updated value. Use a unique id."
+      ],
+      "related": ["TextArea", "SearchField"],
+      "classes": ["fl-input", "fl-field"]
+    },
+    {
+      "name": "TextArea",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Controls/editor",
+      "purpose": "Edit a longer message across multiple lines.",
+      "props": "id, label, value, onInput, rows, hint and error",
+      "example": "TextArea(h, { id: \"reminder-body\", label: \"Message\", value: draft.body, rows: 4, onInput: value => Edit.Body({ value }) })",
+      "keywords": [
+        "field",
+        "form",
+        "multiline input",
+        "long text",
+        "memo",
+        "notes",
+        "comment",
+        "description"
+      ],
+      "constraints": ["Return the new text through a message. Preserve line breaks."],
+      "related": ["TextField", "Label"]
+    },
+    {
+      "name": "SearchField",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Patterns/balances",
+      "purpose": "Capture a search query to filter visible results.",
+      "props": "id, label, value, onInput and optional placeholder",
+      "example": "SearchField(h, { id: \"search\", label: \"Find account\", value: model.query, onInput: query => Check.Search({ query }) })",
+      "keywords": [
+        "field",
+        "form",
+        "search input",
+        "filter list",
+        "filter table",
+        "query",
+        "find",
+        "search box"
+      ],
+      "constraints": ["Apply the query in the consumer and handle zero results."],
+      "related": ["DataTable", "EmptyState", "TextField"],
+      "classes": ["fl-search"]
+    },
+    {
+      "name": "Select",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Controls/editor",
+      "purpose": "Choose one option from a compact dropdown.",
+      "props": "id, label, value, options and onChange",
+      "example": "Select(h, { id: \"reminder-schedule\", label: \"Schedule\", options: schedules, value: draft.schedule, onChange: value => Edit.Schedule({ value }) })",
+      "keywords": [
+        "field",
+        "form",
+        "dropdown",
+        "drop down",
+        "pick one",
+        "single select",
+        "native select",
+        "menu"
+      ],
+      "constraints": [
+        "Supply distinct string values and labels. Keep the value in sync with the options."
+      ],
+      "related": ["RadioGroup", "Checkbox"],
+      "classes": ["fl-select-value"]
+    },
+    {
+      "name": "Checkbox",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Controls/editor",
+      "purpose": "Include or exclude an independent option.",
+      "props": "id, label, checked and onChange",
+      "example": "Checkbox(h, { id: \"reminder-copy\", label: \"Send me a copy\", checked: draft.copy, onChange: checked => Edit.Copy({ checked }) })",
+      "keywords": [
+        "field",
+        "form",
+        "check box",
+        "consent",
+        "opt in",
+        "multiple choice",
+        "boolean",
+        "agree"
+      ],
+      "constraints": ["Store a boolean per option. Return a message from onChange."],
+      "related": ["Switch", "RadioGroup"]
+    },
+    {
+      "name": "Switch",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Theme/stress",
+      "purpose": "Turn a setting on or off.",
+      "props": "id, label, checked and onChange",
+      "example": "Switch(h, { id: \"invert\", label: \"Swap modes\", checked: model.invert, onChange: checked => ThemeEdit.Invert({ checked }) })",
+      "keywords": ["field", "form", "toggle", "on off", "enable", "disable", "boolean setting"],
+      "constraints": ["Keep the label stable as the checked state changes."],
+      "related": ["Checkbox", "SettingsGroup"]
+    },
+    {
+      "name": "RadioGroup",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Controls/editor",
+      "purpose": "Choose one option from a list or a compact segmented control.",
+      "props": "id, label, value, options, onChange, presentation (list or segmented), hideLabel",
+      "example": "RadioGroup(h, { id: \"reminder-delivery\", label: \"Channel\", presentation: \"segmented\", value: draft.delivery, options: channels, onChange: value => Edit.Delivery({ value }) })",
+      "keywords": [
+        "field",
+        "form",
+        "radio buttons",
+        "segmented control",
+        "filter rail",
+        "choose one",
+        "single choice",
+        "exclusive options"
+      ],
+      "constraints": ["Keep a label even when visually hidden. Use Tabs to switch panels."],
+      "related": ["Select", "Checkbox", "Tabs"],
+      "classes": ["fl-segment", "fl-segments"]
+    },
+    {
+      "name": "Card",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Controls/editor",
+      "purpose": "Group one task on a raised surface with an optional header and footer.",
+      "props": "header, footer, as (div, section or article), padding, gap, id and body children",
+      "example": "Card(h, { as: \"section\", header: heading, footer: actions }, fields)",
+      "keywords": [
+        "surface",
+        "panel",
+        "box",
+        "summary",
+        "tile",
+        "group content",
+        "card with footer",
+        "framed form"
+      ],
+      "constraints": ["Use children for the body. Put actions in the footer. Avoid nested cards."],
+      "related": ["Identity", "Facts", "ActionBar", "Section"],
+      "classes": ["fl-card", "fl-card-header", "fl-card-body", "fl-card-footer"]
+    },
+    {
+      "name": "Identity",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Interactions/access",
+      "purpose": "Align a name with a portrait, a short detail and optional trailing content.",
+      "props": "title, detail, leading and trailing content, id",
+      "example": "Identity(h, { title: \"Rae Kim\", detail: \"Approver\", leading: portrait })",
+      "keywords": [
+        "surface",
+        "profile row",
+        "account identity",
+        "avatar and name",
+        "person",
+        "user details",
+        "contact"
+      ],
+      "constraints": ["Give the full title. Mark a portrait decorative beside a visible name."],
+      "related": ["Avatar", "Badge", "Card"],
+      "classes": ["fl-identity-name"]
+    },
+    {
+      "name": "Facts",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Structure/statement",
+      "purpose": "Align label and value pairs for one record, stacking them when space is tight.",
+      "props": "items with label and value (text or content), optional id",
+      "example": "Facts(h, { items: [{ label: \"Account\", value: \"Print shop\" }, { label: \"Balance\", value: amount }] })",
+      "keywords": [
+        "surface",
+        "description list",
+        "key value",
+        "label value",
+        "detail rows",
+        "definition list",
+        "record details"
+      ],
+      "constraints": ["Use one label per value. Use DataTable to compare several records."],
+      "related": ["Money", "Metric", "DataTable"],
+      "classes": ["fl-facts"]
+    },
+    {
+      "name": "Money",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Structure/statement",
+      "purpose": "Format an exact amount in minor units for a specific currency and language.",
+      "props": "minor (safe integer or bigint), currency, locale, optional digits and display (symbol or code)",
+      "example": "Money(h, { minor: -15, currency: \"KWD\", locale: \"ar\", display: \"code\" })",
+      "keywords": [
+        "currency",
+        "amount",
+        "USD",
+        "EUR",
+        "JPY",
+        "KWD",
+        "money amount",
+        "price",
+        "minor units",
+        "cents",
+        "currency code",
+        "mixed currencies",
+        "internationalization"
+      ],
+      "constraints": [
+        "Keep the currency fixed when changing languages. Use code for mixed currencies. Set digits only to override the minor-unit scale."
+      ],
+      "related": ["Facts", "Metric", "DataTable"],
+      "classes": ["fl-money"]
+    },
+    {
+      "name": "Badge",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Patterns/balances",
+      "purpose": "Show a short status beside the item it describes.",
+      "props": "text and tone",
+      "example": "Badge(h, { text: \"Confirmed\", tone: \"positive\" })",
+      "keywords": ["surface", "status", "tag", "chip", "pill", "state label"],
+      "constraints": ["Name the state in words so color is optional."],
+      "related": ["Notice", "Text"],
+      "classes": ["fl-badge"]
+    },
+    {
+      "name": "Avatar",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Interactions/access",
+      "purpose": "Identify a person or organization with an image or initials.",
+      "props": "name, src, size and decorative",
+      "example": "Avatar(h, { name: \"Rae Kim\", decorative: true })",
+      "keywords": ["surface", "profile", "person", "picture", "initials", "identity", "user image"],
+      "constraints": ["Mark the avatar decorative when the name appears alongside it."],
+      "related": ["Identity", "Inline", "Text"],
+      "classes": ["fl-avatar"]
+    },
+    {
+      "name": "Metric",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Patterns/balances",
+      "purpose": "Pair a key figure with a label and optional context.",
+      "props": "label, value as text or content, detail and tone",
+      "example": "Metric(h, { label: \"Checked balance\", value: amount, detail: \"Two accounts\" })",
+      "keywords": ["surface", "statistic", "kpi", "number", "total", "balance", "figure"],
+      "constraints": ["Pass a Money view for an amount. Keep the entire value readable."],
+      "related": ["Money", "Progress", "Text", "Card"],
+      "classes": ["fl-metric"]
+    },
+    {
+      "name": "Progress",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Patterns/balances",
+      "purpose": "Show how much of a known task is complete.",
+      "props": "label, numeric value and optional max",
+      "example": "Progress(h, { label: \"Accounts checked\", value: 2, max: 3 })",
+      "keywords": [
+        "surface",
+        "progress bar",
+        "completion",
+        "percent",
+        "determinate loading",
+        "meter"
+      ],
+      "constraints": ["Use a positive maximum and a value from zero through that maximum."],
+      "related": ["Skeleton", "Metric", "DataView"]
+    },
+    {
+      "name": "Skeleton",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Patterns/balances",
+      "purpose": "Hold space for text while data is loading.",
+      "props": "lines (1–4)",
+      "example": "Skeleton(h, { lines: 2 })",
+      "keywords": [
+        "surface",
+        "loading placeholder",
+        "shimmer",
+        "placeholder lines",
+        "pending content"
+      ],
+      "constraints": ["Provide a separate loading label. The placeholder itself is decorative."],
+      "related": ["DataView", "Progress"]
+    },
+    {
+      "name": "PageHeader",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Patterns/balances",
+      "purpose": "Put the main page title and its actions on one responsive row.",
+      "props": "title and optional actions content",
+      "example": "PageHeader(h, { title: \"Balance checks\", actions: source })",
+      "keywords": ["task", "heading", "page title", "header actions", "top bar"],
+      "constraints": ["Use once per page. Keep supporting details with their content."],
+      "related": ["Heading", "ButtonGroup", "Breadcrumbs"]
+    },
+    {
+      "name": "SettingsGroup",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Controls/editor",
+      "purpose": "Organize related preferences under one heading.",
+      "props": "title and children",
+      "example": "SettingsGroup(h, { title: \"Delivery\" }, channel, copy)",
+      "keywords": ["task", "form section", "preferences", "settings", "group fields", "options"],
+      "constraints": ["Keep hints and validation feedback with the relevant controls."],
+      "related": ["Switch", "Checkbox", "Section"],
+      "classes": ["fl-settings"]
+    },
+    {
+      "name": "EmptyState",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Patterns/balances",
+      "purpose": "Explain why there are no items and offer a next step.",
+      "props": "title, optional description and action content",
+      "example": "EmptyState(h, { title: \"No matches\", action: clearSearch })",
+      "keywords": [
+        "task",
+        "empty list",
+        "no results",
+        "no data",
+        "zero state",
+        "empty table",
+        "no matches"
+      ],
+      "constraints": [
+        "Use after a successful load. Name the action that can reveal or create items."
+      ],
+      "related": ["DataView", "SearchField", "ErrorState"],
+      "classes": ["fl-state--empty"]
+    },
+    {
+      "name": "ErrorState",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Patterns/balances",
+      "purpose": "Explain a failure and offer a recovery action.",
+      "props": "title, optional description and action content",
+      "example": "ErrorState(h, { title: \"Bank feed unavailable\", action: retry })",
+      "keywords": [
+        "task",
+        "error message",
+        "failure",
+        "failed load",
+        "retry",
+        "recovery",
+        "offline"
+      ],
+      "constraints": ["Give a safe next step. Keep internal exception text out of the view."],
+      "related": ["DataView", "Notice", "EmptyState"],
+      "classes": ["fl-state--error"]
+    },
+    {
+      "name": "DataView",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Patterns/balances",
+      "purpose": "Switch one region between loading, empty, error and ready states.",
+      "props": "state plus label for loading, title for empty or error, content for ready",
+      "example": "DataView(h, pending ? { state: \"loading\", label: \"Loading accounts\" } : { state: \"ready\", content: table })",
+      "keywords": [
+        "task",
+        "async data",
+        "loading",
+        "loading state",
+        "pending",
+        "request states",
+        "fetch data",
+        "remote data"
+      ],
+      "constraints": [
+        "Own requests and retry messages in the component. Render a stable state for each outcome."
+      ],
+      "related": ["EmptyState", "ErrorState", "Skeleton", "DataTable"],
+      "classes": ["fl-loading"]
+    },
+    {
+      "name": "DataTable",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Patterns/balances",
+      "purpose": "Compare structured rows with named columns and aligned values.",
+      "props": "caption, rows, columns with key, heading and render, optional rowKey and narrow",
+      "example": "DataTable(h, { caption: \"Accounts\", rows: [{ name: \"Travel\" }], columns: [{ key: \"name\", heading: \"Account\", render: row => row.name }] })",
+      "keywords": [
+        "task",
+        "table",
+        "data grid",
+        "rows",
+        "columns",
+        "spreadsheet",
+        "responsive table",
+        "tabular data"
+      ],
+      "constraints": [
+        "Use distinct column keys. Keep row actions explicit. Choose stack or scroll for narrow screens."
+      ],
+      "related": ["DataView", "ScrollArea", "SearchField"],
+      "classes": ["fl-table-label"]
+    },
+    {
+      "name": "Tabs",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Interactions/access",
+      "purpose": "Switch between named panels while staying on one page.",
+      "props": "label, value, items with value, label and content, onChange",
+      "example": "Tabs(h, { label: \"Member details\", value: model.tab, items: panels, onChange: tab => Access.Tab({ tab }) })",
+      "keywords": ["navigation", "tab list", "tab bar", "switch views", "panels", "tabbed content"],
+      "constraints": ["Use stable item values. Return the selected value through a message."],
+      "related": ["Breadcrumbs", "RadioGroup"],
+      "classes": ["fl-tab", "fl-tab-list"]
+    },
+    {
+      "name": "ConfirmDialog",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Interactions/access",
+      "purpose": "Ask before a destructive or consequential action.",
+      "props": "open, trigger, title, confirmLabel, onOpen, onCancel, onConfirm, intent and optional description",
+      "example": "ConfirmDialog(h, { open: model.open, trigger: \"Remove access\", title: \"Remove access?\", confirmLabel: \"Remove access\", intent: \"danger\", onOpen: Access.Open(), onCancel: Access.Cancel(), onConfirm: Access.Confirm() })",
+      "keywords": [
+        "feedback",
+        "action",
+        "confirmation",
+        "delete",
+        "confirm delete",
+        "destructive action",
+        "delete confirmation",
+        "modal",
+        "alert dialog",
+        "danger",
+        "cancel",
+        "remove"
+      ],
+      "constraints": [
+        "Keep the trigger mounted for focus return. Perform the action only on confirmation."
+      ],
+      "related": ["Button", "Notice"],
+      "classes": ["fl-dialog-description"]
+    },
+    {
+      "name": "Notice",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Interactions/access",
+      "purpose": "Announce a result or a problem near the affected content.",
+      "props": "title, description and tone",
+      "example": "Notice(h, { title: \"Access removed\", tone: \"positive\" })",
+      "keywords": [
+        "feedback",
+        "alert",
+        "notification",
+        "banner",
+        "inline message",
+        "warning",
+        "success",
+        "status message"
+      ],
+      "constraints": ["Keep the result and any next step brief. Use words alongside color."],
+      "related": ["ErrorState", "Badge", "ConfirmDialog"]
+    },
+    {
+      "name": "Breadcrumbs",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "preview": "Interactions/access",
+      "purpose": "Show a location and links back to its ancestors.",
+      "props": "items with label and optional href, optional navigation label",
+      "example": "Breadcrumbs(h, { items: [{ label: \"Team\", href: \"#team\" }, { label: \"Access\" }] })",
+      "keywords": [
+        "navigation",
+        "breadcrumb trail",
+        "hierarchy",
+        "path",
+        "location",
+        "parent links"
+      ],
+      "constraints": [
+        "Order items from root to current location. Give each ancestor a real destination."
+      ],
+      "related": ["Link", "PageHeader", "Tabs"]
+    },
+    {
+      "name": "Unsafe",
+      "from": "@flick/example-ui",
+      "platforms": ["web"],
+      "purpose": "Explain a specialized inline style in a project-approved file.",
+      "props": "Unsafe.style takes a reason and an Effect HTML style value",
+      "example": "h.canvas.style(Unsafe.style({ reason: \"Match the chart’s measured width\", value: { width: measuredWidth } }))",
+      "keywords": ["escape", "unsafe style", "inline style", "specialized drawing", "canvas"],
+      "constraints": [
+        "Restrict allowStyles to the adapter file. Use a specific reason for each call."
+      ],
+      "related": ["Screen", "Container"]
+    }
+  ],
+  "icons": [
+    {
+      "name": "plus",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "close",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "check",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "arrowRight",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "arrowUpRight",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "chevronRight",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "chevronDown",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "calendar",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "clock",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "search",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "bookmark",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "bookmarkFilled",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "undo",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "redo",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "heart",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "star",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "sun",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "flower",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "bolt",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "smile",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "spark",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "globe",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "mail",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "leaf",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "pen",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "inbox",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "layers",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "filter",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "warning",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "person",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "book",
+      "from": "@flick/example-ui/icons"
+    },
+    {
+      "name": "asterisk",
+      "from": "@flick/example-ui/icons"
+    }
+  ]
+}

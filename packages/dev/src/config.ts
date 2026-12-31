@@ -1,9 +1,10 @@
 import { lstatSync, readFileSync, realpathSync } from "node:fs"
+import { createRequire } from "node:module"
 import { join } from "node:path"
 import { assertComponentNames } from "./registry.js"
 import { matchesSource } from "./policy.js"
 import { localFile } from "./files.js"
-import { compileTheme, defaultTheme, type Theme } from "@flick/ui/theme"
+import { compileTheme, type Theme } from "@flick/core/theme"
 import {
   copyRoles,
   ruleIds,
@@ -109,31 +110,100 @@ function policy(value: unknown): CopyPolicy {
   return result
 }
 
-function entry(value: unknown, i: number): Entry {
-  const path = "components[" + i + "]"
-  const obj = object(value, path, [
-    "name",
-    "purpose",
-    "from",
-    "example",
-    "keywords",
-    "props",
-    "constraints",
-    "related",
-    "platforms",
-    "preview",
-    "replaces",
-    "file",
-  ])
-  for (const key of ["name", "purpose", "from", "example"]) required(obj[key], path + "." + key)
-  if (obj.replaces !== undefined) required(obj.replaces, path + ".replaces")
-  if (obj.file !== undefined) sourcePath(required(obj.file, path + ".file"), path + ".file", true)
-  if (obj.preview !== undefined) required(obj.preview, path + ".preview")
-  if (obj.props !== undefined) required(obj.props, path + ".props")
-  for (const key of ["keywords", "constraints", "related", "platforms"]) {
-    if (key === "keywords" || obj[key] !== undefined) strings(obj[key], path + "." + key)
+const metadata = [
+  "name",
+  "from",
+  "purpose",
+  "example",
+  "keywords",
+  "props",
+  "constraints",
+  "related",
+  "platforms",
+  "preview",
+  "file",
+]
+const componentKeys = [...metadata, "role", "classes", "replaces"]
+
+function entries(raw: Dictionary, prefix = ""): Entry[] {
+  const result: Entry[] = []
+  for (const key of ["components", "icons"] as const) {
+    if (raw[key] === undefined) continue
+    const path = prefix + key
+    const icon = key === "icons"
+    for (const [index, item] of list(raw[key], path).entries()) {
+      const at = path + "[" + index + "]"
+      const obj = object(item, at, icon ? metadata : componentKeys)
+      const name = required(obj.name, at + ".name")
+      const from = required(obj.from, at + ".from")
+      for (const field of ["purpose", "example", "props", "preview", "role", "replaces"])
+        if (obj[field] !== undefined) required(obj[field], at + "." + field)
+      if (obj.file !== undefined) sourcePath(required(obj.file, at + ".file"), at + ".file", true)
+      for (const field of ["keywords", "constraints", "related", "platforms", "classes"])
+        if (obj[field] !== undefined) strings(obj[field], at + "." + field)
+      result.push({
+        purpose: "",
+        example: "",
+        keywords: [],
+        kind: icon ? "icon" : "component",
+        ...obj,
+        name,
+        from,
+      })
+    }
   }
-  return obj as unknown as Entry
+  return result
+}
+
+function json(file: string, label: string): unknown {
+  const stat = lstatSync(file, { throwIfNoEntry: false })
+  if (!stat?.isFile()) {
+    if (label === "flick.config.json")
+      throw new Error("Missing local flick.config.json. Run flick init or set --root.")
+    throw new Error("Missing " + label + ".")
+  }
+  if (stat.size > 1024 * 1024) throw new Error("Keep " + label + " under 1 MiB.")
+  try {
+    return JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/u, ""))
+  } catch (error) {
+    throw new Error(
+      "Invalid " + label + ". " + (error instanceof Error ? error.message : "Check JSON syntax."),
+    )
+  }
+}
+
+// Resolve export maps as data. Never load a package's entry point or execute its code.
+function catalogFile(root: string, ref: string): string {
+  const path = sourcePath(ref.replace(/^\.\//, ""), "catalog", true)
+  if (!path.endsWith(".json")) throw new Error("catalog must point to a JSON file.")
+  const local = localFile(root, path)
+  if (ref.startsWith("./") || lstatSync(local, { throwIfNoEntry: false })) return local
+
+  const name = /^((?:@[\w.-]+\/)?[\w-][\w.-]*)\//u.exec(ref)?.[1]
+  const file = localFile(root, "package.json")
+  if (!name || !lstatSync(file, { throwIfNoEntry: false })) return local
+  const pkg = object(json(file, "package.json"), "package.json")
+  const declared = [
+    "dependencies",
+    "devDependencies",
+    "peerDependencies",
+    "optionalDependencies",
+  ].some((key) => pkg[key] !== undefined && Object.hasOwn(object(pkg[key], key), name))
+  if (!declared) throw new Error("Use a local catalog or declare " + name + " in package.json.")
+  const resolver = createRequire(file)
+  const installed = resolver.resolve
+    .paths(name)
+    ?.map((dir) => join(dir, name))
+    .find((dir) => lstatSync(dir, { throwIfNoEntry: false }))
+  if (!installed) throw new Error("Install " + name + " to read its catalog.")
+  let resolved: string
+  try {
+    resolved = resolver.resolve(ref)
+  } catch {
+    throw new Error("Cannot resolve catalog. Check the package export for " + ref + ".")
+  }
+  if (!resolved.endsWith(".json")) throw new Error("The catalog export must resolve to JSON.")
+  return localFile(realpathSync(installed), resolved)
 }
 
 function exception(value: unknown, i: number): Exception {
@@ -187,34 +257,23 @@ function settings(value: unknown, copy: CopyPolicy): Project["locale"] {
 export function loadProject(directory: string): Project {
   const root = realpathSync(directory)
   const file = join(root, "flick.config.json")
-  const stat = lstatSync(file, { throwIfNoEntry: false })
-  if (!stat?.isFile())
-    throw new Error("Missing local flick.config.json. Run flick init or set --root.")
-  if (stat.size > 1024 * 1024) throw new Error("Keep flick.config.json under 1 MiB.")
-  let value: unknown
-  try {
-    value = JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/u, ""))
-  } catch (error) {
-    throw new Error(
-      "Invalid flick.config.json. " +
-        (error instanceof Error ? error.message : "Check JSON syntax."),
-    )
-  }
-  const config = object(value, "config", [
+  const config = object(json(file, "flick.config.json"), "config", [
     "$schema",
     "theme",
     "sources",
     "previews",
     "allowStyles",
+    "catalog",
     "components",
+    "icons",
     "rules",
     "exceptions",
     "copy",
     "locale",
   ])
   if (config.$schema !== undefined) required(config.$schema, "$schema")
-  const theme = config.theme === undefined ? { name: defaultTheme.name } : (config.theme as Theme)
-  compileTheme(theme)
+  const theme = config.theme as Theme | undefined
+  if (theme !== undefined) compileTheme(theme)
   const rules: Project["rules"] = {}
   if (config.rules !== undefined)
     for (const [key, level] of Object.entries(object(config.rules, "rules", ruleIds))) {
@@ -222,16 +281,26 @@ export function loadProject(directory: string): Project {
         throw new Error("Use error, warning or off for rules." + key + ".")
       rules[key] = level
     }
-  const components =
-    config.components === undefined ? [] : list(config.components, "components").map(entry)
-  if (components.length) assertComponentNames(components)
+  const catalogPath =
+    config.catalog === undefined
+      ? undefined
+      : catalogFile(root, required(config.catalog, "catalog"))
+  const components = catalogPath
+    ? entries(
+        object(json(catalogPath, "catalog"), "catalog", ["$schema", "components", "icons"]),
+        "catalog.",
+      )
+    : []
+  components.push(...entries(config))
+  assertComponentNames(components)
   const sources = patterns(config.sources, "sources", defaultSources)
   if (!sources.length) throw new Error("Set at least one source pattern.")
   const copy = config.copy === undefined ? {} : policy(config.copy)
   const locale = settings(config.locale, copy)
   const project: Project = {
     root,
-    theme,
+    ...(theme !== undefined ? { theme } : {}),
+    ...(catalogPath ? { catalogPath } : {}),
     sources,
     rules,
     components,

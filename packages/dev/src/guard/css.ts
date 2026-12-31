@@ -1,10 +1,9 @@
+import { matchesGlob } from "node:path"
 import { parse, CssSyntaxError, type Rule } from "postcss"
 import type { Diagnostic, Project } from "../types.js"
-import { reservedSurface, suggestion } from "./ownership.js"
+import { catalogFor } from "./catalog.js"
 import { designValue } from "./style.js"
 
-const control =
-  /\.fl-(?:icon(?:-button|-detail|--(?:inline|sm|md|lg|xl|display|mirror))?|button(?:-icon|-label|--(?:primary|secondary|danger|quiet|sm|md))?)(?![\w-])/
 const offset =
   /^(?:margin(?:-.+)?|inset(?:-.+)?|left|right|top|bottom|position|transform|translate|vertical-align)$/
 const zero =
@@ -22,12 +21,26 @@ function shifted(prop: string, value: string) {
 
 // Only protect a component's own chrome. A layout may still arrange a field,
 // or place and size its wrapper. The render pass also sees global selectors.
-const fieldPart = /\.fl-(?:input|select-value|field|segments?|tab(?:-list)?)(?![\w-])/
 const fieldStyle =
   /^(?:background|border|box-shadow|outline|padding|font(?:-size|-weight|-family)?|line-height|resize)(?:-|$)/
-function componentStyle(rule: Rule, prop: string) {
-  if (!rule.selector.includes(".fl-")) return
-  const changesField = fieldStyle.test(prop) || /^--fl-(?:field-|radius-field|inset)/.test(prop)
+function targets(selector: string, classes: ReadonlySet<string>) {
+  // Match only the element being styled. A descendant or a hit-area pseudo-element
+  // can move independently from the shared control.
+  const subject = selector
+    .replace(/\[[^\]]*\]|:[\w-]+\([^()]*\)/g, "*")
+    .trim()
+    .split(/[\s>+~]+/)
+    .at(-1)
+  if (!subject || subject.includes("::")) return false
+  for (const match of subject.matchAll(/\.([\w-]+)/g))
+    if (match[1] && classes.has(match[1])) return true
+  return false
+}
+
+function componentStyle(rule: Rule, prop: string, fields: ReadonlySet<string>) {
+  if (!fields.size) return
+  const changesField =
+    fieldStyle.test(prop) || /^--(?:[\w-]+-)?(?:field-|radius-field|inset)/.test(prop)
   if (!changesField) return
   for (let parent = rule.parent; parent && parent.type !== "root"; parent = parent.parent) {
     if (
@@ -37,34 +50,22 @@ function componentStyle(rule: Rule, prop: string) {
     )
       return
   }
-  for (const selector of rule.selectors) {
-    const subject = selector
-      .replace(/\[[^\]]*\]|:(?:has|not)\([^()]*\)/g, "*")
-      .trim()
-      .split(/[\s>+~]+/)
-      .at(-1)
-    if (!subject || subject.includes("::") || !fieldPart.test(subject)) continue
+  if (rule.selectors.some((selector) => targets(selector, fields))) {
     return {
       rule: "field-consistency",
       severity: "error" as const,
       message: "Local " + prop + " on a shared field.",
-      hint: "Set theme.radius, density, typography or inset. Arrange fields with a parent layout.",
+      hint: "Change the shared field or its tokens. Arrange fields in the parent layout.",
     }
   }
 }
 
-function opticalOffset(rule: Rule, prop: string, value: string) {
-  if (!offset.test(prop) || !rule.selector.includes(".fl-") || !shifted(prop, value)) return
+function opticalOffset(rule: Rule, prop: string, value: string, controls: ReadonlySet<string>) {
+  if (!controls.size || !offset.test(prop) || !shifted(prop, value)) return
   const direct = rule.selectors.some((selector) => {
     if (selector.includes("::") || /:(?:hover|active|focus(?:-visible|-within)?)\b/.test(selector))
       return false
-    // The selector subject matters. A product element inside a button is not a private part.
-    const subject = selector
-      .replace(/\[[^\]]*\]|:[\w-]+\([^()]*\)/g, "*")
-      .trim()
-      .split(/[\s>+~]+/)
-      .at(-1)
-    return !!subject && control.test(subject)
+    return targets(selector, controls)
   })
   if (direct)
     return {
@@ -78,31 +79,43 @@ function opticalOffset(rule: Rule, prop: string, value: string) {
 /** A CSS parser keeps selectors, comments and at-rules out of the value checks. */
 export function inspectCSS(file: string, text: string, project: Project): Diagnostic[] {
   const issues: Diagnostic[] = []
+  const catalog = catalogFor(project)
+  const allowed = project.allowStyles.some((pattern) => matchesGlob(file, pattern))
+  const hint = !allowed && catalog.suggest(file, "Card")
   try {
     const root = parse(text, { from: file, map: false })
-    root.walkRules((rule) => {
-      const selector = rule.selectors.find(
-        (item) => item.startsWith(".") && reservedSurface.test(item.slice(1)),
-      )
-      if (!selector) return
-      const start = rule.source?.start
-      issues.push({
-        rule: "raw-surface",
-        severity: "error",
-        file,
-        line: start?.line ?? 1,
-        column: start?.column ?? 1,
-        message: "Reserved card selector " + selector + ".",
-        hint: suggestion(project, file, "Card"),
+    if (hint)
+      root.walkRules((rule) => {
+        const selector = rule.selectors.find(
+          (item) => item.startsWith(".") && catalog.surfaces.has(item.slice(1)),
+        )
+        if (!selector) return
+        const start = rule.source?.start
+        issues.push({
+          rule: "raw-surface",
+          severity: "error",
+          file,
+          line: start?.line ?? 1,
+          column: start?.column ?? 1,
+          message: "Reserved card selector " + selector + ".",
+          hint,
+        })
       })
-    })
     root.walkDecls((decl) => {
       const parent = decl.parent
       if (parent?.type === "atrule" && parent.name.toLowerCase() === "font-face") return
       const prop = decl.prop.toLowerCase()
+      // Projects can define their own base tokens without importing a specific theme.
+      if (
+        prop.startsWith("--") &&
+        parent?.type === "rule" &&
+        parent.selectors.every((selector) => /^:(?:root|host)(?![\w-])[^\s>+~]*$/.test(selector))
+      )
+        return
       const issue =
-        (parent?.type === "rule"
-          ? (componentStyle(parent, prop) ?? opticalOffset(parent, prop, decl.value))
+        (!allowed && parent?.type === "rule"
+          ? (componentStyle(parent, prop, catalog.fields) ??
+            opticalOffset(parent, prop, decl.value, catalog.controls))
           : undefined) ?? designValue(prop, decl.value)
       if (!issue) return
       const start = decl.source?.start

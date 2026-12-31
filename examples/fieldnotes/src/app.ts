@@ -14,7 +14,7 @@ import {
   Text,
   TextArea,
   TextField,
-} from "@flick/ui"
+} from "@flick/example-ui"
 import {
   arrowRight,
   bookmark,
@@ -24,14 +24,14 @@ import {
   leaf,
   pen,
   sun,
-} from "@flick/ui/icons"
+} from "@flick/example-ui/icons"
 import { Schema } from "effect"
 import { Component, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import { Form } from "effect/ui/kit/Form"
 import alpine from "./alpine.webp"
 import { Journal, journal, type Entry } from "./journal.js"
-import { FieldStamp } from "./stamp.js"
+import { Dateline } from "./dateline.js"
 
 export const Message = UiSchema.TaggedEnum({
   Search: { query: Schema.String },
@@ -47,7 +47,6 @@ export const Message = UiSchema.TaggedEnum({
 type H = Html.H<typeof Message.Type>
 const entriesHeading = Html.ref("Entries", "div")
 const focusEntries = HtmlCommand.focus(entriesHeading, () => Component.noop)
-const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
 
 function Bookmark(h: H, saved: boolean) {
   return Icon(h, {
@@ -72,7 +71,7 @@ function Cover(h: H, model: Journal) {
         IconButton(h, {
           label: "Saved entries",
           icon: Bookmark(h, model.savedOnly),
-          intent: "secondary",
+          intent: "quiet",
           pressed: model.savedOnly,
           onPress: Message.FilterSaved(),
         }).attr("title", "Saved entries"),
@@ -84,16 +83,12 @@ function Cover(h: H, model: Journal) {
         }),
       ),
     ),
-    h.div
+    h.h1
       .class("cover-title")
       .children(
-        h.div.class("edition").children(h.span("Vol. 03"), "Summer 2026"),
-        h.h1(
-          "North ",
-          Icon(h, { glyph: sun, decorative: true, size: "inline", tone: "yellow" }),
-          h.span(" Cascades"),
-        ),
-        FieldStamp(h, { site: "Washington, USA", coordinates: "48°32′ N · 121°11′ W" }),
+        "North ",
+        Icon(h, { glyph: sun, decorative: true, size: "inline", tone: "yellow" }),
+        h.span(" Cascades"),
       ),
     h.img.class("panorama").attrs({
       src: alpine,
@@ -102,15 +97,6 @@ function Cover(h: H, model: Journal) {
       alt: "An orange sun above a lake, evergreen foothills and a snow-striped peak.",
     }),
   )
-}
-
-function Dateline(h: H, entry: Entry) {
-  return h.div
-    .class("dateline")
-    .children(
-      h.time.attr("datetime", entry.date).children(day.format(new Date(entry.date))),
-      entry.place && h.span(entry.place),
-    )
 }
 
 function Excerpt(h: H, entry: Entry) {
@@ -124,7 +110,7 @@ function Excerpt(h: H, entry: Entry) {
         Dateline(h, entry),
         IconButton(h, {
           label: "Save entry",
-          intent: "secondary",
+          intent: "quiet",
           size: "sm",
           icon: Bookmark(h, entry.saved),
           pressed: entry.saved,
@@ -165,10 +151,16 @@ function Entries(h: H, model: Journal) {
           Heading(h, {
             level: 2,
             id: "entries-title",
-            text: model.savedOnly ? "Saved" : "All entries",
+            text:
+              term && visible.length
+                ? visible.length === 1
+                  ? "1 match"
+                  : visible.length + " matches"
+                : model.savedOnly
+                  ? "Saved"
+                  : "All entries",
             size: "display",
           }),
-          h.sup(String(visible.length)),
         ),
       SearchField(h, {
         id: "search",
@@ -256,7 +248,7 @@ function Details(h: H, entry: Entry) {
     Button(h, {
       label: "Save entry",
       icon: Bookmark(h, entry.saved),
-      intent: "secondary",
+      intent: "quiet",
       pressed: entry.saved,
       onPress: Message.Bookmark({ id: entry.id }),
     }),

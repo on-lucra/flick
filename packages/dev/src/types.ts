@@ -1,11 +1,20 @@
-import type { IconGlyph, Swatch, Theme, ThemeMode } from "@flick/ui"
+import type { Swatch, Theme, ThemeMode } from "@flick/core"
+
+/** Optional artwork supplied by a project, drawn in a 24-unit square. */
+export interface PreviewGlyph {
+  readonly path: string
+  readonly stroke?: boolean
+  readonly detail?: string
+  readonly mirror?: boolean
+  readonly shift?: readonly [x: number, y: number]
+}
 
 /** Optional preview labels and artwork. Keys come from the previews record. */
 export type PreviewNavigation<Cases> = {
   readonly [Key in keyof Cases]?: {
     readonly label?: string
     readonly group?: string
-    readonly glyph?: IconGlyph
+    readonly glyph?: PreviewGlyph
     readonly tone?: Swatch
   }
 }
@@ -98,6 +107,9 @@ export interface Exception {
 }
 export interface Entry {
   name: string
+  kind?: "component" | "icon"
+  role?: string
+  classes?: readonly string[]
   purpose: string
   from: string
   example: string
@@ -112,7 +124,8 @@ export interface Entry {
 }
 export interface Project {
   root: string
-  theme: Theme
+  theme?: Theme
+  catalogPath?: string
   sources: readonly string[]
   previews: readonly string[]
   components: readonly Entry[]

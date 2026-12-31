@@ -1,26 +1,16 @@
 import { matchesGlob } from "node:path"
-import type { Swatch } from "@flick/ui/theme"
 import type { Context, ESTree } from "@oxlint/plugins"
 import { excerpt, inspectCopy } from "../copy.js"
 import type { CopyRole, Project } from "../types.js"
-import { definition, importedSymbol, literal, nameOf, properties, resolve, tagOf } from "./ast.js"
-import { attributeRole, builder, domTag, inputControl } from "./html.js"
-import { ownership, suggestion } from "./ownership.js"
+import { definition, literal, nameOf, properties, resolve, tagOf } from "./ast.js"
+import { attributeRole, builder, customControl, domTag, inputControl } from "./html.js"
+import { ownership } from "./ownership.js"
 import { containers, controls, propRole, requiredLabel, roleFor } from "./roles.js"
 import { redundant, structure, type Report } from "./structure.js"
 import { designValue } from "./style.js"
 
 type Arg = ESTree.Argument
 type Call = ESTree.CallExpression
-
-const swatches: Record<Swatch, true> = {
-  blue: true,
-  pink: true,
-  violet: true,
-  orange: true,
-  green: true,
-  yellow: true,
-}
 
 function blank(text: string) {
   return !text.replace(/[\p{Cc}\p{Cf}\s]+/gu, "")
@@ -85,15 +75,12 @@ export function source(context: Context, project: Project, file: string, report:
     }
   }
 
-  function missing(node: ESTree.Node, key: string) {
+  function missing(node: ESTree.Node, key: string, icon = false) {
     report(node, {
       severity: "error",
       rule: "missing-label",
       message: "Missing " + key + ".",
-      hint:
-        key === "Icon label"
-          ? "Give Icon a label or set decorative to true."
-          : "Provide a short, meaningful name.",
+      hint: icon ? "Label the icon or mark it decorative." : "Provide a short, meaningful name.",
     })
   }
 
@@ -188,9 +175,9 @@ export function source(context: Context, project: Project, file: string, report:
     }
   }
 
-  function iconSlot(node: Call, value: ESTree.Expression) {
-    const source = importedSymbol(context, node.callee)?.from
-    if (source !== "@flick/ui" && source !== "@flick/ui/button") return
+  function iconSlot(value: ESTree.Expression) {
+    const hint = policy.suggest("Icon")
+    if (!hint) return
     const icon = resolve(context, value)
     if (!icon) return
     const raw =
@@ -199,21 +186,16 @@ export function source(context: Context, project: Project, file: string, report:
         : icon.type === "MemberExpression"
           ? tagOf(context, icon)
           : undefined
-    if (
-      !raw &&
-      text(icon) === undefined &&
-      importedSymbol(context, icon)?.from !== "@flick/ui/icons"
-    )
-      return
+    if (!raw && text(icon) === undefined && !policy.isIcon(icon)) return
     report(value, {
       severity: "error",
       rule: "raw-icon",
       message: "Raw button icon.",
-      hint: "Use Icon(h, { glyph, decorative: true }) and label the button.",
+      hint: hint + " Give the button an accessible name.",
     })
   }
 
-  function flick(node: Call, name: string) {
+  function component(node: Call, name: string) {
     if (name === "Unsafe.style") return escape(node)
     const { fields, unknown } = properties(context, node.arguments[1])
     const get = (key: string) => text(fields.get(key))
@@ -229,7 +211,7 @@ export function source(context: Context, project: Project, file: string, report:
           hint: "Use the level's default size or reserve poster type for the main headline.",
         })
     }
-    const icon = name === "Icon" && importedSymbol(context, node.callee)?.from === "@flick/ui"
+    const icon = name === "Icon"
     const decorative = icon ? fields.get("decorative") : undefined
     const flag = decorative && resolve(context, decorative)
     const label = icon && fields.get("label")
@@ -246,7 +228,7 @@ export function source(context: Context, project: Project, file: string, report:
       (icon &&
         (!decorative || absent(decorative) || (flag?.type === "Literal" && flag.value !== true)))
     if (labelRequired && (!unknown || !node.arguments[1]) && !fields.has("label"))
-      missing(node, name + " label")
+      missing(node, policy.name(name) + " label", icon)
     const title = get("title")
     const main =
       name === "Screen" && (fields.has("as") ? get("as") !== "main" : unknown) ? "section" : name
@@ -259,8 +241,9 @@ export function source(context: Context, project: Project, file: string, report:
       if (name === "Text" && key === "text")
         copyRole = get("role") === "label" ? "label" : effective
       if (name === "DataView" && key === "description" && state === "empty") copyRole = "body"
-      if (icon && key === "tone" && Object.hasOwn(swatches, get("tone") ?? "")) continue
-      if (key === "icon" && (name === "Button" || name === "IconButton")) iconSlot(node, value)
+      // A named tone can coincide with a CSS color keyword. Only inspect paint literals.
+      if (icon && key === "tone" && /^[a-z][\w-]*$/i.test(get("tone") ?? "")) continue
+      if (key === "icon" && (name === "Button" || name === "IconButton")) iconSlot(value)
       if (copyRole) {
         const content = text(value)
         if (
@@ -272,7 +255,7 @@ export function source(context: Context, project: Project, file: string, report:
             name === "Label" ||
             name === "Heading")
         )
-          missing(value, name + " " + key)
+          missing(value, policy.name(name) + " " + key, icon)
         if (
           key === "description" &&
           title &&
@@ -296,16 +279,19 @@ export function source(context: Context, project: Project, file: string, report:
   }
 
   function html(node: Call) {
-    const view = builder(context, node)
+    const view = builder(context, node, policy.copyClasses)
     if (!view) return
     const { tag, method, id, current, children: items } = view
-    if (view.custom && !controls.has(tag))
-      report(view.custom, {
-        severity: "error",
-        rule: "raw-control",
-        message: "Custom control on <" + tag + ">.",
-        hint: "Use the matching Flick control.",
-      })
+    if (view.custom && !controls.has(tag)) {
+      const hint = policy.suggest(customControl(text(view.custom)))
+      if (hint)
+        report(view.custom, {
+          severity: "error",
+          rule: "raw-control",
+          message: "Custom control on <" + tag + ">.",
+          hint,
+        })
+    }
     const role = frame(node, tag, view.role, id, items.length === 1 ? text(items[0]) : undefined)
     if (!view.data && !/^(?:code|pre|style|script|template|svg|path)$/.test(tag))
       children(items, role)
@@ -330,17 +316,18 @@ export function source(context: Context, project: Project, file: string, report:
       policy.member(node)
       const tag = tagOf(context, node)
       const replacement = tag === "input" ? inputControl(context, node) : tag && controls.get(tag)
-      if (replacement)
+      const hint = replacement && policy.suggest(replacement)
+      if (hint)
         report(node.property, {
           severity: "error",
           rule: "raw-control",
           message: "Raw <" + tag + ">.",
-          hint: suggestion(project, file, replacement),
+          hint,
         })
     },
     call(node: Call) {
       const name = policy.imported(node.callee)
-      if (name) return flick(node, name)
+      if (name) return component(node, name)
       if (
         node.callee.type === "MemberExpression" &&
         nameOf(node.callee.property, node.callee.computed) === "setAttribute"

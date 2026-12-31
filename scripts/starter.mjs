@@ -1,22 +1,10 @@
 import { execFileSync } from "node:child_process"
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 
-// Exercise the actual generated project against the local package links.
-// Keep only its evidence. No application styles or handwritten preview fixture.
-const dev = resolve(import.meta.dirname, "../packages/dev")
-const cli = join(dev, "dist/cli.js")
-const evidence = resolve(dev, "../../examples/starter/.flick/evidence")
-mkdirSync(join(dev, ".flick"), { recursive: true })
-const root = mkdtempSync(join(dev, ".flick/starter-"))
+// The multilingual wallet is a checked-in example. New projects supply their own views.
+const cli = resolve(import.meta.dirname, "../packages/dev/dist/cli.js")
+const root = resolve(import.meta.dirname, "../examples/starter")
 const run = (...args) =>
   execFileSync(process.execPath, [cli, ...args], { cwd: root, encoding: "utf8" })
 
@@ -43,54 +31,47 @@ function check(report) {
   }
 }
 
-try {
-  run("init")
-  run("theme", "--check")
-  run("check", "--strict")
-  for (const [mode, width, height, scale] of [
-    ["light", 960, 680, 1],
-    ["dark", 320, 1800, 2],
-  ]) {
-    const out = ".flick/evidence/" + mode
-    mkdirSync(join(root, out), { recursive: true })
-    const path = join(root, out, "report.json")
-    try {
-      const json = run(
-        "render",
-        "--mode",
-        mode,
-        "--width",
-        String(width),
-        "--height",
-        String(height),
-        "--text-scale",
-        String(scale),
-        "--output",
-        out,
-        "--strict",
-        "--json",
-      )
-      writeFileSync(path, json)
-      check(JSON.parse(json))
-      console.log(
-        "Starter · " +
-          width +
-          "×" +
-          height +
-          " " +
-          mode +
-          " · " +
-          scale +
-          "× text · exact amounts and directions",
-      )
-    } catch (error) {
-      if (error.stdout) writeFileSync(path, error.stdout)
-      if (existsSync(path)) console.error(readFileSync(path, "utf8"))
-      throw error
-    }
+run("theme", "--check")
+run("check", "--strict")
+for (const [mode, width, height, scale] of [
+  ["light", 960, 680, 1],
+  ["dark", 320, 1800, 2],
+]) {
+  const out = ".flick/evidence/" + mode
+  mkdirSync(join(root, out), { recursive: true })
+  const path = join(root, out, "report.json")
+  try {
+    const json = run(
+      "render",
+      "--mode",
+      mode,
+      "--width",
+      String(width),
+      "--height",
+      String(height),
+      "--text-scale",
+      String(scale),
+      "--output",
+      out,
+      "--strict",
+      "--json",
+    )
+    writeFileSync(path, json)
+    check(JSON.parse(json))
+    console.log(
+      "Starter · " +
+        width +
+        "×" +
+        height +
+        " " +
+        mode +
+        " · " +
+        scale +
+        "× text · exact amounts and directions",
+    )
+  } catch (error) {
+    if (error.stdout) writeFileSync(path, error.stdout)
+    if (existsSync(path)) console.error(readFileSync(path, "utf8"))
+    throw error
   }
-} finally {
-  const artifacts = join(root, ".flick/evidence")
-  if (existsSync(artifacts)) cpSync(artifacts, evidence, { recursive: true })
-  rmSync(root, { recursive: true, force: true })
 }

@@ -5,7 +5,7 @@ import { createServer as createHttpServer } from "node:http"
 import { createRequire } from "node:module"
 import { dirname, isAbsolute, join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
-import { direction } from "@flick/ui/locale"
+import { direction } from "@flick/core/locale"
 import { glob } from "tinyglobby"
 import { createServer, normalizePath, type Plugin } from "vite"
 import type { FrameOptions, PreviewServer, Project } from "./types.js"
@@ -138,7 +138,7 @@ function routes(project: Project, entries: string[]): Plugin {
         }
         const dir = lang ? direction(lang) : "ltr"
         const config = JSON.stringify({
-          theme: project.theme.name,
+          theme: project.theme?.name,
           languages: lang ? { ...supported, [lang]: dir } : null,
           files: entries,
         }).replaceAll("<", "\\u003c")
@@ -172,13 +172,13 @@ export async function serve(
   const root = await realpath(project.root)
   const entries = await discover(root, project.previews)
   if (!entries.length)
-    throw new Error("No previews found. Add a *.preview.ts file or run flick mock.")
+    throw new Error("No previews found. Add a *.preview.ts file or run flick mock Profile.")
   const consumer = createRequire(join(root, "package.json"))
   const allow = [
     root,
     assets,
     dirname(consumer.resolve("effect/package.json")),
-    dirname(consumer.resolve("@flick/ui/package.json")),
+    dirname(consumer.resolve("@flick/core/package.json")),
   ]
   // Owning the listener prevents Vite's process-wide SIGTERM handler from
   // exiting before the CLI closes Chrome and removes its temporary profile.
@@ -203,7 +203,7 @@ export async function serve(
     css: { postcss: { plugins: [] } },
     clearScreen: false,
     logLevel: "silent",
-    resolve: { dedupe: ["effect", "@flick/ui"] },
+    resolve: { dedupe: ["effect", "@flick/core"] },
     plugins: [routes(project, entries)],
     optimizeDeps: {
       entries,

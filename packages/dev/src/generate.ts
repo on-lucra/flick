@@ -1,7 +1,7 @@
 import { lstatSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs"
 import { randomUUID } from "node:crypto"
 import { join } from "node:path"
-import { compileTheme } from "@flick/ui/theme"
+import { compileTheme } from "@flick/core/theme"
 import type { Project } from "./types.js"
 import { localFile } from "./files.js"
 
@@ -18,7 +18,14 @@ function outputs(project: Project) {
     "",
   ].join("\n")
   return [
-    { name: "flick.theme.css", contents: marker + compileTheme(project.theme) },
+    ...(project.theme
+      ? [
+          {
+            name: "flick.theme.css",
+            contents: marker + compileTheme(project.theme, { root: true }),
+          },
+        ]
+      : []),
     { name: "flick.locale.ts", contents: marker + locale },
   ]
 }
@@ -53,7 +60,7 @@ export function themeFile(project: Project, check = false, force = false, missin
     }
   }
   return {
-    file: "flick.theme.css",
+    file: project.theme ? "flick.theme.css" : "flick.locale.ts",
     files: files.map((x) => x.name),
     changed: pending.length > 0,
     written: pending.map((x) => x.name),

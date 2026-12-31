@@ -2,10 +2,13 @@
   "files": [],
   "references": [
     {
-      "path": "packages/ui"
+      "path": "packages/core"
     },
     {
       "path": "packages/dev"
+    },
+    {
+      "path": "examples/ui"
     }
   ]
 }

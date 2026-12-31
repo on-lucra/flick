@@ -2,10 +2,10 @@
   font-size: 31px;
 }
 
-.fl-button-icon {
+.dinner-mark {
   transform: translateY(1px);
 }
 
-.dinner .fl-input {
-  border-radius: var(--fl-radius-action);
+.dinner .dinner-input {
+  border-radius: 999px;
 }

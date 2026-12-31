@@ -4,9 +4,9 @@ A language controls wording, direction and number formatting. Each amount keeps 
 
 ## Set the defaults
 
-In a [new project](distribution.md), run `pnpm exec flick init --locale fr-CA --currency CAD`. Try the [starter preview](previews.md) and edit its English, French and Arabic catalogs in `mocks/locales`.
+In a [new project](distribution.md), run `pnpm exec flick init --locale fr-CA --currency CAD`. The [Wallet example](../examples/starter/src/Starter.preview.ts) has [English, French and Arabic catalogs](../examples/starter/src/locales). Open it with `pnpm wallet` from this checkout.
 
-For an existing app, set `locale` in `flick.config.json` and run `pnpm exec flick theme`. Commit the generated `flick.locale.ts` alongside the theme. `flick theme --check` checks both files.
+For an existing app, set `locale` in `flick.config.json` and run `pnpm exec flick theme`. Commit the generated `flick.locale.ts` with your project. `flick theme --check` catches stale output.
 
 ```json
 {
@@ -22,12 +22,10 @@ Use distinct BCP 47 tags and include the default. With no locale settings, Flick
 
 ## Translate a screen
 
-Import the generated settings from a view in `src`, or pass your own `LocaleSettings`. The runtime reads no project files. An existing view chooses its own messages and passes the resolved language and direction to `Screen`.
+Import the generated settings from a view in `src`, or pass your own `LocaleSettings`. The runtime reads no project files. Use the resolved language and direction on your document or view.
 
 ```ts
-import type { Html } from "effect/ui/html"
-import { Money, Screen, Text } from "@flick/ui"
-import { createLocale, messages } from "@flick/ui/locale"
+import { createLocale, messages } from "@flick/core/locale"
 import { locale } from "../flick.locale.js"
 
 const en = {
@@ -48,16 +46,16 @@ const ar = {
   "entries.other": "{count} قيد",
 }
 
-export function Balance<M>(h: Html.H<M>, requested?: string) {
-  const { lang, dir } = createLocale(locale, requested)
+export function balance(requested?: string) {
+  const local = createLocale(locale, requested)
+  const { lang, dir } = local
   const { t, plural } = messages(en, { fr, ar }, lang)
-  return Screen(
-    h,
-    { lang, dir },
-    Text(h, { text: t("title", { name: "Noor" }) }),
-    Money(h, { minor: 12500, currency: "USD", locale: lang }),
-    Text(h, { text: plural("entries", 3) }),
-  )
+  return {
+    lang, dir,
+    title: t("title", { name: "Noor" }),
+    value: local.money(12500, { currency: "USD" }),
+    count: plural("entries", 3),
+  }
 }
 ```
 
@@ -79,7 +77,7 @@ Use `createLocale(locale, requested).number(value, options)` and `.date(value, o
 Pass integer **minor units** as a safe JavaScript integer or a `bigint`. Flick rejects fractions and unsafe numbers. Read large minor units directly as a bigint or construct one from an integer string.
 
 ```ts
-import { formatMoney } from "@flick/ui/locale"
+import { formatMoney } from "@flick/core/locale"
 
 formatMoney(-15, { locale: "en-US", currency: "KWD", display: "code" })
 formatMoney(900719925474099312n, { locale: "fr-CA", currency: "USD" })
@@ -94,6 +92,6 @@ formatMoney(900719925474099312n, { locale: "fr-CA", currency: "USD" })
 
 The currency supplies the default precision through Intl. Use `digits` when the source specifies its own scale. This changes where the decimal point goes. Use `display: "code"` for mixed currencies. The default is `"symbol"`. The host's currency list determines which three-letter codes are available.
 
-`Money(h, props)` uses the same formatter as `formatMoney(minor, options)`. The view emits isolated, tabular text inside a semantic `<data>` element. [Render JSON](rendering.md) reports the currency, precision, exact decimal and visible text.
+The [example Money component](../examples/ui/src/money.ts) uses the same formatter as `formatMoney(minor, options)`. The view emits isolated, tabular text inside a semantic `<data>` element. [Render JSON](rendering.md) reports the currency, precision, exact decimal and visible text.
 
 For plain text in the selected locale, `createLocale(locale).money(12500)` uses the configured currency. Override it with `{ currency: "JPY" }` only for data already denominated in yen. Flick performs no exchange or cross-currency arithmetic.

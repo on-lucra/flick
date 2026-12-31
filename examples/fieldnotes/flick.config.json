@@ -1,20 +1,66 @@
 {
+  "$schema": "./node_modules/@flick/dev/dist/schema.json",
+  "catalog": "@flick/example-ui/catalog.json",
   "theme": {
     "name": "fieldnotes",
+    "font": "Allo, Allo Fallback, ui-rounded, system-ui, sans-serif",
+    "radius": 14,
+    "controlShape": "pill",
     "typography": {
-      "display": 30,
+      "caption": 13,
+      "label": 14,
+      "body": 16,
       "title": 20,
+      "display": 30,
       "poster": 80,
       "bodyWeight": 440,
       "labelWeight": 590,
       "displayWeight": 725
     },
     "light": {
-      "green": "#009354"
+      "canvas": "#ffffff",
+      "surface": "#ffffff",
+      "inset": "#f2f2f5",
+      "text": "#19191c",
+      "muted": "#64646d",
+      "line": "#e9e9ed",
+      "accent": "#19191c",
+      "onAccent": "#ffffff",
+      "danger": "#b22644",
+      "positive": "#146e42",
+      "warning": "#935108",
+      "focus": "#2467ed",
+      "blue": "#2466f5",
+      "pink": "#f51f69",
+      "violet": "#7147fb",
+      "orange": "#f04912",
+      "green": "#009354",
+      "yellow": "#ffb400"
     },
     "dark": {
-      "green": "#46dc91"
-    }
+      "canvas": "#141416",
+      "surface": "#1e1e21",
+      "inset": "#2a2a2e",
+      "text": "#fafafa",
+      "muted": "#acacb6",
+      "line": "#343438",
+      "accent": "#fafafa",
+      "onAccent": "#141416",
+      "danger": "#ff9183",
+      "positive": "#77d7a4",
+      "warning": "#f5bc69",
+      "focus": "#7faaff",
+      "blue": "#559dff",
+      "pink": "#ff5491",
+      "violet": "#a181ff",
+      "orange": "#ff773c",
+      "green": "#46dc91",
+      "yellow": "#ffcf30"
+    },
+    "display": "Allo, Allo Fallback, ui-rounded, system-ui, sans-serif",
+    "mono": "ui-monospace, SFMono-Regular, Menlo, monospace",
+    "density": "regular",
+    "motion": "system"
   },
   "copy": {
     "locale": "en-US",
@@ -26,12 +72,12 @@
   },
   "components": [
     {
-      "name": "FieldStamp",
-      "purpose": "Pair a field site with its map coordinates.",
-      "from": "./stamp.js",
-      "example": "FieldStamp(h, { site: 'Diablo Lake', coordinates: '48°42′ N · 121°08′ W' })",
-      "keywords": ["location", "coordinates", "map", "geography"],
-      "props": "{ site: string, coordinates: string }",
+      "name": "Dateline",
+      "purpose": "Pair a journal date with the entry’s location.",
+      "from": "./dateline.js",
+      "example": "Dateline(h, { date: \"2026-08-21\", place: \"Maple Pass\" })",
+      "keywords": ["location", "date", "place", "time"],
+      "props": "{ date: string, place: string }",
       "preview": "Fieldnotes/default",
       "related": ["Heading", "Text"],
       "platforms": ["web"]

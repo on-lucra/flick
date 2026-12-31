@@ -1,9 +1,17 @@
-import "@flick/ui/allo.css"
-import "@flick/ui/styles.css"
+import "@flick/example-ui/styles.css"
 import "../flick.theme.css"
 import "./app.css"
 import type { PreviewNavigation } from "@flick/dev"
-import { layers, clock, inbox, warning, person, filter, check, spark } from "@flick/ui/icons"
+import {
+  layers,
+  clock,
+  inbox,
+  warning,
+  person,
+  filter,
+  check,
+  spark,
+} from "@flick/example-ui/icons"
 import { Effect } from "effect"
 import { Case } from "effect/ui/testing"
 import { Ledger, loaded, Message } from "./app.js"

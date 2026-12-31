@@ -1,5 +1,5 @@
-import { Icon, type IconGlyph, type Swatch } from "@flick/ui"
-import { bolt, flower } from "@flick/ui/icons"
+import { Icon, type IconGlyph, type Swatch } from "@flick/example-ui"
+import { bolt, flower } from "@flick/example-ui/icons"
 import type { Html } from "effect/ui/html"
 import type { Transfer } from "./transfer.js"
 

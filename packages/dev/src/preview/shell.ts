@@ -1,5 +1,4 @@
-import "@flick/ui/allo.css"
-import type { IconGlyph } from "@flick/ui"
+import type { PreviewGlyph } from "../types.js"
 
 function element<T extends HTMLElement = HTMLElement>(id: string) {
   const node = document.querySelector<T>("#" + id)
@@ -160,26 +159,22 @@ function split(name: string) {
 
 // The shell stays outside the mounted Effect tree. Draw only a case's own
 // path data, preserving its optical correction without parsing markup.
-function symbol(glyph?: IconGlyph, tone?: string) {
+function symbol(glyph: PreviewGlyph, tone?: string) {
   const ns = "http://www.w3.org/2000/svg"
   const svg = document.createElementNS(ns, "svg")
   svg.setAttribute("aria-hidden", "true")
-  const [x, y] = glyph?.shift ?? [0, 0]
+  const [x, y] = glyph.shift ?? [0, 0]
   svg.setAttribute("viewBox", [-x, -y, 24, 24].join(" "))
   if (tone) svg.dataset.tone = tone
   const path = document.createElementNS(ns, "path")
-  path.setAttribute(
-    "d",
-    glyph?.path ??
-      "M8 3.8h8q4.2 0 4.2 4.2v8q0 4.2-4.2 4.2H8Q3.8 20.2 3.8 16V8Q3.8 3.8 8 3.8ZM4 9h16",
-  )
-  if (glyph && !glyph.stroke) {
+  path.setAttribute("d", glyph.path)
+  if (!glyph.stroke) {
     path.setAttribute("fill", "currentColor")
     path.setAttribute("fill-rule", "evenodd")
     path.setAttribute("stroke", "none")
-  } else if (glyph) path.setAttribute("stroke-width", "2.4")
+  } else path.setAttribute("stroke-width", "2.4")
   svg.append(path)
-  if (glyph?.detail) {
+  if (glyph.detail) {
     const detail = document.createElementNS(ns, "path")
     detail.setAttribute("d", glyph.detail)
     detail.setAttribute("fill", "white")
@@ -248,7 +243,8 @@ function filter() {
     button.value = name
     const caption = document.createElement("span")
     caption.textContent = label
-    button.append(symbol(glyph, tone), caption)
+    if (glyph) button.append(symbol(glyph, tone))
+    button.append(caption)
     button.title = name
     if (current === name) button.setAttribute("aria-current", "true")
     button.onclick = () => select(name)

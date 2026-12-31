@@ -1,4 +1,8 @@
+@import "../../fonts/allo.css";
+
 body {
+  /* The filled bookmark already identifies saved entries. */
+  --fl-toggle-fill: transparent;
   margin: 0;
   background: var(--fl-canvas);
 }
@@ -34,36 +38,15 @@ body {
   text-box: trim-both cap alphabetic;
 }
 
-.cover-title {
-  display: grid;
-  grid-template-areas:
-    "edition ."
-    "title   stamp";
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--fl-space-sm);
-  padding-block: var(--fl-space-sm) var(--fl-space-lg);
-}
-
-.edition,
 .dateline {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 0 var(--fl-space-sm);
   font-size: var(--fl-type-sm);
-  font-weight: var(--fl-weight-label);
+  font-weight: var(--fl-weight-body);
   line-height: 1.4;
   color: var(--fl-muted);
-}
-
-.edition {
-  grid-area: edition;
-}
-
-.edition span::after {
-  content: "·";
-  margin-inline-start: var(--fl-space-sm);
 }
 
 .dateline span::before {
@@ -71,9 +54,9 @@ body {
   margin-inline-end: var(--fl-space-sm);
 }
 
-.cover-title h1 {
-  grid-area: title;
+.cover-title {
   margin: 0;
+  padding-block: var(--fl-space-md) var(--fl-space-lg);
   font-family: var(--fl-display);
   font-weight: var(--fl-weight-display);
   font-size: clamp(var(--fl-type-display), 8.75cqi, var(--fl-type-poster));
@@ -82,15 +65,8 @@ body {
   text-wrap: balance;
 }
 
-.cover-title h1 span {
+.cover-title span {
   color: var(--fl-green);
-}
-
-.field-stamp {
-  grid-area: stamp;
-  display: grid;
-  text-align: end;
-  gap: var(--fl-space-xs);
 }
 
 .panorama {
@@ -119,14 +95,6 @@ body {
   text-box: trim-both cap alphabetic;
 }
 
-.index-title sup {
-  font-size: var(--fl-type-sm);
-  font-weight: var(--fl-weight-label);
-  color: var(--fl-muted);
-  align-self: start;
-  line-height: 1;
-}
-
 .index-tools .fl-field {
   inline-size: min(100%, 16rem);
 }
@@ -139,10 +107,6 @@ body {
 
 .byline {
   flex-wrap: nowrap;
-}
-
-.dateline {
-  font-weight: var(--fl-weight-body);
 }
 
 .dateline time {
@@ -196,15 +160,6 @@ body {
 
 @container journal (inline-size < 50rem) {
   .cover-title {
-    grid-template-areas:
-      "edition stamp"
-      "title title";
-    grid-template-columns: auto auto;
-  }
-  .field-stamp small {
-    display: none;
-  }
-  .cover-title h1 {
     font-size: clamp(var(--fl-type-display), 11.65cqi, var(--fl-type-poster));
   }
   .panorama {
@@ -220,7 +175,7 @@ body {
     font-size: var(--fl-type-title);
   }
   .cover-title {
-    padding-block-end: var(--fl-space-md);
+    padding-block: var(--fl-space-xs) var(--fl-space-md);
   }
   .panorama {
     aspect-ratio: 1.95;
@@ -246,9 +201,6 @@ body {
 }
 
 @container journal (inline-size < 22rem) {
-  .edition span {
-    display: none;
-  }
   .wordmark {
     font-size: calc((var(--fl-type-body) + var(--fl-type-title)) / 2);
   }

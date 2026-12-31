@@ -7,7 +7,12 @@ const json = (path) => JSON.parse(text(path))
 
 function checkLinks() {
   const root = realpathSync(".")
-  const docs = globSync(["README.md", "docs/**/*.md", "packages/*/README.md"])
+  const docs = globSync([
+    "README.md",
+    "docs/**/*.md",
+    "packages/*/README.md",
+    "examples/*/README.md",
+  ])
   const errors = []
   for (const file of docs) {
     const source = text(file).replace(/^\x60{3}.*?^\x60{3}[^\n]*/gmsu, "")
@@ -40,22 +45,30 @@ function boundaries() {
       )
     if (unwanted) throw new Error("Unexpected runner in " + path + " · " + unwanted[0].trim())
   }
-  const ui = json("packages/ui/package.json")
+  const core = json("packages/core/package.json")
   const dev = json("packages/dev/package.json")
   if (
-    Object.keys({ ...ui.dependencies, ...ui.optionalDependencies }).length ||
-    Object.keys(ui.peerDependencies).join() !== "effect"
+    Object.keys({ ...core.dependencies, ...core.optionalDependencies, ...core.peerDependencies })
+      .length
   )
-    throw new Error("Keep the UI runtime dependent only on its Effect peer.")
-  for (const manifest of [ui, dev]) {
+    throw new Error("Keep @flick/core dependency-free.")
+  if (dev.peerDependencies.effect !== "4.2.1")
+    throw new Error("Review the Effect pin before changing peers.")
+  for (const manifest of [core, dev]) {
     if (!manifest.private || manifest.publishConfig?.registry !== "https://npm.pkg.github.com")
       throw new Error("Keep both packages private.")
-    if (manifest.peerDependencies.effect !== "4.2.1")
-      throw new Error("Review the Effect pin before changing peers.")
+    const dependencies = {
+      ...manifest.dependencies,
+      ...manifest.devDependencies,
+      ...manifest.peerDependencies,
+      ...manifest.optionalDependencies,
+    }
+    if (Object.hasOwn(dependencies, "@flick/example-ui"))
+      throw new Error("Remove the example kit from " + manifest.name)
     for (const path of Object.values(manifest.exports).flatMap((value) =>
       typeof value === "string" ? [value] : Object.values(value),
     )) {
-      const target = resolve("packages", manifest === ui ? "ui" : "dev", path)
+      const target = resolve("packages", manifest === core ? "core" : "dev", path)
       if (!existsSync(target)) throw new Error("Missing packaged export " + path + ".")
     }
   }
@@ -64,11 +77,17 @@ function boundaries() {
 /** Read existing imports from the apps. No second parser in Flick's guard. */
 async function coverage() {
   const { parseSync } = await import("vite")
-  const { catalog } = await import("../packages/dev/dist/registry.js")
-  const names = Object.keys(await import("../packages/ui/dist/index.js"))
-  const entries = catalog.map((item) => item.name)
-  if (names.sort().join() !== entries.sort().join())
-    throw new Error("Catalog and public UI exports differ.")
+  const { components, icons } = json("examples/ui/catalog.json")
+  const names = Object.keys(await import("../examples/ui/dist/index.js"))
+  const glyphs = Object.keys(await import("../examples/ui/dist/icons.js"))
+  for (const [exported, catalog] of [
+    [names, components],
+    [glyphs, icons],
+  ]) {
+    const entries = catalog.map((item) => item.name)
+    if (exported.sort().join() !== entries.sort().join())
+      throw new Error("Example catalog and kit exports differ.")
+  }
   const used = new Set()
   for (const file of globSync(apps.map((name) => "examples/" + name + "/src/**/*.{ts,tsx}"))) {
     const { module, errors } = parseSync(file, text(file))
@@ -76,7 +95,7 @@ async function coverage() {
     for (const statement of [...module.staticImports, ...module.staticExports]) {
       for (const entry of statement.entries) {
         const source = (entry.moduleRequest ?? statement.moduleRequest)?.value
-        if (["@flick/ui", "@flick/ui/button"].includes(source) && !entry.isType)
+        if (["@flick/example-ui", "@flick/example-ui/button"].includes(source) && !entry.isType)
           used.add(entry.importName.name)
       }
     }
@@ -84,7 +103,13 @@ async function coverage() {
   const missing = names.filter((name) => name !== "Unsafe" && !used.has(name))
   if (missing.length)
     throw new Error("Add a real consuming example for " + missing.join(", ") + ".")
-  console.log(names.length - 1 + " components · catalog matches public exports")
+  console.log(
+    names.length -
+      1 +
+      " example components and " +
+      glyphs.length +
+      " icons · catalog matches the example kit",
+  )
 }
 
 export async function structure(docsOnly = false) {

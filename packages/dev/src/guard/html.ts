@@ -22,7 +22,11 @@ function attrs(context: Context, method: string, args: Argument[]) {
 }
 
 /** Only a tag call or .children receives visible child nodes. Never read event arguments. */
-export function builder(context: Context, node: ESTree.CallExpression) {
+export function builder(
+  context: Context,
+  node: ESTree.CallExpression,
+  copyClasses?: ReadonlyMap<string, CopyRole>,
+) {
   const callee = resolve(context, node.callee)
   if (callee?.type !== "MemberExpression") return
   const method = nameOf(callee.property, callee.computed)
@@ -59,7 +63,12 @@ export function builder(context: Context, node: ESTree.CallExpression) {
     data: tag === "time" || (tag === "data" && !!literal(context, all.get("value"))?.trim()),
     custom:
       node.parent.type === "MemberExpression" && node.parent.object === node ? undefined : custom,
-    role: roleFor(tag, role ?? (custom ? "button" : undefined), literal(context, all.get("class"))),
+    role: roleFor(
+      tag,
+      role ?? (custom ? "button" : undefined),
+      literal(context, all.get("class")),
+      copyClasses,
+    ),
     method,
     current,
     id: literal(context, all.get("id")),
@@ -107,7 +116,20 @@ export function domTag(context: Context, target: ESTree.Expression): string | un
   if (name === "getElementById") return ""
 }
 
-/** Native file pickers and hidden inputs have no Flick equivalent. */
+const customControls = new Map([
+  ["link", "Link"],
+  ["checkbox", "Checkbox"],
+  ["switch", "Switch"],
+  ["radio", "RadioGroup"],
+  ["textbox", "TextField"],
+  ["combobox", "Select"],
+])
+
+export function customControl(role?: string) {
+  return customControls.get(role ?? "") ?? "Button"
+}
+
+/** Some input types, including file pickers, need a native control. */
 export function inputControl(context: Context, root: ESTree.MemberExpression): string | undefined {
   let cursor: ESTree.Expression = root
   let type: string | undefined

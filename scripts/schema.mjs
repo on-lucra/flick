@@ -1,7 +1,6 @@
-import { defaultTheme } from "../packages/ui/dist/theme.js"
+import { paletteRoles, typographyRoles } from "../packages/core/dist/theme.js"
 import { copyRoles, ruleIds } from "../packages/dev/dist/types.js"
 import { defaultSources, defaultPreviews } from "../packages/dev/dist/config.js"
-import { catalog } from "../packages/dev/dist/registry.js"
 import { copyDefaults } from "../packages/dev/dist/copy.js"
 
 const text = { type: "string", minLength: 1, pattern: "\\S" }
@@ -15,7 +14,7 @@ const record = (properties, required = []) => ({
 })
 const each = (keys, schema) => Object.fromEntries(keys.map((key) => [key, schema(key)]))
 const palette = record(
-  each(Object.keys(defaultTheme.light), () => ({
+  each(paletteRoles, () => ({
     type: "string",
     pattern: "^#(?:[A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$",
   })),
@@ -35,16 +34,50 @@ const pattern = {
 const budgetRef = { $ref: "#/definitions/budgets" }
 const paletteRef = { $ref: "#/definitions/palette" }
 const typography = record(
-  each(Object.keys(defaultTheme.typography), (key) => {
+  each(typographyRoles, (key) => {
     const weight = key.endsWith("Weight")
     return {
       type: "integer",
       minimum: weight ? 100 : 12,
       maximum: weight ? 900 : 256,
-      default: defaultTheme.typography[key],
     }
   }),
 )
+
+const componentName = { ...text, pattern: "^[A-Z][a-zA-Z0-9]*$" }
+const metadata = {
+  from: text,
+  purpose: text,
+  example: text,
+  keywords: strings,
+  props: text,
+  related: strings,
+  preview: text,
+  file: { ...pattern, description: "Source file owned by this project." },
+  platforms: strings,
+  constraints: strings,
+}
+const component = {
+  dependencies: { replaces: ["file"] },
+  ...record(
+    {
+      ...metadata,
+      name: componentName,
+      role: { ...componentName, description: "Semantic role, if different from the export name." },
+      replaces: { ...componentName, description: "Name of the component this file wraps." },
+      classes: {
+        ...array({ ...text, pattern: "^[a-zA-Z_][a-zA-Z0-9_-]*$" }),
+        uniqueItems: true,
+        description: "CSS class names without a leading dot.",
+      },
+    },
+    ["name", "from"],
+  ),
+}
+const icon = record({ ...metadata, name: { ...text, pattern: "^[a-zA-Z_$][a-zA-Z0-9_$]*$" } }, [
+  "name",
+  "from",
+])
 
 export const schema = {
   $schema: "http://json-schema.org/draft-07/schema#",
@@ -63,16 +96,16 @@ export const schema = {
         dark: paletteRef,
         font: { ...text, maxLength: 256 },
         display: { ...text, maxLength: 256 },
-        mono: { ...text, maxLength: 256, default: defaultTheme.mono },
-        controlShape: { enum: ["rounded", "pill"], default: defaultTheme.controlShape },
+        mono: { ...text, maxLength: 256 },
+        controlShape: { enum: ["rounded", "pill"] },
         typography: {
           ...typography,
           description:
             "Sizes must increase from caption to label, body, title, display and poster.",
         },
-        density: { enum: ["compact", "regular", "relaxed"], default: defaultTheme.density },
-        radius: { type: "number", minimum: 0, maximum: 32, default: defaultTheme.radius },
-        motion: { enum: ["system", "reduced"], default: defaultTheme.motion },
+        density: { enum: ["compact", "regular", "relaxed"] },
+        radius: { type: "number", minimum: 0, maximum: 32 },
+        motion: { enum: ["system", "reduced"] },
       },
       ["name"],
     ),
@@ -122,29 +155,13 @@ export const schema = {
         ["file", "rule", "reason"],
       ),
     ),
-    components: array({
-      dependencies: { replaces: ["file"], file: ["replaces"] },
-      ...record(
-        {
-          name: text,
-          from: text,
-          purpose: text,
-          example: text,
-          keywords: strings,
-          props: text,
-          related: strings,
-          preview: text,
-          replaces: {
-            enum: catalog.map((item) => item.name).filter((name) => name !== "Unsafe"),
-            description: "Use this local component for the selected role.",
-          },
-          file: { ...pattern, description: "Local source that owns the component." },
-          platforms: strings,
-          constraints: strings,
-        },
-        ["name", "from", "purpose", "example", "keywords"],
-      ),
-    }),
+    catalog: {
+      ...text,
+      pattern: "\\.json$",
+      description: "Project JSON file or installed package export with components and icons.",
+    },
+    components: array(component),
+    icons: array(icon),
     copy: record({
       locale: { ...text, description: "Older default language key. Prefer locale.default." },
       limits: budgetRef,

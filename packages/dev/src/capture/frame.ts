@@ -1,11 +1,12 @@
 import { audit } from "../audit.js"
-import { inspectDom } from "./dom.js"
+import { catalogFor } from "../guard/catalog.js"
+import { inspectDom, type Hooks } from "./dom.js"
 import type { CaptureOptions, PreviewServer, Project } from "../types.js"
 import type { Chrome } from "./chrome.js"
 
 // Runs in this project's frame. The preview host publishes readiness after
 // mounting the selected state, decoding its images, loading fonts and painting.
-async function readFrame(inspect: typeof inspectDom) {
+async function readFrame(inspect: typeof inspectDom, hooks: Hooks) {
   while (!window.__flickReady) await new Promise(requestAnimationFrame)
   const status = window.__flickReady
   if (status.state === "error") throw new Error(status.message)
@@ -43,7 +44,7 @@ async function readFrame(inspect: typeof inspectDom) {
         )
       })
     if (!visible || !root) throw new Error("The selected view is empty.")
-    evidence = inspect(root)
+    evidence = inspect(root, hooks)
   }
   return {
     evidence,
@@ -181,10 +182,20 @@ export async function frame(
     ])
     const { errorText } = await send<{ errorText?: string }>("Page.navigate", { url: url.href })
     if (errorText) throw new Error("Could not load the preview. " + errorText)
+    // Only the registered DOM class names cross into the frame. Resolve aliases
+    // and replacements once using the same project index as the source guard.
+    const hooks = id ? [...catalogFor(project).classes] : []
     const { result, exceptionDetails } = await send<
       Evaluation<Awaited<ReturnType<typeof readFrame>>>
     >("Runtime.evaluate", {
-      expression: "(" + readFrame.toString() + ")(" + inspectDom.toString() + ")",
+      expression:
+        "(" +
+        readFrame.toString() +
+        ")(" +
+        inspectDom.toString() +
+        "," +
+        JSON.stringify(hooks) +
+        ")",
       awaitPromise: true,
       returnByValue: true,
     })

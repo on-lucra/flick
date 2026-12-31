@@ -1,8 +1,7 @@
 // Resolve public declarations through the installed export maps, including development tools.
-export type * as UI from "@flick/ui"
-export type * as Button from "@flick/ui/button"
-export type * as Icons from "@flick/ui/icons"
-export type * as Theme from "@flick/ui/theme"
-export type * as Locale from "@flick/ui/locale"
+export type * as Core from "@flick/core"
+export type * as Currency from "@flick/core/currency"
+export type * as Theme from "@flick/core/theme"
+export type * as Locale from "@flick/core/locale"
 export type * as Tools from "@flick/dev"
 export type { default as Plugin } from "@flick/dev/plugin"

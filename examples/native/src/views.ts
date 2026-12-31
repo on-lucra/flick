@@ -1,7 +1,8 @@
 import type * as Native from "@effect/ui-native/Native"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { SafeArea } from "@effect/ui-native/kit/SafeArea"
-import { defaultTheme, type Palette, type Space } from "@flick/ui/theme"
+import type { Palette, Space } from "@flick/core/theme"
+import { theme } from "./theme.js"
 
 const gap = { sm: 8, md: 16, lg: 24 } satisfies Partial<Record<Space, number>>
 
@@ -77,7 +78,7 @@ export function NativeTextField<M>(h: Native.H<M>, props: FieldProps<NoInfer<M>>
         padding: gap.sm,
         borderWidth: 2,
         borderColor: props.focused ? colors.focus : colors.muted,
-        borderRadius: defaultTheme.radius,
+        borderRadius: theme.radius,
       })
       .on("focus", () => props.onFocusChange(true))
       .on("blur", () => props.onFocusChange(false))
@@ -107,7 +108,7 @@ export function NativeButton<M>(h: Native.H<M>, props: ButtonProps<NoInfer<M>>) 
       justifyContent: "center",
       minHeight: 48,
       padding: gap.sm,
-      borderRadius: defaultTheme.radius,
+      borderRadius: theme.radius,
       backgroundColor: disabled || secondary ? colors.inset : colors.accent,
     })
     .children(

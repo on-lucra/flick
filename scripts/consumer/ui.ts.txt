@@ -1,0 +1,33 @@
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
+
+type Children<M> = readonly View.Input<NoInfer<M>, unknown>[]
+
+export function Card<M, const C extends Children<M>>(h: Html.H<M>, ...items: C) {
+  return h.article.class("dinner-ticket").children(...items)
+}
+
+export function Inline<M, const C extends Children<M>>(h: Html.H<M>, ...items: C) {
+  return h.div.class("dinner-row").children(...items)
+}
+
+export function TextField<M>(h: Html.H<M>, { label }: { label: string }) {
+  return h.label.children(label, h.input.class("dinner-input").attr("name", "note"))
+}
+
+export function MealIcon<M>(h: Html.H<M>, props: { glyph: string; decorative: true }) {
+  return h.svg
+    .class("dinner-mark")
+    .attrs({ "aria-hidden": "true", viewBox: "0 0 16 16", width: "16", height: "16" })
+    .children(h.path.attrs({ d: props.glyph, fill: "currentColor" }))
+}
+
+export function Action<M>(
+  h: Html.H<M>,
+  props: { label: string; icon?: View.Input<NoInfer<M>, never>; onPress: NoInfer<M> },
+) {
+  return h.button
+    .attr("type", "button")
+    .on("click", props.onPress)
+    .children(props.icon, props.label)
+}

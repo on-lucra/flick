@@ -1,32 +1,7 @@
-import "@flick/ui/allo.css"
-import "@flick/ui/styles.css"
-import "../flick.theme.css"
-import "./dinner.css"
-import { Container, Screen } from "@flick/ui"
-import { Effect, Layer, Schema } from "effect"
-import { UiSchema } from "effect/ui"
-import { BrowserHost, Html } from "effect/ui/html"
-import { PaymentCard } from "./controls.js"
+import { Effect, Layer } from "effect"
+import { BrowserHost } from "effect/ui/html"
+import { Dinner } from "./dinner.js"
 import { region, t } from "./order.js"
-
-const Message = UiSchema.TaggedEnum({ Add: {}, Reset: {} })
-const Dinner = Html.component({
-  name: "Dinner",
-  model: Schema.Struct({ guests: Schema.Number }),
-  message: Message,
-}).make({
-  init: () => ({ guests: 1 }),
-  update: {
-    Add: ($) => ({ guests: $.model.guests + 1 }),
-    Reset: () => ({ guests: 1 }),
-  },
-  view: (h, { guests }) =>
-    Screen(
-      h,
-      { theme: "dinner", placement: "center", padding: "md", lang: region.lang, dir: region.dir },
-      Container(h, { size: "sm" }, PaymentCard(h, guests, Message.Add(), Message.Reset())),
-    ),
-})
 
 const root = document.getElementById("app")
 if (!root) throw new Error("Missing app root.")

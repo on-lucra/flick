@@ -13,9 +13,20 @@ import {
   TextField,
   type IconGlyph,
   type Swatch,
-} from "@flick/ui"
-import { bolt, check, close, flower, heart, leaf, pen, smile, star, sun } from "@flick/ui/icons"
-import { createLocale, messages } from "@flick/ui/locale"
+} from "@flick/example-ui"
+import {
+  bolt,
+  check,
+  close,
+  flower,
+  heart,
+  leaf,
+  pen,
+  smile,
+  star,
+  sun,
+} from "@flick/example-ui/icons"
+import { createLocale, messages } from "@flick/core/locale"
 import { locale } from "../flick.locale.js"
 import en from "./locales/en.json"
 import fr from "./locales/fr.json"

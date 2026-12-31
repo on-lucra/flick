@@ -95,27 +95,23 @@ export const containers = new Set([
   "SettingsGroup",
 ])
 
-export function roleFor(tag: string, role?: string, classes = ""): CopyRole {
-  if (role === "tab" || role === "link" || /(?:^|\s)fl-(?:tab|link)(?:\s|$)/.test(classes))
-    return "navigation"
+export function roleFor(
+  tag: string,
+  role?: string,
+  classes?: string,
+  copyClasses?: ReadonlyMap<string, CopyRole>,
+): CopyRole {
+  if (role === "tab" || role === "link") return "navigation"
   if (role === "button" || tag === "button") return "action"
   if (tag === "a") return "navigation"
-  if (
-    role === "heading" ||
-    /^h[1-6]$/.test(tag) ||
-    /(?:^|\s)fl-(?:identity-name|card-header)(?:\s|$)/.test(classes)
-  )
-    return "heading"
+  if (role === "heading" || /^h[1-6]$/.test(tag)) return "heading"
   if (role === "tooltip") return "tooltip"
-  if (
-    /^(?:label|option|legend|th|caption|dt)$/.test(tag) ||
-    /(?:^|\s)fl-(?:label|text--label)(?:\s|$)/.test(classes)
-  )
-    return "label"
-  if (/(?:^|\s)fl-badge(?:\s|$)/.test(classes)) return "badge"
-  if (/(?:^|\s)fl-hint(?:\s|$)/.test(classes)) return "hint"
-  if (/(?:^|\s)fl-error(?:\s|$)/.test(classes)) return "error"
-  if (/(?:^|\s)fl-notice(?:\s|$)/.test(classes) || role === "status" || role === "alert")
-    return "notice"
+  if (/^(?:label|option|legend|th|caption|dt)$/.test(tag)) return "label"
+  if (role === "status" || role === "alert") return "notice"
+  if (classes && copyClasses?.size)
+    for (const part of classes.split(/\s+/)) {
+      const value = copyClasses.get(part)
+      if (value) return value
+    }
   return "body"
 }

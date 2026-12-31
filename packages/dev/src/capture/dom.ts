@@ -4,6 +4,7 @@ export type Finding = Pick<Diagnostic, "rule" | "severity" | "message" | "hint">
   selector: string
 }
 export type Phrase = { selector: string; role: CopyRole; text: string; locale: string }
+export type Hooks = readonly (readonly [string, readonly string[]])[]
 export type Control = Omit<Phrase, "text"> & {
   index: number
   tag: string
@@ -13,7 +14,14 @@ export type Control = Omit<Phrase, "text"> & {
 
 // This function crosses the private pipe as source. Keep it self-contained.
 // Nothing is injected into the rendered markup, including selector markers.
-export function inspectDom(root: HTMLElement) {
+export function inspectDom(root: HTMLElement, hooks: Hooks = []) {
+  const parts = new Map(hooks)
+  function classes(...roles: string[]) {
+    const names = roles.flatMap((role) => parts.get(role) ?? [])
+    return names.length
+      ? ":is(" + names.map((name) => "." + CSS.escape(name)).join(",") + ")"
+      : ":not(*)"
+  }
   const findings: Finding[] = []
   const money: NonNullable<CaptureResult["money"]>[number][] = []
   const controls: Control[] = []
@@ -58,19 +66,20 @@ export function inspectDom(root: HTMLElement) {
     nodes.find((node) => node.hasAttribute("data-flick") && visible(node)) ??
     document.documentElement
   const data = 'data[value]:not([value=""]),time'
-  function recordAmount(node: Element) {
+  const currencyValue = /^([A-Z]{3}) (-?(?:0|[1-9]\d*)(?:\.(\d+))?)$/
+  const moneyClass = classes("Money")
+  function recordAmount(node: HTMLDataElement) {
     // The value is currency + an exact decimal. Never parse localized text
     // or round a large amount through a JavaScript number.
-    const match =
-      node instanceof HTMLDataElement &&
-      /^([A-Z]{3}) (-?(?:0|[1-9]\d*)(?:\.(\d+))?)$/.exec(node.value)
+    const match = currencyValue.exec(node.value)
+    if (!match && !node.matches(moneyClass + ",[data-flick-money]")) return
     const formatted = node.textContent
     if (!match || !match[1] || !match[2] || !formatted?.trim()) {
       report(
         node,
         "invalid-structure",
         "Missing currency or exact decimal.",
-        "Render the amount with Money.",
+        "Use a data value with the currency code and exact amount.",
       )
       return
     }
@@ -83,24 +92,49 @@ export function inspectDom(root: HTMLElement) {
   }
   const action =
     "button,input:is([type=submit],[type=reset],[type=button],[type=image]),[role=button],[role=menuitem],summary"
-  const link = "a[href],[role=link],[role=tab],.fl-breadcrumbs [aria-current]"
-  const heading =
-    "h1,h2,h3,h4,h5,h6,[role=heading],.fl-settings > legend,.fl-identity-name > strong"
+  const link = "a[href],[role=link],[role=tab],:is(nav,[role=navigation]) [aria-current]"
+  const title = "h1,h2,h3,h4,h5,h6,[role=heading]," + classes("Heading")
+  const heading = [
+    title,
+    classes("SettingsGroup") + " > legend",
+    classes("Identity") + " > strong",
+  ].join(",")
   const target =
     action +
-    ",a[href],input:not([type=hidden]),select,textarea,[role=tab],[role=link],[role=checkbox],[role=radio],[role=switch],[role=combobox],[role=textbox],[role=slider]"
+    ",a[href],input:not([type=hidden]),select,textarea,[role=tab],[role=link],[role=checkbox],[role=radio],[role=switch],[role=combobox],[role=textbox],[role=searchbox],[role=slider]"
   const named =
     target +
     ',[role=radiogroup],[role=tablist],[role=tabpanel],[role=dialog],[role=alertdialog],dialog,[role=region],[role=progressbar],progress,[role=img]:not([aria-hidden=true]),img:not([alt=""],[aria-hidden=true],[role=presentation],[role=none])'
-  const label =
-    "label,legend,th,.fl-label,.fl-select-value,.fl-text--label,.fl-metric > dt,.fl-facts > div > dt,.fl-loading > [role=status]"
-  const sentence = [
-    action,
-    link,
-    heading,
-    label,
-    ".fl-badge,.fl-hint,.fl-metric-detail,span.fl-error,.fl-dialog-description,.fl-identity-name > small,.fl-action-status",
+  const label = [
+    "label,legend,th,dt",
+    classes("Label"),
+    classes("Select") + "[aria-hidden=true]",
+    classes("DataView") + " > [role=status]",
   ].join(",")
+  const badge = classes("Badge")
+  const avatar = classes("Avatar")
+  const hint = classes("Metric") + " > dd + dd,small"
+  const description = classes("ConfirmDialog") + ":is(p)," + classes("ErrorState") + " p"
+  const empty = classes("EmptyState") + " p"
+  const repeatedLabel = classes("DataTable") + "[aria-hidden=true]"
+  const sentence = [action, link, heading, label, badge, hint, description, "[role=tooltip]"].join(
+    ",",
+  )
+  const help = new Map<Element, CopyRole>()
+  for (const field of root.querySelectorAll(
+    "input,textarea,select,[role=textbox],[role=combobox]",
+  )) {
+    for (const attribute of ["aria-describedby", "aria-errormessage"]) {
+      for (const id of field.getAttribute(attribute)?.split(/\s+/) ?? []) {
+        const text = document.getElementById(id)
+        if (text && root.contains(text))
+          help.set(
+            text,
+            attribute === "aria-errormessage" || text.matches("[role=alert]") ? "error" : "hint",
+          )
+      }
+    }
+  }
   const refs = [
     "aria-labelledby",
     "aria-describedby",
@@ -119,16 +153,16 @@ export function inspectDom(root: HTMLElement) {
   function copyRole(node: Element): CopyRole {
     if (node.matches(link)) return "navigation"
     if (node.matches(action)) return "action"
-    if (node.matches(heading + ",dialog,[role=dialog],[role=alertdialog],.fl-card-header"))
-      return "heading"
-    if (node.matches("img,[role=img],.fl-dialog-description")) return "description"
-    if (node.matches(".fl-badge")) return "badge"
+    if (node.matches(heading + ",dialog,[role=dialog],[role=alertdialog]")) return "heading"
+    if (node.matches("img,[role=img]," + description)) return "description"
+    if (node.matches("[role=tooltip]")) return "tooltip"
+    if (node.matches(badge)) return "badge"
     if (node.matches(label)) return "label"
-    if (node.matches(".fl-hint,.fl-metric-detail,small")) return "hint"
-    if (node.matches("span.fl-error")) return "error"
-    if (node.matches(".fl-state--empty p")) return "body"
-    if (node.matches(".fl-state--error p,.fl-description")) return "description"
-    if (node.closest(".fl-action-status,.fl-notice,[role=status],[role=alert]")) return "notice"
+    const related = help.get(node)
+    if (related) return related
+    if (node.matches(hint)) return "hint"
+    if (node.matches(empty)) return "body"
+    if (node.closest("[role=status],[role=alert]")) return "notice"
     return "body"
   }
   function phrase(node: Element, role: CopyRole, text: string | null) {
@@ -139,17 +173,19 @@ export function inspectDom(root: HTMLElement) {
     // Exclude the datum itself. A parent, sibling, title or accessible label
     // can still contain copy, even when the same control displays an amount.
     if (node.matches(data)) return
-    if (node.matches(".fl-progress > [aria-hidden=true]") && /^\d{1,3}%$/.test(words.trim())) return
-    if (node.matches(".fl-label > [aria-hidden=true]") && words.trim() === "*") return
+    if (node.matches("label:has(progress) > [aria-hidden=true]") && /^\d{1,3}%$/.test(words.trim()))
+      return
+    if (node.matches("[aria-hidden=true]") && node.closest(label) && words.trim() === "*") return
     if (
       node.closest(
-        "script,style,template,textarea,select,code,pre,[contenteditable]:not([contenteditable=false]),.fl-table-label",
+        "script,style,template,textarea,select,code,pre,[contenteditable]:not([contenteditable=false])," +
+          repeatedLabel,
       )
     )
       return
-    let owner = node.closest(sentence)
+    let owner = help.has(node) ? node : node.closest(sentence)
     if (!owner) {
-      if (node.matches(".fl-avatar")) return
+      if (node.matches(avatar)) return
       owner = node
       // Keep inline emphasis with its sentence. Never join adjacent flex or grid cells.
       while (
@@ -320,6 +356,7 @@ export function inspectDom(root: HTMLElement) {
   // after resolving rem at the captured text scale. Skip unknown dimensions.
   function length(css: CSSStyleDeclaration, name: string) {
     const value = css.getPropertyValue("--fl-" + name)
+    if (!value) return NaN
     try {
       const px = value.replace(/(\d*\.?\d+)rem\b/gi, (_, n) => Number(n) * rem + "px")
       return CSSNumericValue.parse(px).to("px").value
@@ -341,7 +378,8 @@ export function inspectDom(root: HTMLElement) {
     return {
       fields: 0,
       task: false,
-      body: length(css, "type-body"),
+      body: length(css, "type-body") || parseFloat(css.fontSize),
+      border: length(css, "field-border-width"),
       radius: length(css, "radius-field"),
       pad: length(css, "field-pad"),
       block: length(css, "space-xs"),
@@ -351,7 +389,12 @@ export function inspectDom(root: HTMLElement) {
   }
   const scopes = new Map<Element, ReturnType<typeof readScope>>()
   function scope(node: Element) {
-    const owner = node.closest("[data-flick],[data-flick-theme],[data-flick-mode]") ?? root
+    // Navigation, footer forms and dialogs do not turn a nearby display
+    // heading into a task heading. Use the local body size for unthemed views.
+    const region = node.closest(
+      "[data-flick],[data-flick-theme],[data-flick-mode],main,[role=main],nav,[role=navigation],aside,[role=complementary],footer,[role=contentinfo],dialog,[role=dialog],[role=alertdialog]",
+    )
+    const owner = region && region !== page ? region : root
     const known = scopes.get(owner)
     if (known) return known
     const current = readScope(owner)
@@ -359,39 +402,142 @@ export function inspectDom(root: HTMLElement) {
     return current
   }
 
+  const fieldClasses = classes("TextField", "TextArea", "SearchField", "Select")
+  const overlayClass = classes("Select")
+  const iconSelector = ":scope > :is(svg,[role=img]," + classes("Icon") + ")"
+  const sides = ["top", "right", "bottom", "left"]
+  function edges(css: CSSStyleDeclaration) {
+    return sides.map((side) => {
+      const key = "border-" + side
+      const color = css.getPropertyValue(key + "-color")
+      if (/^rgba\(.*, 0\)$/.test(color) || color === css.backgroundColor) return 0
+      return parseFloat(css.getPropertyValue(key + "-width"))
+    })
+  }
+
+  type Appearance = {
+    node: Element
+    known: boolean
+    fill: string
+    border: string
+    "corner radius": string
+    padding: string
+  }
+  const groups = new Map<Element, Map<string, Appearance[]>>()
+  function collectField(node: Element, kind: string, css: CSSStyleDeclaration, known = false) {
+    const owner =
+      node.closest(
+        "form,[role=form],fieldset,[data-flick-theme],[data-flick-mode],dialog,[role=dialog],main,[role=main],section,article,[data-flick]",
+      ) ?? root
+    let group = groups.get(owner)
+    if (!group) groups.set(owner, (group = new Map()))
+    let list = group.get(kind)
+    if (!list) group.set(kind, (list = []))
+    const border = edges(css).map((width, i) => {
+      if (!width) return ""
+      const edge = "border-" + sides[i]
+      const style = css.getPropertyValue(edge + "-style")
+      const color = css.getPropertyValue(edge + "-color")
+      // Chrome's plain text input uses an inset edge where a plain
+      // textarea uses a solid line. Normalize the native pair only.
+      const native =
+        css.appearance === "auto" && css.borderRadius === "0px" && style === "inset" && width === 2
+      return (native ? "1 solid" : width + " " + style) + " " + color
+    })
+    // Prefixes and clear buttons can occupy one side. Compare the plain
+    // gutter; block padding and line count legitimately differ in textareas.
+    const start = parseFloat(css.paddingInlineStart)
+    const end = parseFloat(css.paddingInlineEnd)
+    list.push({
+      node,
+      known,
+      fill: css.backgroundColor,
+      border: border.join(","),
+      "corner radius": css.borderRadius,
+      padding: String(Math.round(Math.min(start, end))),
+    })
+  }
+
+  function compareFields(list: Appearance[]) {
+    if (list.length < 2) return
+    // An unregistered field next to a token-checked control should match
+    // that control, even if the unregistered one appeared first.
+    const known = list.filter((item) => item.known)
+    if (known.length === list.length) return
+    const reference = known.length ? known : list
+    const differences = new Map<Element, string[]>()
+    for (const key of ["fill", "border", "corner radius", "padding"] as const) {
+      const counts = new Map<string, number>()
+      for (const item of reference) counts.set(item[key], (counts.get(item[key]) ?? 0) + 1)
+      if (!known.length && counts.size === 1) continue
+      const [expected, count] = [...counts].reduce((best, pair) =>
+        pair[1] > best[1] ? pair : best,
+      )
+      // Two peers can be compared directly. A larger set needs a majority
+      // before we can identify a specific outlier, even when it renders first.
+      if (reference.length > 2 && count <= reference.length / 2) continue
+      for (const item of list) {
+        if (
+          item.known ||
+          item[key] === expected ||
+          (key === "padding" && Math.abs(Number(item[key]) - Number(expected)) <= rem / 16)
+        )
+          continue
+        const issues = differences.get(item.node) ?? []
+        issues.push(key)
+        differences.set(item.node, issues)
+      }
+    }
+    for (const [node, issues] of differences) {
+      report(
+        node,
+        "field-consistency",
+        "Fields differ in " + issues.join(", ") + ".",
+        "Use consistent field styles within this group.",
+        "warning",
+      )
+    }
+  }
+
   function field(node: Element) {
     if (
       (node instanceof HTMLInputElement &&
         !/^(text|search|email|tel|url|password)$/.test(node.type)) ||
-      node.matches(":disabled,:focus,:invalid,:autofill,[readonly]") ||
-      node.closest("[aria-disabled=true],[aria-invalid=true],[data-disabled]") ||
-      !node.closest(".fl-field")
+      node.matches(":disabled,:focus-within,:invalid,:autofill,[readonly],[aria-readonly=true]") ||
+      node.closest("[aria-disabled=true],[aria-invalid=true],[data-disabled]")
     )
       return
     const select = node instanceof HTMLSelectElement
-    if (select && getComputedStyle(node).appearance !== "none") return
+    const search = node.matches("input[type=search],[role=searchbox]")
+    const kind = search ? "search" : select ? "select" : "text"
+    const css = getComputedStyle(node)
+    if (select && css.appearance !== "none") return
     const theme = scope(node)
-    const search = node.matches(".fl-search > input")
-    const icon = (search || select) && node.parentElement?.querySelector(":scope > .fl-icon")
+    // A catalogued field may additionally opt in to a local token contract.
+    // Other designs use only the measured styles of their own peers.
+    if (
+      !node.matches(fieldClasses) ||
+      !Number.isFinite(theme.pad) ||
+      !Number.isFinite(theme.radius)
+    ) {
+      collectField(node, kind, css)
+      return
+    }
+    const icon = (search || select) && node.parentElement?.querySelector(iconSelector)
     const extra = icon ? parseFloat(getComputedStyle(icon).inlineSize) + theme.gap : 0
     const overlay = select && node.nextElementSibling
     const parts = [node]
-    if (overlay && overlay.matches(".fl-select-value") && visible(overlay)) parts.push(overlay)
+    if (overlay && overlay.matches(overlayClass) && visible(overlay)) parts.push(overlay)
     for (const part of parts) {
       const css = getComputedStyle(part)
       const issues: string[] = []
       if (theme.inset && (css.backgroundColor !== theme.inset || css.backgroundImage !== "none"))
         issues.push("fill")
-      const border = ["top", "right", "bottom", "left"].some((side) => {
-        const key = "border-" + side
-        const color = css.getPropertyValue(key + "-color")
-        return (
-          parseFloat(css.getPropertyValue(key + "-width")) > 0 &&
-          !/^rgba\(.*, 0\)$/.test(color) &&
-          color !== css.backgroundColor
-        )
-      })
-      if (border) issues.push("border")
+      if (
+        Number.isFinite(theme.border) &&
+        edges(css).some((width) => Math.abs(width - theme.border) > 0.5)
+      )
+        issues.push("border")
       const differs = (value: string, expected: number, tolerance = rem / 16) =>
         Math.abs(parseFloat(value) - expected) > tolerance
       const corners = [
@@ -415,14 +561,17 @@ export function inspectDom(root: HTMLElement) {
         differs(css.paddingBlockEnd, block)
       )
         issues.push("padding")
-      if (issues.length)
-        report(
-          part,
-          "field-consistency",
-          "Field differs from its theme in " + issues.join(", ") + ".",
-          "Keep the shared inset fill, borderless edge, radius and padding on fields.",
-          "warning",
-        )
+      if (!issues.length) {
+        if (part === node) collectField(node, kind, css, true)
+        continue
+      }
+      report(
+        part,
+        "field-consistency",
+        "Field differs from its theme in " + issues.join(", ") + ".",
+        "Use the field styles defined by this theme.",
+        "warning",
+      )
     }
   }
 
@@ -444,9 +593,12 @@ export function inspectDom(root: HTMLElement) {
       culprit,
       "overflow",
       "Page exceeds the viewport by " + (page.scrollWidth - page.clientWidth) + " px.",
-      "Wrap long content or isolate wide data in ScrollArea.",
+      "Wrap long content or let the wide region scroll.",
     )
   }
+  const task = "form,[role=form],table,[role=table],[role=grid]," + classes("Facts")
+  const inputs =
+    "input:not([type=hidden],[type=button],[type=image],[type=submit],[type=reset]),textarea,select,[role=textbox],[role=searchbox]"
   const duplicates = new Set<string>()
   for (const [index, node] of nodes.entries()) {
     if (node.id && (ids.get(node.id) ?? 0) > 1 && !duplicates.has(node.id)) {
@@ -457,17 +609,17 @@ export function inspectDom(root: HTMLElement) {
     if (!visible(node)) continue
     if (
       !contrast &&
-      node.matches(
-        "form,[role=form],table,[role=table],[role=grid],.fl-facts,.fl-field,.fl-input",
-      ) &&
+      node.matches(task + "," + inputs) &&
       !node.closest("[inert],[aria-hidden=true]") &&
       (!modal || modal.contains(node))
     ) {
-      if (node.matches(".fl-field")) scope(node).fields++
-      else if (node.matches(".fl-input:is(input,textarea,select)")) field(node)
-      else scope(node).task = true
+      if (node.matches(task)) scope(node).task = true
+      else {
+        scope(node).fields++
+        field(node)
+      }
     }
-    if (node.matches(".fl-money")) recordAmount(node)
+    if (node instanceof HTMLDataElement) recordAmount(node)
     clipped(node)
     if (node.matches(named) && !node.closest("[inert]") && (!modal || modal.contains(node)))
       control(node, index)
@@ -476,6 +628,7 @@ export function inspectDom(root: HTMLElement) {
     if (!node.matches(named))
       phrase(node, node.matches(heading) ? "heading" : "label", node.getAttribute("aria-label"))
   }
+  for (const group of groups.values()) for (const list of group.values()) compareFields(list)
   // A parent can contain text on both sides of an inline element. Keep DOM
   // order for the copy excerpt as well as the accessible name.
   const text = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
@@ -491,7 +644,7 @@ export function inspectDom(root: HTMLElement) {
     if (
       !contrast &&
       role === "heading" &&
-      owner.matches(".fl-heading") &&
+      owner.matches(title) &&
       !owner.closest("figure,[role=img],[aria-hidden=true],[inert]") &&
       (!modal || modal.contains(owner))
     ) {
@@ -502,7 +655,7 @@ export function inspectDom(root: HTMLElement) {
           owner,
           "oversized-heading",
           "This task heading is " + (size / body).toFixed(1) + " times the body size.",
-          "Use the default Heading size. Reserve poster type for display compositions.",
+          "Use a smaller heading for this task.",
           "warning",
         )
     }

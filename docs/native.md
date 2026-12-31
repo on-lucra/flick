@@ -2,7 +2,7 @@
 
 **Compiled only.** No simulator or device run. Native code stays outside the web package and the root workspace.
 
-The [trip editor](../examples/native/src/editor.ts) saves a name in memory. Reset restores the last save. Its [native views](../examples/native/src/views.ts) use Effect UI Native 4.2.1, Flick’s palettes and corner radius, a controlled field, and 48-point minimum touch targets.
+The [trip editor](../examples/native/src/editor.ts) saves a name in memory. Reset restores the last save. Its [native views](../examples/native/src/views.ts) use Effect UI Native 4.2.1, a [local palette and radius](../examples/native/src/theme.ts), a controlled field, and 48-point minimum touch targets.
 
 ## Compile
 

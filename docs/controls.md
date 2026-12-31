@@ -1,6 +1,8 @@
 # Actions and fields
 
-Import controls from `@flick/ui` and load `@flick/ui/styles.css` once. The narrower `@flick/ui/button` entry exports the three action helpers.
+[Example kit](../examples/ui/README.md) · [Register your own components](catalog.md)
+
+Import controls from `@flick/example-ui` and load `@flick/example-ui/styles.css` once. The narrower `@flick/example-ui/button` entry exports the three action helpers.
 
 ## Save a draft
 
@@ -10,8 +12,8 @@ The model owns the current text. Each edit sends a message. Handling the form’
 import { Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { Button, ButtonGroup, Icon, Stack, TextField } from "@flick/ui"
-import { undo } from "@flick/ui/icons"
+import { Button, ButtonGroup, Icon, Stack, TextField } from "@flick/example-ui"
+import { undo } from "@flick/example-ui/icons"
 
 const Message = UiSchema.TaggedEnum({
   Edit: { value: Schema.String },
@@ -71,7 +73,7 @@ export const Title = Html.component({
 ## Choose an action
 
 - `Button` takes a visible `label` and a message in `onPress`. Native `type: "submit"` or `type: "reset"` replaces `onPress`. Update controlled values in the form handler.
-- `IconButton` requires both `icon` and `label`. A regular button can also take an icon. Pass [Icon](icons.md) with `decorative: true` so the button label names the action. The slot accepts Flick glyphs and custom drawings through the same helper.
+- `IconButton` requires both `icon` and `label`. A regular button can also take an icon. Pass [Icon](icons.md) with `decorative: true` so the button label names the action. The slot accepts example glyphs and custom drawings through the same helper.
 - For a toggle, supply `pressed` and keep the same name in both states. Put related actions in a labeled `ButtonGroup`. Each keeps its own tab stop.
 - Both buttons accept `id`, `size` (`sm` or default `md`) and `intent` (default `primary`, `secondary`, `quiet` or `danger`). Confirm destructive choices with [ConfirmDialog](interactions.md).
 
@@ -154,6 +156,6 @@ Set `required: true` on the control. Its label keeps a rounded orange [asterisk]
 
 A `TextArea` grows with its content where the browser supports `field-sizing`. Set `rows` for the starting height. Longer text stays editable in browsers with fixed-height controls.
 
-Use `theme.typography` for shared sizes and weights. Flick balances short Latin labels with their icons where the browser supports text trimming. Arabic uses normal line spacing, and search and select icons follow the reading direction.
+Use `theme.typography` for shared sizes and weights. The example kit balances short Latin labels with their icons where the browser supports text trimming. Arabic uses normal line spacing, and search and select icons follow the reading direction.
 
 Presses briefly scale the button content. The hit area stays put. System reduced motion or `theme.motion: "reduced"` disables the movement.

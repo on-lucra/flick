@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process"
-import { copyFileSync, cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { apps } from "./scope.mjs"
@@ -15,15 +15,13 @@ function run(name, ...args) {
 }
 
 run("tsc", "-b", "--pretty", "false")
-const { compileTheme } = await import("../packages/ui/dist/theme.js")
-const ui = "packages/ui/src"
+const ui = "examples/ui/src"
 const styles = readdirSync(ui)
   .filter((name) => name.endsWith(".css"))
   .sort()
 const css = styles.map((name) => readFileSync(join(ui, name), "utf8")).join("\n")
-writeFileSync("packages/ui/dist/styles.css", compileTheme() + "@layer flick {\n" + css + "\n}\n")
-
-cpSync(join(ui, "fonts"), "packages/ui/dist/fonts", { recursive: true })
+// The examples share a private kit. Neither distributable contains its styles.
+writeFileSync("examples/ui/dist/styles.css", "@layer flick {\n" + css + "\n}\n")
 
 const dev = "packages/dev/src"
 for (const file of readdirSync(dev, { recursive: true, withFileTypes: true })) {
@@ -39,10 +37,10 @@ writeFileSync("packages/dev/dist/schema.json", JSON.stringify(schema, null, 2) +
 
 if (!process.argv.includes("--packages")) {
   const { loadProject, themeFile } = await import("../packages/dev/dist/index.js")
-  for (const name of apps) {
+  for (const name of [...apps, "starter"]) {
     const app = "examples/" + name
     themeFile(loadProject(app), process.argv.includes("--check"))
     run("tsc", "-p", app, "--pretty", "false")
-    run("vite", "build", app, "--logLevel", "warn")
+    if (name !== "starter") run("vite", "build", app, "--logLevel", "warn")
   }
 }

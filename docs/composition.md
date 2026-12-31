@@ -1,12 +1,14 @@
 # Names, facts and actions
 
+[Example kit](../examples/ui/README.md) · [Register your own components](catalog.md)
+
 Use `Identity` for a person or account, `Facts` for the details of one record and `ActionBar` for the next step. Each can stand alone. A [Card](patterns.md) supplies the surface and spacing when they belong together.
 
 ## Review a payment
 
 ```ts
 import type { Html } from "effect/ui/html"
-import { ActionBar, Avatar, Button, Card, Facts, Identity, Money } from "@flick/ui"
+import { ActionBar, Avatar, Button, Card, Facts, Identity, Money } from "@flick/example-ui"
 
 function Payment<M>(h: Html.H<M>, review: NoInfer<M>, cancel: NoInfer<M>) {
   const name = "Inès Laurent"

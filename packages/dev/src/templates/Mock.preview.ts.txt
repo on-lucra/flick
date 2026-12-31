@@ -1,80 +1,15 @@
-import "@flick/ui/allo.css"
-import "@flick/ui/styles.css"
-import "__THEME__"
-import type { PreviewNavigation } from "@flick/dev"
-import { person } from "@flick/ui/icons"
 import { Schema } from "effect"
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Case } from "effect/ui/testing"
-import {
-  ActionBar,
-  Avatar,
-  Button,
-  Card,
-  Container,
-  Heading,
-  Icon,
-  Identity,
-  Screen,
-  TextField,
-} from "@flick/ui"
-import { check } from "@flick/ui/icons"
 
-const Message = UiSchema.TaggedEnum({
-  Edit: { value: Schema.String },
-  Save: {},
-})
-
-const Example = Html.component({
+const Preview = Html.component({
   name: "__NAME__",
-  model: Schema.Struct({ name: Schema.String, saved: Schema.Boolean }),
-  message: Message,
+  model: Schema.Struct({}),
+  message: Schema.Never,
 }).make({
-  init: () => ({ name: "Arden Lee", saved: false }),
-  update: {
-    Edit: (_, { value }) => ({ name: value, saved: false }),
-    Save: ($) => ({ name: $.model.name.trim(), saved: true }),
-  },
-  view: (h, model) =>
-    Screen(
-      h,
-      { placement: "center", padding: "lg" },
-      Container(
-        h,
-        { size: "sm", gap: "lg" },
-        Heading(h, { level: 1, text: "__LABEL__" }),
-        Card(
-          h,
-          {
-            header: Identity(h, {
-              title: model.name.trim() || "Guest",
-              detail: "Studio member",
-              leading: Avatar(h, { name: model.name, decorative: true }),
-            }),
-            footer: ActionBar(h, {
-              status: model.saved ? "Changes saved" : "",
-              primary: Button(h, {
-                label: "Save changes",
-                icon: Icon(h, { glyph: check, decorative: true }),
-                onPress: Message.Save(),
-                disabled: !model.name.trim() || model.saved,
-              }),
-            }),
-          },
-          TextField(h, {
-            id: "display-name",
-            label: "Display name",
-            value: model.name,
-            onInput: (value) => Message.Edit({ value }),
-          }),
-        ),
-      ),
-    ),
+  init: () => ({}),
+  update: {},
+  view: (h) => h.main.children("__LABEL__"),
 })
-export const previews = Case.make(Example, { default: {} })
-export const ready = { default: "#display-name" }
 
-export const navigation = {
-  default: { group: "Mocks", label: "__LABEL__", glyph: person, tone: "violet" },
-} satisfies PreviewNavigation<typeof previews>
+export const previews = Case.make(Preview, { default: {} })

@@ -15,9 +15,9 @@ import {
   PageHeader,
   Screen,
   Switch,
-} from "@flick/ui"
-import { pen } from "@flick/ui/icons"
-import { direction, messages } from "@flick/ui/locale"
+} from "@flick/example-ui"
+import { pen } from "@flick/example-ui/icons"
+import { direction, messages } from "@flick/core/locale"
 import { LedgerPanel } from "./ledger-panel.js"
 
 const invoice = {
@@ -95,7 +95,7 @@ export const Theme = Html.component({
         h,
         {
           as: "section",
-          theme: language === "ar" ? "flick" : "ledger",
+          theme: "ledger",
           mode: (language === "ar") !== model.invert ? "dark" : "light",
           lang,
           dir: direction(lang),

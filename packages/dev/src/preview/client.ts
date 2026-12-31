@@ -127,7 +127,7 @@ function select(entry: Entry, lang: string, dir: string) {
 async function start() {
   deadline("Could not load previews. Check the local modules.")
   const config: {
-    theme: string
+    theme?: string
     languages: Record<string, "ltr" | "rtl"> | null
     files: string[]
   } = JSON.parse(required("flick-config").textContent ?? "")
@@ -137,7 +137,7 @@ async function start() {
   const scale = Number(params.get("textScale") ?? 1)
   if (!(scale >= 1 && scale <= 3)) throw new Error("Choose a text scale from 1 to 3.")
   if (scale !== 1) html.style.fontSize = scale * 100 + "%"
-  html.dataset.flickTheme = config.theme
+  if (config.theme) html.dataset.flickTheme = config.theme
   const mode = params.get("mode")
   html.dataset.flickMode = mode === "light" || mode === "dark" ? mode : "system"
   if (params.get("motion") === "reduced") html.dataset.flickMotion = "reduced"

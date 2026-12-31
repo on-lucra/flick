@@ -1,0 +1,35 @@
+{
+  "name": "@flick/example-ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./button": {
+      "types": "./dist/button.d.ts",
+      "import": "./dist/button.js"
+    },
+    "./icons": {
+      "types": "./dist/icons.d.ts",
+      "import": "./dist/icons.js"
+    },
+    "./catalog.json": "./catalog.json",
+    "./styles.css": "./dist/styles.css",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@flick/core": "workspace:*"
+  },
+  "devDependencies": {
+    "effect": "4.2.1"
+  },
+  "peerDependencies": {
+    "effect": "4.2.1"
+  }
+}

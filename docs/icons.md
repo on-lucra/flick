@@ -1,15 +1,29 @@
 # Icons
 
-Use `Icon` for a built-in symbol or a project drawing. Import each glyph by name. Your bundler can drop the others. The SVG uses the surrounding text color by default.
+Register the icons your project exports in [its catalog](catalog.md). Keep the drawings and any optical corrections alongside the source.
+
+```json
+{
+  "components": [{ "name": "Mark", "role": "Icon", "from": "./ui.js", "file": "src/ui.ts" }],
+  "icons": [{ "name": "bookmark", "from": "./icons.js", "file": "src/icons.ts" }]
+}
+```
+
+Run `flick find "bookmark icon"` to look up the import. The preview sidebar also accepts your own `PreviewGlyph` path data or a text label alone.
+
+## Example kit
+
+The [example kit](../examples/ui/src/icon.ts) uses named imports and the surrounding text color. The examples below use its [own glyphs](../examples/ui/src/icons.ts).
 
 ```ts
 import type { Html } from "effect/ui/html"
-import { Icon, IconButton } from "@flick/ui"
-import { bookmark, bookmarkFilled, clock } from "@flick/ui/icons"
+import { Icon, IconButton } from "@flick/example-ui"
+import { bookmark, bookmarkFilled, clock } from "@flick/example-ui/icons"
 
 export function SaveEntry<M>(h: Html.H<M>, saved: boolean, toggle: M) {
   return IconButton(h, {
     label: "Save entry",
+    intent: "quiet",
     pressed: saved,
     onPress: toggle,
     icon: Icon(h, {
@@ -34,7 +48,7 @@ export function Pending<M>(h: Html.H<M>) {
 
 ## Choose a glyph
 
-| Use         | Named imports from `@flick/ui/icons`                               |
+| Use         | Named imports from `@flick/example-ui/icons`                               |
 | ----------- | ------------------------------------------------------------------ |
 | Actions     | `plus`, `close`, `check`, `search`, `pen`, `undo`, `redo`          |
 | Directions  | `arrowRight`, `arrowUpRight`, `chevronRight`, `chevronDown`        |
@@ -52,7 +66,7 @@ Use [theme tones](theming.md) for meaning. Save the `blue`, `pink`, `violet`, `o
 Keep reusable geometry in a module beside the component that owns it. Use an SVG path in a 24 × 24 square. The default even-odd fill lets a second contour cut a hole.
 
 ```ts
-import type { IconGlyph } from "@flick/ui"
+import type { IconGlyph } from "@flick/example-ui"
 
 export const nextTrack = {
   path: "M6 5v14l10-7ZM19 5v14",

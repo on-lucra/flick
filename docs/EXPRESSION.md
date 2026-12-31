@@ -1,5 +1,7 @@
 # Type, icons and optical alignment
 
+> Historical design document. The [current package boundaries](DELIVERY.md#what-ships) supersede the original UI library and starter decisions.
+
 This [amendment](EXTENSION.md) follows the owner's visual references. [Jelly](https://madeofjelly.com/) pairs a quiet canvas with strong lettering, soft controls and expressive icons. [Allo](https://allo.joshpuckett.me/) uses large, closely spaced words with varied weights and color. Borrow that restraint and energy. Draw original symbols. Keep the small Flick wordmark and short copy.
 
 ## 1. Project defaults

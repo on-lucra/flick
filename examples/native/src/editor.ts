@@ -1,6 +1,6 @@
 import * as Native from "@effect/ui-native/Native"
 import * as Appearance from "@effect/ui-native/kit/Appearance"
-import { defaultTheme } from "@flick/ui/theme"
+import { theme } from "./theme.js"
 import * as Schema from "effect/Schema"
 import * as UiSchema from "effect/ui/UiSchema"
 import { NativeButton, NativeScreen, NativeStack, NativeText, NativeTextField } from "./views.js"
@@ -43,7 +43,7 @@ export const Editor = Native.component({
     ResetDraft: ($) => $.evolve({ draft: $.model.saved, confirmed: false }),
   },
   view: (h, model) => {
-    const colors = defaultTheme[model.scheme]
+    const colors = theme[model.scheme]
     return NativeScreen(
       h,
       colors,

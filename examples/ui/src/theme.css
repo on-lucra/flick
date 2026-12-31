@@ -1,0 +1,122 @@
+/* Rebind dependencies at each boundary, including a mode-only nested Screen. */
+:where(:root, [data-flick], [data-flick-theme], [data-flick-mode]) {
+  --fl-edge: color-mix(in srgb, var(--fl-line), var(--fl-surface) 12%);
+  --fl-shadow-ink: light-dark(rgb(0 0 0 / 7%), rgb(0 0 0 / 26%));
+  --fl-sheen: light-dark(rgb(255 255 255 / 17%), rgb(255 255 255 / 5%));
+  --fl-scrim: rgb(0 0 0 / 42%);
+  --fl-radius-inset: calc(var(--fl-radius) * 0.75);
+  --fl-radius-control: var(--fl-radius);
+  --fl-choice-size: 1.25rem;
+  --fl-field-border-width: 0px;
+  --fl-field-pad: max(0.875rem, var(--fl-space-md));
+  --fl-radius-field: min(var(--fl-radius-control), 0.75rem);
+  --fl-radius-card: min(var(--fl-radius) * 2, var(--fl-radius) + 0.5rem);
+  --fl-shadow-control: inset 0 1px 0 var(--fl-sheen), 0 1px 2px var(--fl-shadow-ink);
+  --fl-shadow-card: var(--fl-shadow-control), 0 0.625rem 1.75rem -0.75rem var(--fl-shadow-ink);
+}
+
+/* Keep the mode independent of the palette, including inside a nested Screen. */
+:where([data-flick-mode="light"]) {
+  --fl-scheme: light;
+}
+
+:where([data-flick-mode="dark"]) {
+  --fl-scheme: dark;
+}
+
+:where([data-flick-mode="system"]) {
+  --fl-scheme: light dark;
+}
+
+:where([data-flick], [data-flick-theme], [data-flick-mode]) {
+  color-scheme: light;
+}
+
+@supports (color: light-dark(black, white)) {
+  :where([data-flick], [data-flick-theme], [data-flick-mode]) {
+    color-scheme: var(--fl-scheme, light dark);
+  }
+}
+
+:where([data-flick], [data-flick-theme]:not(:root), [data-flick-mode]:not(:root)) {
+  background-color: var(--fl-canvas);
+  color: var(--fl-text);
+  font-family: var(--fl-font);
+  font-size: var(--fl-type-body);
+  font-weight: var(--fl-weight-body);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+:where([data-flick], [data-flick] *),
+:where([data-flick], [data-flick] *)::before,
+:where([data-flick], [data-flick] *)::after {
+  box-sizing: border-box;
+}
+
+:where([data-flick] :focus-visible) {
+  outline: 2px solid var(--fl-focus);
+  outline-offset: 3px;
+}
+
+@media (any-pointer: coarse), (max-width: 38rem) {
+  :root {
+    --fl-target-min: 2.75rem;
+  }
+}
+
+/* Preference selectors outrank generated :where() scopes, even when imported first. */
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-flick-theme] {
+    --fl-fast: 0ms;
+    --fl-press: 0px;
+    --fl-press-scale: 1;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  [data-flick-theme] {
+    --fl-muted: var(--fl-text);
+    --fl-line: var(--fl-text);
+    --fl-field-line: var(--fl-text);
+    --fl-edge: var(--fl-text);
+  }
+}
+
+@media (forced-colors: active) {
+  :root,
+  [data-flick],
+  [data-flick-mode],
+  [data-flick-theme] {
+    --fl-canvas: Canvas;
+    --fl-surface: Canvas;
+    --fl-inset: Canvas;
+    --fl-text: CanvasText;
+    --fl-muted: CanvasText;
+    --fl-line: ButtonText;
+    --fl-field-line: ButtonText;
+    --fl-edge: ButtonText;
+    --fl-shadow-card: none;
+    --fl-shadow-control: none;
+    --fl-accent: Highlight;
+    --fl-on-accent: HighlightText;
+    --fl-danger: CanvasText;
+    --fl-on-danger: Canvas;
+    --fl-positive: CanvasText;
+    --fl-warning: CanvasText;
+    --fl-focus: Highlight;
+    --fl-blue: CanvasText;
+    --fl-pink: CanvasText;
+    --fl-violet: CanvasText;
+    --fl-orange: CanvasText;
+    --fl-green: CanvasText;
+    --fl-yellow: CanvasText;
+  }
+
+  :where([data-flick] [aria-invalid="true"]:not(:focus-visible)) {
+    outline: 2px dashed CanvasText;
+    outline-offset: 1px;
+  }
+}

@@ -1,6 +1,8 @@
 # Navigation and feedback
 
-Import the helpers from `@flick/ui` and load `@flick/ui/styles.css` once. The app owns selection, confirmation and pending work. Give repeated instances of `Tabs`, `ConfirmDialog` or `Breadcrumbs` under one parent distinct, stable `id` values. Effect uses these as child keys. A dialog’s `id` names the popup.
+[Example kit](../examples/ui/README.md) · [Register your own components](catalog.md)
+
+Import the helpers from `@flick/example-ui` and load `@flick/example-ui/styles.css` once. The app owns selection, confirmation and pending work. Give repeated instances of `Tabs`, `ConfirmDialog` or `Breadcrumbs` under one parent distinct, stable `id` values. Effect uses these as child keys. A dialog’s `id` names the popup.
 
 ## Confirm a consequential action
 
@@ -10,7 +12,7 @@ Keep `ConfirmDialog` mounted. The trigger sends `onOpen`. Cancel and Escape send
 import { Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { ConfirmDialog, Notice, Stack } from "@flick/ui"
+import { ConfirmDialog, Notice, Stack } from "@flick/example-ui"
 
 const Message = UiSchema.TaggedEnum({ Open: {}, Cancel: {}, Discard: {} })
 

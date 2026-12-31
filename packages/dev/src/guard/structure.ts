@@ -79,14 +79,14 @@ export function structure(report: Report) {
         severity: "error",
         rule: "invalid-structure",
         message: "Nested main landmark.",
-        hint: "Use Section or render the inner Screen as a section.",
+        hint: "Use a section for the inner region.",
       })
     if (name === "Card" && owner?.card)
       report(node, {
         severity: "warning",
         rule: "nested-surface",
-        message: "A Card already frames this content.",
-        hint: "Group the inner content with Stack or Section.",
+        message: "A card already frames this content.",
+        hint: "Group the inner content without a second surface.",
       })
     if (owner && id) {
       if (owner.ids.has(id))

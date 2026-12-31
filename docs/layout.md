@@ -1,10 +1,12 @@
 # Layout and text
 
-Import `@flick/ui/styles.css` once in the app entry. Inside an Effect `Html.component` view, pass its `h` to each function. Containers preserve the message type and the services their children require.
+[Example kit](../examples/ui/README.md) · [Register your own components](catalog.md)
+
+Import `@flick/example-ui/styles.css` once in the app entry. Inside an Effect `Html.component` view, pass its `h` to each function. Containers preserve the message type and the services their children require.
 
 ```ts
 import type { Html } from "effect/ui/html"
-import { Card, Cluster, Container, Heading, Link, Screen, Text } from "@flick/ui"
+import { Card, Cluster, Container, Heading, Link, Screen, Text } from "@flick/example-ui"
 
 export function readingList<M>(h: Html.H<M>) {
   return Screen(
@@ -88,7 +90,7 @@ Omit `Text`’s `tone` to inherit color or choose `neutral`, `muted`, `accent`, 
 Limit `allowStyles` in `flick.config.json` to the integration file, for example `["src/chart.ts"]`. Pass a literal reason at the exact use. The helper returns an Effect `Html.Style` object. It rejects blank reasons and leaves CSS values untouched. Only use trusted values.
 
 ```ts
-import { Unsafe } from "@flick/ui"
+import { Unsafe } from "@flick/example-ui"
 
 h.canvas.style(
   Unsafe.style({

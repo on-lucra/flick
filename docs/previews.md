@@ -4,10 +4,11 @@ In an [installed project](distribution.md), start with a real Effect UI case.
 
 ```sh
 pnpm exec flick init
+pnpm exec flick mock Profile --from src/Profile.ts
 pnpm exec flick dev
 ```
 
-Open the printed loopback URL. Search for `Starter/default`, switch accounts and open the activity details. Reset restores the fixture. Run `pnpm exec flick mock Profile` to add another editable example while the browser is open.
+Open the printed loopback URL. This creates a case from the named `Profile` export. Add any required props, styles and services to `mocks/Profile.preview.ts`. For a blank case, run `pnpm exec flick mock Profile` without `--from`. Use `--dir` to select another governed preview folder.
 
 Use `--root apps/web` for a workspace app. For a reusable local bookmark, start `flick dev --port 5178`. The address tracks the case, viewport, theme and language.
 
@@ -30,27 +31,26 @@ The sidebar groups cases by screen. Fold a group to hide it. Search still finds 
 
 ## Check a translation
 
-The toolbar shows a language picker when `locale.supported` offers multiple choices. Switch **Starter / default** between English, French and Arabic. The toolbar restarts the case with the new document language and direction. **Starter / french** and **Starter / arabic** pin their own screen languages.
+The toolbar shows a language picker when `locale.supported` offers multiple choices. Run `pnpm wallet` in the Flick checkout and switch **Starter / default** between English, French and Arabic. The toolbar restarts the case with the new document language and direction. **Starter / french** and **Starter / arabic** pin their own screen languages.
 
 Read `document.documentElement.lang` at initialization and pass it to [`createLocale`](locale.md). Your catalog supplies the translated text. A CLI override sets the requested document language even outside your supported list. The helper still falls back to a supported language or your configured default.
 
 ```sh
-pnpm exec flick verify Starter/default --locale ar-KW --width 320 --text-scale 2
+pnpm flick verify Starter/default --root examples/starter --locale ar-KW --width 320 --text-scale 2
 ```
 
 `--text-scale` accepts 1 through 3. It scales the root font while keeping the CSS viewport fixed. Use `?locale=ar-KW&textScale=2` on the local browser URL for the same view.
 
 ## Add a case
 
-Import the production component and styles in a sibling `*.preview.ts` module. Use its normal props, model, messages and an in-memory Layer. Here’s a subset of [Ledger](../examples/ledger/src/ledger.preview.ts).
+Import the production component and styles in a sibling `*.preview.ts` module. Use its normal props, model, messages and an in-memory Layer. The following excerpt uses the private example kit in [Ledger](../examples/ledger/src/ledger.preview.ts).
 
 ```ts
-import "@flick/ui/allo.css"
-import "@flick/ui/styles.css"
+import "@flick/example-ui/styles.css"
 import "../flick.theme.css"
 import "./app.css"
 import type { PreviewNavigation } from "@flick/dev"
-import { clock, layers } from "@flick/ui/icons"
+import { clock, layers } from "@flick/example-ui/icons"
 import { Effect } from "effect"
 import { Case } from "effect/ui/testing"
 import { Ledger } from "./app.js"
@@ -88,6 +88,8 @@ The direct route `/__flick/frame?case=Ledger%2Fdefault&mode=light` mounts only t
 Readiness follows the Effect commit, visible content, image decoding, font loading and two animation frames. Choose a selector that distinguishes the intended state. Each switch interrupts the old Effect scope before mounting again. Vite keeps edits live in development. A full reload starts from the selected fixture. Capture disables hot reload.
 
 ## Observed speed
+
+These historical measurements precede the move to project-owned catalogs. See [current checks](DELIVERY.md) for the release.
 
 | Warm operation                    | Samples |   Median |      p95 |
 | --------------------------------- | ------: | -------: | -------: |

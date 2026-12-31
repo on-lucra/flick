@@ -1,5 +1,7 @@
 # Independent design review
 
+> This review covered the original design. The [current package boundaries](DELIVERY.md#what-ships) supersede the original UI library and starter decisions.
+
 Claude Fable 5.2 reviewed the original proposal, implementation plan, source notes and integration agreement before implementation. The first verdict requested changes. A second Claude Fable 5.2 review cleared the revised plan for implementation after all eight blockers were resolved. This was a design review, not a review of finished code. Fable checked the linked written sources and did not view the conference video. Source notes use the public chapter index and written pstack guidance.
 
 ## Required changes

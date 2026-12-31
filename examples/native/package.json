@@ -7,7 +7,7 @@
   },
   "dependencies": {
     "@effect/ui-native": "4.2.1",
-    "@flick/ui": "link:../../packages/ui",
+    "@flick/core": "link:../../packages/core",
     "effect": "4.2.1"
   },
   "devDependencies": {

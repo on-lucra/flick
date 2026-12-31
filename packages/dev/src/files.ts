@@ -22,7 +22,7 @@ export function localFile(root: string, path: string): string {
   return file
 }
 
-function changedFiles(root: string): string[] | undefined {
+function changedFiles({ root, catalogPath }: Project): string[] | undefined {
   function git(...args: string[]) {
     return execFileSync("git", args, {
       cwd: root,
@@ -54,9 +54,11 @@ function changedFiles(root: string): string[] | undefined {
     if (
       paths.some(
         (file) =>
+          resolve(root, file) === catalogPath ||
           /(?:^|\/)(?:flick\.config\.json|flick\.theme\.css|flick\.locale\.ts|tsconfig.*\.json|package\.json|.*lock.*|.*theme.*|.*token.*|.*\.css)$/i.test(
             file,
-          ) || !lstatSync(resolve(root, file), { throwIfNoEntry: false }),
+          ) ||
+          !lstatSync(resolve(root, file), { throwIfNoEntry: false }),
       )
     )
       return
@@ -78,7 +80,7 @@ export async function filesFor(project: Project, paths: readonly string[] = [], 
       throw new Error(path + " is outside configured sources.")
     return relative(root, file).split(sep).join("/") + (stat.isDirectory() ? "/" : "")
   })
-  const delta = changed ? changedFiles(root) : undefined
+  const delta = changed ? changedFiles(project) : undefined
   let found: string[]
   if (delta) found = delta
   else if (requested.length && requested.every((path) => path && !path.endsWith("/")))

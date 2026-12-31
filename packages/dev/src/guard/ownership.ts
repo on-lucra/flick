@@ -1,53 +1,13 @@
-import { posix } from "node:path"
 import type { Context, ESTree } from "@oxlint/plugins"
-import type { Entry, Project } from "../types.js"
+import type { Project } from "../types.js"
 import { definition, importedSymbol, literal, nameOf, resolve, tagOf } from "./ast.js"
+import { catalogFor, matches } from "./catalog.js"
 import { builder } from "./html.js"
 import { containers } from "./roles.js"
 import type { Report } from "./structure.js"
 
-type Owner = Entry & { replaces: string; file: string }
 type Factory = ESTree.ArrowFunctionExpression | ESTree.Function
 
-function target(file: string) {
-  return file.replace(/\.([mc]?)tsx?$/, ".$1js")
-}
-
-function relative(file: string, from: string) {
-  return posix.normalize(posix.join(posix.dirname(file), from))
-}
-
-function matches(owner: Owner, file: string, from: string) {
-  if (!from.startsWith(".")) return from === owner.from
-  const path = relative(file, from)
-  const output = target(owner.file)
-  return (
-    owner.file === path ||
-    output === path ||
-    (!posix.extname(path) &&
-      (output.replace(/\.[cm]?jsx?$/, "") === path || output === path + "/index.js"))
-  )
-}
-
-function builtin(from: string, name: string) {
-  return (
-    from === "@flick/ui" ||
-    (from === "@flick/ui/button" && /^(?:Button|IconButton|ButtonGroup)$/.test(name))
-  )
-}
-
-export function suggestion(project: Project, file: string, role: string) {
-  const owner = project.components.find((entry) => entry.replaces === role)
-  if (!owner?.file || file === owner.file) return "Use " + role + " from @flick/ui."
-  let from = owner.from
-  if (from.startsWith(".")) {
-    const path = posix.relative(posix.dirname(file), target(owner.file))
-    from = path.startsWith(".") ? path : "./" + path
-  }
-  return "Use " + owner.name + " from " + from + "."
-}
-
-export const reservedSurface = /^(?:card|fl-card(?:-header|-body|-footer)?)$/
 const framed = /^(?:article|section|div|aside|li|form|fieldset|figure|main|dialog)$/
 
 function factoryName(fn: Factory) {
@@ -60,40 +20,29 @@ function factoryName(fn: Factory) {
 
 /** Resolve imports without executing application modules or consulting tsconfig. */
 export function ownership(context: Context, project: Project, file: string, report: Report) {
-  const owners = project.components.filter(
-    (entry): entry is Owner => !!entry.replaces && !!entry.file,
-  )
-  const roles = new Map(owners.map((owner) => [owner.replaces, owner]))
-  const preferred = new Map<string, Map<string, string>>()
-  const card = roles.get("Card")
+  const catalog = catalogFor(project)
+  const { names, icons, replacements, role } = catalog
+  const suggest = (key: string) => catalog.suggest(file, key)
   let hasImports = false
   function check(node: ESTree.Node, from: string, name: string | undefined) {
-    if (!name || !builtin(from, name)) return
-    const owner = roles.get(name)
-    if (!owner || owner.file === file) return
+    if (!name || !replacements.has(name)) return
+    const base = names.get(name)
+    if (!base || !matches(base, file, from)) return
+    const hint = suggest(role(base))
+    if (!hint) return
     report(node, {
       rule: "noncanonical-import",
       severity: "error",
       message: name + " has a project implementation.",
-      hint: suggestion(project, file, name),
+      hint,
     })
   }
   for (const item of context.sourceCode.ast.body) {
     if (item.type === "ImportDeclaration" && item.importKind !== "type") {
-      const from = item.source.value
-      if (from === "@flick/ui" || from === "@flick/ui/button") {
-        hasImports = true
-        for (const spec of item.specifiers) {
-          if (spec.type === "ImportSpecifier" && spec.importKind !== "type")
-            check(spec, from, nameOf(spec.imported))
-        }
-      } else {
-        for (const owner of owners) {
-          if (!matches(owner, file, from)) continue
-          const names = preferred.get(from) ?? new Map<string, string>()
-          names.set(owner.name, owner.replaces)
-          preferred.set(from, names)
-        }
+      hasImports = true
+      for (const spec of item.specifiers) {
+        if (spec.type === "ImportSpecifier" && spec.importKind !== "type")
+          check(spec, item.source.value, nameOf(spec.imported))
       }
     } else if (
       item.type === "ExportNamedDeclaration" &&
@@ -103,21 +52,40 @@ export function ownership(context: Context, project: Project, file: string, repo
       for (const spec of item.specifiers)
         if (spec.exportKind !== "type") check(spec, item.source.value, nameOf(spec.local))
     } else if (item.type === "ExportAllDeclaration" && item.exportKind !== "type") {
-      for (const owner of owners) check(item.source, item.source.value, owner.replaces)
+      for (const name of replacements.keys()) check(item.source, item.source.value, name)
+    }
+  }
+
+  function registered(expression: ESTree.Expression) {
+    if (!names.size && !icons.size) return
+    if (expression.type === "Identifier") {
+      const component = names.get(expression.name)
+      const local = component?.file === file ? component : icons.get(expression.name)
+      if (local?.file === file) {
+        const binding = definition(context, expression)?.node
+        const parent =
+          binding?.type === "VariableDeclarator" ? binding.parent.parent : binding?.parent
+        if (parent?.type === "Program" || parent?.type === "ExportNamedDeclaration") return local
+      }
+    }
+    if (!hasImports) return
+    const symbol = importedSymbol(context, expression)
+    if (!symbol) return
+    const entry = names.get(symbol.name)
+    if (entry && matches(entry, file, symbol.from)) return entry
+    const icon = icons.get(symbol.name)
+    if (icon && matches(icon, file, symbol.from)) return icon
+    if (symbol.name.endsWith(".style")) {
+      const owner = names.get(symbol.name.slice(0, -6))
+      if (owner && role(owner) === "Unsafe" && matches(owner, file, symbol.from))
+        return "Unsafe.style"
     }
   }
 
   function imported(expression: ESTree.Expression) {
-    if (expression.type === "Identifier" && card?.file === file && expression.name === card.name) {
-      const binding = definition(context, expression)
-      if (binding?.type === "FunctionName" || binding?.type === "Variable") return "Card"
-    }
-    if (!hasImports && !preferred.size) return
-    const symbol = importedSymbol(context, expression)
-    if (!symbol) return
-    return builtin(symbol.from, symbol.name)
-      ? symbol.name
-      : preferred.get(symbol.from)?.get(symbol.name)
+    const entry = registered(expression)
+    if (entry === "Unsafe.style") return entry
+    if (entry && entry.kind !== "icon") return role(entry)
   }
 
   // Only inspect returned child content. An unrelated Card reference in the
@@ -158,7 +126,8 @@ export function ownership(context: Context, project: Project, file: string, repo
     const name = factoryName(fn)
     const first = fn.params[0]
     if (!name?.name.endsWith("Card") || first?.type !== "Identifier") return
-    if (card?.file === file && card.name === name.name) return
+    const hint = catalog.suggest(file, "Card", name.name)
+    if (!hint) return
     const value = resolve(context, input)
     const raw =
       value?.type === "CallExpression"
@@ -175,21 +144,31 @@ export function ownership(context: Context, project: Project, file: string, repo
       rule: "duplicate-component",
       severity: "error",
       message: name.name + " builds another card surface.",
-      hint: suggestion(project, file, "Card"),
+      hint,
     })
   }
 
   return {
     imported,
+    suggest,
+    copyClasses: catalog.copyClasses,
+    name(key: string) {
+      return catalog.owners.get(key)?.name ?? key
+    },
+    isIcon(expression: ESTree.Expression) {
+      const entry = registered(expression)
+      return entry !== "Unsafe.style" && entry?.kind === "icon"
+    },
     member(node: ESTree.MemberExpression) {
-      if (!roles.size || !hasImports) return
+      if (!replacements.size || !hasImports) return
       const key = nameOf(node.property, node.computed)
-      if (!key || !roles.has(key)) return
+      if (!key || !replacements.has(key)) return
       const symbol = importedSymbol(context, node)
       if (symbol) check(node.property, symbol.from, symbol.name)
     },
     destructure(node: ESTree.VariableDeclarator) {
-      if (!roles.size || !hasImports || !node.init || node.id.type !== "ObjectPattern") return
+      if (!replacements.size || !hasImports || !node.init || node.id.type !== "ObjectPattern")
+        return
       const symbol = importedSymbol(context, node.init)
       if (!symbol || symbol.name !== "") return
       for (const entry of node.id.properties)
@@ -198,24 +177,26 @@ export function ownership(context: Context, project: Project, file: string, repo
     },
     surface(tag: string, values: ESTree.Argument[]) {
       if (!framed.test(tag) && !/^(?:header|footer|nav|details|summary)$/.test(tag)) return
+      const hint = suggest("Card")
+      if (!hint) return
       for (const value of values) {
         const name = literal(context, value)
           ?.split(/\s+/)
-          .find((token) => reservedSurface.test(token))
+          .find((token) => catalog.surfaces.has(token))
         if (name)
           report(value, {
             rule: "raw-surface",
             severity: "error",
             message: "Raw ." + name + " surface.",
-            hint: suggestion(project, file, "Card"),
+            hint,
           })
       }
     },
     arrow(node: ESTree.ArrowFunctionExpression) {
-      if (node.body.type !== "BlockStatement") returned(node, node.body)
+      if (catalog.surfaces.size && node.body.type !== "BlockStatement") returned(node, node.body)
     },
     returnStatement(node: ESTree.ReturnStatement) {
-      if (!node.argument) return
+      if (!catalog.surfaces.size || !node.argument) return
       for (let parent: ESTree.Node | null = node.parent; parent; parent = parent.parent) {
         if (
           parent.type === "ArrowFunctionExpression" ||

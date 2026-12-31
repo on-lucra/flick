@@ -4,5 +4,6 @@
   "subtotal": "Sous-total du repas",
   "gift": "Solde cadeau",
   "addAction": "Ajouter un invité",
-  "action": "Réinitialiser"
+  "action": "Réinitialiser",
+  "note": "Note en cuisine"
 }

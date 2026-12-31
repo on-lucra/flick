@@ -16,13 +16,15 @@ const localTools =
 
 // Resolve through the consumer. This works for both workspace links and tarballs
 // and rejects a second copy of Effect elsewhere in the dependency tree.
-function identify(appRoot, violations) {
+function identify(appRoot, violations, example) {
   const root = realpathSync(appRoot)
   const require = createRequire(join(root, "package.json"))
   const dist = (name) =>
     dirname(require.resolve(`${name}/package.json`)).replaceAll("\\", "/") + "/dist/"
   const effect = dist("effect")
-  const ui = dist("@flick/ui")
+  const core = dist("@flick/core")
+  const ui = example ? dist("@flick/example-ui") : undefined
+  const fonts = example ? join(root, "../fonts/").replaceAll("\\", "/") : undefined
   return (id) => {
     if (helpers.has(id)) return id.slice(1)
     const file = id.replaceAll("\\", "/")
@@ -35,14 +37,18 @@ function identify(appRoot, violations) {
       if (effectTools.test(name.split("?")[0])) violations.add(name)
       return name
     }
-    const name = file.startsWith(ui)
-      ? "@flick/ui/dist/" + file.slice(ui.length)
-      : relative(root, file).replaceAll("\\", "/")
+    const name = file.startsWith(core)
+      ? "@flick/core/dist/" + file.slice(core.length)
+      : ui && file.startsWith(ui)
+        ? "@flick/example-ui/dist/" + file.slice(ui.length)
+        : fonts && file.startsWith(fonts)
+          ? "examples/fonts/" + file.slice(fonts.length)
+          : relative(root, file).replaceAll("\\", "/")
     const words = name.replace(/([a-z])([A-Z])/g, "$1-$2")
     if (
       name.startsWith("../") ||
       name.includes("node_modules/") ||
-      name.split("?")[0] === "@flick/ui/dist/theme.js" ||
+      name.split("?")[0] === "@flick/core/dist/theme.js" ||
       localTools.test(words)
     ) {
       violations.add(name)
@@ -52,11 +58,11 @@ function identify(appRoot, violations) {
 }
 
 /** Sum each response separately and inspect the modules retained after tree shaking. */
-export function inspectBundle(result, appRoot, { requireRuntime = true } = {}) {
+export function inspectBundle(result, appRoot, { requireRuntime = true, example = false } = {}) {
   const output = [result].flat().flatMap((bundle) => bundle.output)
   const emitted = new Set(output.map((file) => file.fileName))
   const violations = new Set()
-  const identifyModule = identify(appRoot, violations)
+  const identifyModule = identify(appRoot, violations, example)
   const modules = new Set()
   const js = { bytes: 0, gzip: 0 }
   const css = { bytes: 0, gzip: 0 }

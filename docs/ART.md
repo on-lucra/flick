@@ -1,6 +1,6 @@
 # Artwork
 
-The [transparent logo](brand/flick.png) and Fieldnotes illustration are original ImageGen outputs. The [ink](brand/flick.svg) and [light](brand/flick-light.svg) SVGs use hand-drawn paths for small sizes. No typeface downloads or background panels are needed. The [diagram](images/flow.svg) is an editable SVG. The product pictures are unaltered renders of the examples.
+The [dark ink](brand/flick.svg) and [light ink](brand/flick-light.svg) wordmarks use hand-drawn paths based on an original ImageGen concept. The Fieldnotes panorama is an original ImageGen illustration.
 
 ## Wordmark prompt
 
@@ -12,7 +12,7 @@ Use case: illustration-story. Produce original wide editorial artwork for a fiel
 
 ## Allo
 
-Flick's examples, generated projects, workbench and flow diagram use [Allo Variable Friendly](https://allo.joshpuckett.me/) by Josh Puckett. The [font license](../packages/ui/src/fonts/OFL.txt) includes both his notice and the Inter Project Authors' notice.
+Flick’s web examples use [Allo Variable Friendly](https://allo.joshpuckett.me/) by Josh Puckett. The [font license](../examples/fonts/OFL.txt) includes both his notice and the Inter Project Authors' notice.
 
 The [1.2.5 archive](https://allo.joshpuckett.me/downloads/Allo-1.2.5.zip) contains the Friendly variable face. Flick uses a local Latin subset with weights 100–900, optical size 18, tabular figures and localized punctuation. Arabic uses installed system fonts. Changing `theme.font` leaves the examples independent of any remote font service.
 
@@ -29,10 +29,8 @@ fonttools varLib.instancer AlloVariableFriendly-sm.woff2 opsz=18 -o Allo.woff2
 | Asset | SHA-256 |
 | --- | --- |
 | Upstream archive | `301c3bb758b13d5c4f1031a8f41642d2cd3132ec10540f6df68cc80afa5eb5a5` |
-| [Bundled WOFF2](../packages/ui/src/fonts/Allo.woff2) | `207d6679260fe6f38efaf30a42f84a1946abedfabbb6bea5449ffe601336e092` |
+| [Example WOFF2](../examples/fonts/Allo.woff2) | `207d6679260fe6f38efaf30a42f84a1946abedfabbb6bea5449ffe601336e092` |
 
-## Screenshots and glyphs
+## Invoice comparison
 
-The [preview](images/preview.png) and [Ledger](images/ledger.png) images show the running workbench in Chrome. The [editor](images/editor.png), [compact table](images/balances.png), [transfer](images/transfers.png), [journal](images/fieldnotes.png) and [Arabic starter](images/arabic.png) use Flick's PNG capture.
-
-The [diagram](images/flow.svg) uses the same type and hand-drawn [glyphs](../packages/ui/src/icons.ts) as the examples. Its PNG keeps the lettering intact when a Markdown viewer blocks external SVG fonts.
+The [comparison](images/comparison.png) shows two live renders of [Ledger’s email template](../examples/ledger/src/catalog-editor.ts). The three orange marks use the positions of elements flagged in the [rendered check](rendering.md#invoice-comparison). The [glyphs](../examples/ui/src/icons.ts) belong to the example kit.

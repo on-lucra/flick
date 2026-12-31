@@ -1,4 +1,4 @@
-import { flower, leaf, smile, star } from "@flick/ui/icons"
+import { flower, leaf, smile, star } from "@flick/example-ui/icons"
 
 export const members = {
   rae: { name: "Rae Kim", mark: { glyph: flower, tone: "pink" } },

@@ -1,5 +1,7 @@
 # Surfaces and data views
 
+[Example kit](../examples/ui/README.md) · [Register your own components](catalog.md)
+
 Pass the view's `h` first. Render actions with the same message type. Slots accept Effect `View.Content`, including builders and components with service requirements.
 
 ## Group one record
@@ -10,7 +12,7 @@ Run `flick inspect Card` in the project to find local replacements. If it names 
 
 ```ts
 import type { Html } from "effect/ui/html"
-import { ActionBar, Button, Card, Heading, Metric, Money } from "@flick/ui"
+import { ActionBar, Button, Card, Heading, Metric, Money } from "@flick/example-ui"
 
 function Invoice<M>(h: Html.H<M>, cents: bigint, paid: boolean, open: NoInfer<M>) {
   return Card(
@@ -45,7 +47,7 @@ Keep the request in the app. Build only the branch the model selects.
 
 ```ts
 import type { Html } from "effect/ui/html"
-import { Badge, Button, DataTable, DataView } from "@flick/ui"
+import { Badge, Button, DataTable, DataView } from "@flick/example-ui"
 
 type Job = {
   readonly id: string

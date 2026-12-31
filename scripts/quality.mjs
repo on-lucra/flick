@@ -75,11 +75,12 @@ function lint() {
 async function check() {
   if (values.guard) {
     await build()
-    return Promise.all([".", ...roots].map(guard))
+    return Promise.all([".", ...roots, "examples/starter"].map(guard))
   }
   await Promise.all([build(), ...lint()])
   const jobs = [structure(scope.kind === "docs" || mode === "changed"), guard(".")]
-  for (const dir of roots) {
+  const projects = scope.kind === "all" ? [...roots, "examples/starter"] : roots
+  for (const dir of projects) {
     jobs.push(
       node(cli, "theme", "--root", dir, "--check"),
       guard(dir),

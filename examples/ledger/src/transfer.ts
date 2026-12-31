@@ -1,8 +1,8 @@
 import { Effect, Schema } from "effect"
 import { Command } from "effect/ui"
 import type { Html } from "effect/ui/html"
-import { Money } from "@flick/ui"
-import { createLocale, formatMoney } from "@flick/ui/locale"
+import { Money } from "@flick/example-ui"
+import { createLocale, formatMoney } from "@flick/core/locale"
 import { locale } from "../flick.locale.js"
 
 export const statuses = ["Pending", "Scheduled", "Sent"] as const

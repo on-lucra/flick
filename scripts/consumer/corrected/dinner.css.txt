@@ -1,3 +1,29 @@
+.dinner {
+  font-family: var(--fl-font);
+  color: var(--fl-text);
+  background: var(--fl-canvas);
+}
+
 #dinner-heading {
+  font-weight: var(--fl-weight-display);
   font-size: clamp(var(--fl-type-title), 8cqi, var(--fl-type-display));
+}
+
+.dinner-ticket,
+.dinner-row,
+.dinner button {
+  display: flex;
+  align-items: center;
+  gap: var(--fl-space-sm);
+}
+
+.dinner-ticket {
+  flex-direction: column;
+  align-items: stretch;
+  padding: var(--fl-space-md);
+}
+
+.dinner-row {
+  justify-content: end;
+  flex-wrap: wrap;
 }

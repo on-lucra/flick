@@ -2,6 +2,8 @@
 
 Run `flick check` in your app. Add `--changed` for local edits, `--strict` to fail on warnings or `--json` for locations, budgets and excerpts.
 
+[Register your exports](catalog.md) to enable project-specific checks. A registered `Button` lets Flick point native button calls to your component. The implementation file can still use native elements. Without a catalog, copy, accessibility, token and rendered layout checks remain available.
+
 ## Editor
 
 Enable Oxlint and merge these entries into `.oxlintrc.json`.
@@ -26,7 +28,7 @@ Keep both channels active. They share one code scan. The nearest `flick.config.j
 | Error   | `copy-placeholder`                                          | Keep named placeholders consistent across translations.     |
 | Error   | `raw-control`, `missing-label`, `unsafe-link`               | Use a named control and a real destination.                 |
 | Error   | `raw-color`, `raw-spacing`, `raw-typography`                | Use palette, space and type tokens.                         |
-| Error   | `raw-icon`, `optical-offset`                                | Use Icon. Keep optical corrections in the glyph.            |
+| Error   | `raw-icon`, `optical-offset`                                | Use the registered icon. Keep corrections in the glyph.            |
 | Error | `field-consistency` | Keep fill, borders, type and padding on the shared field. |
 | Warning | `oversized-heading` | Use the default scale on working screens. |
 | Error   | `inline-style`, `unsafe-style`                              | Prefer layout props or scoped CSS.                          |
@@ -40,16 +42,16 @@ The CLI also checks CSS declarations, Markdown and translation catalogs. [Render
 
 ## Icons and type
 
-Give [Icon](icons.md) a short label or set `decorative: true`. In a Button or IconButton, let the action carry the name. Pass the rendered icon, including for custom glyphs.
+In the [example kit](../examples/ui/README.md), give [Icon](icons.md) a short label or set `decorative: true`. In a Button or IconButton, let the action carry the name. Pass the rendered icon, including for custom glyphs.
 
 ```ts
-import { Button, Icon } from "@flick/ui"
-import { plus } from "@flick/ui/icons"
+import { Button, Icon } from "@flick/example-ui"
+import { plus } from "@flick/example-ui/icons"
 
 Button(h, { label: "Add", icon: Icon(h, { glyph: plus, decorative: true }), onPress: add })
 ```
 
-Adjust spacing on the parent. Direct offsets on Flick button and icon parts can shift the ink. Illustrations, press feedback and hit-area pseudo-elements stay independent.
+Adjust spacing on the parent. Direct offsets on registered button and icon parts can shift the ink. Illustrations, press feedback and hit-area pseudo-elements stay independent.
 
 Use [theme tokens](theming.md) for sizes, weights and families, including in `font` shorthand. Inheritance and `@font-face` descriptors are allowed.
 
@@ -62,7 +64,7 @@ Use [theme tokens](theming.md) for sizes, weights and families, including in `fo
 
 ## Keep fields consistent
 
-Set `theme.radius`, `theme.density`, `theme.typography` and the palette's `inset` centrally. Arrange fields from the parent. Guard flags local overrides on field parts, segmented choices and tabs. Forced-color and increased-contrast styles can strengthen the edges.
+Define the shared fill, spacing, radius and type in your design system. Arrange fields from the parent. Register the relevant CSS classes in `classes` so the guard can flag local overrides on fields, segmented choices and tabs. Forced-color and increased-contrast styles can strengthen the edges.
 
 A `poster` heading below level one gets a warning. Use a display size for a short introduction or the default size for a section. [Render inspection](rendering.md) also sees broad CSS rules applied to a live screen.
 
@@ -81,7 +83,7 @@ function InvoiceCard<M>(h: Html.H<M>, name: string) {
 }
 ```
 
-The guard checks aliases, namespace access and ordinary relative paths. It flags a `*Card` factory returning a raw container, reserved `fl-card` classes and the exact `card` class. CSS checks use standalone selectors.
+The guard checks aliases, namespace access and ordinary relative paths. It flags a `*Card` factory returning a raw container, registered surface classes and the exact `card` class. CSS checks use standalone selectors.
 
 A name alone never marks a data record as UI. Dynamic imports, custom module resolution and visual similarity fall outside this check.
 
@@ -104,10 +106,10 @@ Set individual rules to `error`, `warning` or `off`. For one exception, give an 
 }
 ```
 
-Only approved files can use `Unsafe.style`. Explain the specific need in a static reason.
+Use `allowStyles` for the stylesheets that own shared control rules. Token checks still apply. In the example kit, approved files can call `Unsafe.style` with a static reason.
 
 ```ts
-import { Unsafe } from "@flick/ui"
+import { Unsafe } from "@flick/example-ui"
 
 h.canvas.style(
   Unsafe.style({

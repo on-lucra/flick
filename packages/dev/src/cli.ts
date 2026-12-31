@@ -7,12 +7,12 @@ import type { CaptureOptions, Diagnostic, Project } from "./types.js"
 
 const help = `Flick · Effect UI 4.2.1
 
-  init            Set up a theme, languages and an editable example.
-  find <intent>   Find a component by task.
+  init            Create project settings and locale defaults.
+  find <intent>   Find a project component or icon.
   inspect <name>  Show the import, props and example.
-  mock <name>     Add a local case. Set --dir to choose a preview folder.
+  mock <name>     Add a case. Use --from src/Profile.ts for an existing screen.
   check [paths]   Check UI and copy. Add --changed or --strict.
-  theme           Generate theme CSS and locale defaults. Check with --check.
+  theme           Generate locale defaults and optional tokens. Check with --check.
   dev             Browse local previews. Set --port to choose a port.
   render [cases]  Save PNGs to .flick or --output. Omit cases for all.
   verify [cases]  Inspect previews without writing images.
@@ -83,7 +83,7 @@ const flags = {
   init: ["locale", "currency"],
   find: [],
   inspect: [],
-  mock: ["dir"],
+  mock: ["dir", "from"],
   check: ["changed", "strict"],
   theme: ["check", "force"],
   dev: ["port"],
@@ -129,6 +129,7 @@ async function main() {
       check: bool,
       force: bool,
       dir: str,
+      from: str,
       output: str,
       width: str,
       height: str,
@@ -171,7 +172,7 @@ async function main() {
   const project = loadProject(root)
   if (command === "mock" && name) {
     const { createMock } = await import("./scaffold.js")
-    const result = createMock(project, name, v.dir)
+    const result = createMock(project, name, v.dir, v.from)
     return print(result, result.id + " · " + result.file)
   }
   if (command === "find" || command === "inspect") {
@@ -179,7 +180,7 @@ async function main() {
     if (command === "inspect" && name) {
       const entry = registry.inspect(project, name)
       const lines = [
-        entry.name + " · " + entry.purpose,
+        entry.purpose ? entry.name + " · " + entry.purpose : entry.name,
         entry.replaces && "Project choice for " + entry.replaces + " · " + entry.file,
         "import { " + entry.name + ' } from "' + entry.from + '"',
         entry.props,
@@ -192,14 +193,15 @@ async function main() {
       return print(entry, lines.filter(Boolean).join("\n"))
     }
     const query = paths.join(" ").trim()
-    if (!query) throw new Error("Use flick find <intent>.")
     const entries = registry.find(project, query)
     return print(
       { entries },
-      entries
-        .slice(0, 6)
-        .map((item) => item.name + " · " + item.purpose)
-        .join("\n") || "No matches.",
+      (query ? entries.slice(0, 6) : entries)
+        .map((item) => item.name + " · " + (item.purpose || item.from))
+        .join("\n") ||
+        (project.components.length
+          ? "No matches."
+          : "Add components or icons to flick.config.json."),
     )
   }
   if (command === "theme") {

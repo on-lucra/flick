@@ -3,3 +3,5 @@ packages:
   - examples/ledger
   - examples/fieldnotes
   - examples/hello
+  - examples/ui
+  - examples/starter

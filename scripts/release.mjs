@@ -4,6 +4,7 @@ import {
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -12,7 +13,7 @@ import {
 } from "node:fs"
 import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
-import { basename, dirname, join } from "node:path"
+import { basename, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { parseArgs } from "node:util"
 import { inspectBundle } from "./size/inspect.mjs"
@@ -44,15 +45,52 @@ function run(cwd, command, args, statuses = [0]) {
   return result.stdout
 }
 
+// Keep this check on the actual archive list. An incremental build can leave
+// obsolete assets in dist even when no entry point imports them.
+function verifyContents(name, directory, paths) {
+  const core = /^\.\/dist\/(?:index|currency|locale|theme)\.(?:js|d\.ts)$/u
+  const tool = /^\.\/dist\/(?:(?:guard|capture|preview)\/)?[\w-]+\.(?:js|d\.ts)$/u
+  const shell = new Set([
+    "./bin/flick.mjs",
+    "./dist/schema.json",
+    "./dist/templates/Mock.preview.ts.txt",
+    "./dist/preview/shell.html",
+    "./dist/preview/shell.css",
+    "./dist/preview/wordmark.svg",
+  ])
+  for (const path of paths) {
+    if (path === "./README.md" || path === "./package.json") continue
+    const allowed =
+      name === "core"
+        ? core.test(path)
+        : shell.has(path) ||
+          (tool.test(path) && !/\/(?:icons?|components?|starter|examples?)\./iu.test(path))
+    if (!allowed) throw new Error("Unexpected file in @flick/" + name + " · " + path)
+    const content = read(join(directory, path))
+    if (/@flick\/(?:example-ui|ui)\b|@font-face|\bAllo\b|\.woff2?\b/iu.test(content))
+      throw new Error("Example dependency in @flick/" + name + " · " + path)
+  }
+}
+
 function pack(name) {
   const directory = join(root, "packages", name)
   const manifest = json(join(directory, "package.json"))
   if (
     manifest.private !== true ||
-    manifest.publishConfig?.registry !== "https://npm.pkg.github.com" ||
-    manifest.peerDependencies.effect !== effect
+    manifest.publishConfig?.registry !== "https://npm.pkg.github.com"
   )
-    throw new Error(`Check private distribution and the Effect peer for ${manifest.name}.`)
+    throw new Error("Check private distribution for " + manifest.name + ".")
+  const dependencies = {
+    ...manifest.dependencies,
+    ...manifest.optionalDependencies,
+    ...manifest.peerDependencies,
+  }
+  if (name === "core" && Object.keys(dependencies).length)
+    throw new Error("Keep @flick/core dependency-free.")
+  if (name === "dev" && manifest.peerDependencies?.effect !== effect)
+    throw new Error("Check the Effect peer for @flick/dev.")
+  if (dependencies["@flick/example-ui"] || dependencies["@flick/ui"])
+    throw new Error("Remove the example UI dependency from " + manifest.name + ".")
   const artifact = JSON.parse(
     run(directory, "pnpm", ["pack", "--pack-destination", output, "--json"]),
   )
@@ -60,8 +98,7 @@ function pack(name) {
   const exports = Object.values(manifest.exports).flatMap((entry) =>
     typeof entry === "string" ? entry : Object.values(entry),
   )
-  // The optional font's binary and license are assets next to its exported CSS.
-  if (name === "ui") exports.push("./dist/fonts/Allo.woff2", "./dist/fonts/OFL.txt")
+  verifyContents(name, directory, paths)
   for (const path of [...exports, ...Object.values(manifest.bin ?? {})]) {
     if (!paths.has(path)) throw new Error(`Missing ${path} in ${manifest.name}. Run pnpm build.`)
   }
@@ -79,7 +116,7 @@ function install(app, packages) {
     private: true,
     type: "module",
     packageManager: workspace.packageManager,
-    dependencies: { "@flick/ui": "file:./" + packages.ui.file, effect },
+    dependencies: { "@flick/core": "file:./" + packages.core.file, effect },
     devDependencies: {
       "@flick/dev": "file:./" + packages.dev.file,
       "@types/node": workspace.devDependencies["@types/node"],
@@ -100,41 +137,65 @@ function install(app, packages) {
   const local = createRequire(manifest)
   if (local("effect/package.json").version !== effect)
     throw new Error("Expected Effect " + effect + " in the consuming app.")
-  for (const name of ["@flick/ui", "@flick/dev"]) {
+  for (const name of ["@flick/core", "@flick/dev"]) {
     const path = local.resolve(name + "/package.json")
     if (read(path).includes('"workspace:')) throw new Error(`Unresolved workspace link in ${name}.`)
-    if (createRequire(path).resolve("effect/package.json") !== local.resolve("effect/package.json"))
+    if (
+      name === "@flick/dev" &&
+      createRequire(path).resolve("effect/package.json") !== local.resolve("effect/package.json")
+    )
       throw new Error(`${name} resolved a separate Effect runtime.`)
   }
   return local
 }
 
 function scaffold(app, flick) {
+  const existing = new Set(readdirSync(app))
   run(app, flick, ["init", "--locale", "en", "--currency", "KWD"])
+  const created = readdirSync(app)
+    .filter((file) => !existing.has(file))
+    .sort()
+  if (created.join() !== "flick.config.json,flick.locale.ts")
+    throw new Error("Unexpected files from flick init · " + created.join(", "))
   const config = join(app, "flick.config.json")
-  const starter = join(app, "mocks/Starter.preview.ts")
+  const blank = join(app, "mocks/Empty.preview.ts")
+  const preview = join(app, "mocks/Dinner.preview.ts")
   const theme = join(app, "flick.theme.css")
   const locale = join(app, "flick.locale.ts")
-  const catalogs = languages.map((tag) => join(app, "mocks/locales", tag + ".json"))
   const project = json(config)
   const schema = json(join(app, project.$schema))
-  if (!schema.properties?.theme || !schema.properties?.locale)
-    throw new Error("The starter is missing its theme or locale schema.")
+  for (const key of ["theme", "locale", "components", "icons", "catalog"])
+    if (!schema.properties?.[key]) throw new Error("Missing schema for " + key + ".")
   if (project.locale?.default !== "en" || project.locale.currency !== "KWD")
-    throw new Error("The starter did not adopt the selected language and currency.")
+    throw new Error("Expected the selected language and currency.")
+  if (
+    project.theme ||
+    project.catalog ||
+    project.components?.length ||
+    project.icons?.length ||
+    JSON.parse(run(app, flick, ["find", "--json"])).entries.length
+  )
+    throw new Error("New projects must start with an empty catalog and no theme.")
   run(app, flick, ["theme", "--check"])
-  const family = "Allo, Allo Fallback, ui-rounded, system-ui, sans-serif"
+  run(app, flick, ["mock", "Empty"])
+  run(app, flick, ["mock", "Dinner", "--from", "src/dinner.ts"])
+  if (!read(preview).includes("../src/dinner.js"))
+    throw new Error("The Dinner preview should import the project's screen.")
   project.theme = {
     name: "dinner",
-    font: family,
-    display: family,
-    typography: { display: 34, displayWeight: 720 },
-    controlShape: "pill",
-    density: "compact",
-    radius: 14,
+    font: "Georgia, serif",
+    typography: { title: 22, display: 34, displayWeight: 700 },
+    light: { text: "#2b2420", canvas: "#fffaf4" },
+    density: "regular",
   }
   project.locale.supported = languages
+  const ui = { file: "src/ui.ts", from: "./ui.js" }
   project.components = [
+    { ...ui, name: "Card" },
+    { ...ui, name: "Inline" },
+    { ...ui, name: "Action", role: "Button" },
+    { ...ui, name: "TextField", classes: ["dinner-input"] },
+    { ...ui, name: "MealIcon", role: "Icon", classes: ["dinner-mark"] },
     {
       name: "OrderActions",
       replaces: "Inline",
@@ -145,18 +206,25 @@ function scaffold(app, flick) {
       example: "OrderActions(h, add, reset)",
     },
   ]
+  project.icons = [{ name: "plus", from: "./icons.js", file: "src/icons.ts" }]
   save(config, project)
-  writeFileSync(starter, read(starter) + "\n// Local dinner preview.\n")
+  writeFileSync(preview, read(preview) + "\n// Local dinner preview.\n")
   run(app, flick, ["theme"])
-  const files = [config, starter, theme, locale, ...catalogs]
+  const files = [config, blank, preview, theme, locale]
   const edited = files.map(read)
   run(app, flick, ["init"])
   if (files.some((file, index) => read(file) !== edited[index]))
     throw new Error("Repeated flick init changed local edits.")
   run(app, flick, ["theme", "--check"])
-  const preferred = JSON.parse(run(app, flick, ["inspect", "Inline", "--json"]))
-  if (preferred.name !== "OrderActions" || preferred.from !== "./order.js")
-    throw new Error("Expected the project action layout for Inline.")
+  for (const [query, name, from, kind] of [
+    ["Inline", "OrderActions", "./order.js", "component"],
+    ["Button", "Action", "./ui.js", "component"],
+    ["plus", "plus", "./icons.js", "icon"],
+  ]) {
+    const entry = JSON.parse(run(app, flick, ["inspect", query, "--json"]))
+    if (entry.name !== name || entry.from !== from || entry.kind !== kind)
+      throw new Error("Expected " + name + " from " + from + " for " + query + ".")
+  }
 }
 
 function checkConsumer(app, flick) {
@@ -167,7 +235,10 @@ function checkConsumer(app, flick) {
   copy("tsconfig.json", "tsconfig.json")
   copy("declarations.ts.txt", "declarations.ts")
   copy("main.ts.txt", "src/main.ts")
+  copy("dinner.ts.txt", "src/dinner.ts")
   copy("order.ts.txt", "src/order.ts")
+  copy("ui.ts.txt", "src/ui.ts")
+  copy("icons.ts.txt", "src/icons.ts")
   copy("ar.json.txt", "locales/ar.json")
   scaffold(app, flick)
   function check(stage, status) {
@@ -178,8 +249,8 @@ function checkConsumer(app, flick) {
     const args = ["check", "--json"]
     if (!status) args.push("--strict")
     const result = JSON.parse(run(app, flick, args, [status]))
-    // Three app modules, a stylesheet, a starter and two sets of three translations.
-    if (result.scope !== "full" || result.files !== 11 || !Array.isArray(result.diagnostics))
+    // Six app modules, a stylesheet, two mocks and three translation files.
+    if (result.scope !== "full" || result.files !== 12 || !Array.isArray(result.diagnostics))
       throw new Error("Expected a full consumer check. Received " + JSON.stringify(result))
     return result
   }
@@ -253,43 +324,6 @@ function declarations(app) {
   return { versions, upstream }
 }
 
-function verifyFont(app, local, files) {
-  const directory = dirname(local.resolve("@flick/ui/allo.css"))
-  const license = read(join(directory, "OFL.txt"))
-  if (
-    !license.includes("Josh Puckett") ||
-    !license.includes("Inter Project Authors") ||
-    !license.includes("SIL OPEN FONT LICENSE Version 1.1")
-  )
-    throw new Error("Keep both font copyright notices and the OFL in the UI archive.")
-
-  const packaged = readFileSync(join(directory, "Allo.woff2"))
-  const font = files.find(({ name }) => name.endsWith(".woff2"))
-  if (
-    !font ||
-    packaged.toString("ascii", 0, 4) !== "wOF2" ||
-    !packaged.equals(readFileSync(join(app, "dist", font.name)))
-  )
-    throw new Error("Expected the packed Allo WOFF2 in the app output.")
-
-  const css = files
-    .filter(({ name }) => name.endsWith(".css"))
-    .map(({ name }) => read(join(app, "dist", name)))
-    .join("\n")
-  for (const part of [
-    basename(font.name),
-    "Allo Fallback",
-    "Noto Sans Arabic",
-    "size-adjust:",
-    "ascent-override:",
-    "descent-override:",
-    "line-gap-override:",
-  ]) {
-    if (!css.includes(part)) throw new Error("Missing Allo font or fallback in built CSS · " + part)
-  }
-  return font.bytes
-}
-
 async function production(app, local) {
   const { build, version } = await import(pathToFileURL(local.resolve("vite")))
   const result = await build({ root: app, configFile: false, envDir: false, logLevel: "warn" })
@@ -297,13 +331,11 @@ async function production(app, local) {
   if (bundle.violations.length)
     throw new Error("Unexpected modules: " + bundle.violations.join(", "))
   for (const id of [
-    "@flick/ui/dist/button.js",
-    "@flick/ui/dist/icon.js",
-    "@flick/ui/dist/icons.js",
-    "@flick/ui/dist/fonts/allo.css",
-    "@flick/ui/dist/styles.css",
-    "@flick/ui/dist/locale.js",
-    "@flick/ui/dist/money.js",
+    "@flick/core/dist/locale.js",
+    "@flick/core/dist/currency.js",
+    "src/dinner.ts",
+    "src/ui.ts",
+    "src/icons.ts",
     "flick.theme.css",
     "flick.locale.ts",
     "src/dinner.css",
@@ -316,9 +348,21 @@ async function production(app, local) {
     if (statSync(join(app, "dist", file.name)).size !== file.bytes)
       throw new Error("Unexpected production output size for " + file.name)
   }
-  const fontBytes = verifyFont(app, local, bundle.files)
+  const css = bundle.files
+    .filter(({ name }) => name.endsWith(".css"))
+    .map(({ name }) => read(join(app, "dist", name)))
+    .join("\n")
+  if (!css.includes("Georgia") || !css.includes(".dinner-ticket"))
+    throw new Error("Missing project-owned typography or component styles.")
+  for (const [, token] of read(join(app, "src/dinner.css")).matchAll(/var\((--fl-[\w-]+)\)/gu))
+    if (!css.includes(token + ":")) throw new Error("Missing project token " + token + ".")
+  if (
+    /@font-face|\bAllo\b|\.woff2?\b/iu.test(css) ||
+    bundle.files.some(({ name }) => /\.(?:woff2?|ttf|otf|eot)$/iu.test(name))
+  )
+    throw new Error("Unexpected font in the consuming app.")
   console.log(
-    `Vite ${version} · ${bundle.js.bytes} JS bytes · ${bundle.css.bytes} CSS bytes · ${fontBytes} WOFF2 bytes`,
+    `Vite ${version} · ${bundle.js.bytes} JS bytes · ${bundle.css.bytes} CSS bytes · no bundled fonts`,
   )
   return { version, ...bundle }
 }
@@ -326,7 +370,12 @@ async function production(app, local) {
 const { values } = parseArgs({ options: { "pack-only": { type: "boolean" } } })
 mkdirSync(output, { recursive: true })
 rmSync(report, { force: true })
-const packages = { ui: pack("ui"), dev: pack("dev") }
+// The CI artifact glob includes every tarball in this generated directory.
+for (const file of readdirSync(output, { withFileTypes: true })) {
+  if (file.isFile() && /^flick-ui-\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?\.tgz$/iu.test(file.name))
+    rmSync(join(output, file.name))
+}
+const packages = { core: pack("core"), dev: pack("dev") }
 if (!values["pack-only"]) {
   const app = realpathSync(mkdtempSync(join(tmpdir(), "flick consumer-")))
   try {

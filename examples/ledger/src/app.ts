@@ -21,8 +21,8 @@ import {
   SearchField,
   Text,
   TextField,
-} from "@flick/ui"
-import { arrowRight, calendar, chevronRight } from "@flick/ui/icons"
+} from "@flick/example-ui"
+import { arrowRight, calendar, chevronRight } from "@flick/example-ui/icons"
 import {
   dollars,
   language,

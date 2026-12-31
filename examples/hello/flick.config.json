@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/@flick/dev/dist/schema.json",
+  "catalog": "@flick/example-ui/catalog.json",
   "theme": {
     "name": "hello",
     "font": "Allo, Allo Fallback, ui-rounded, system-ui, sans-serif",
@@ -26,10 +27,14 @@
       "line": "#e7e7eb",
       "accent": "#18181c",
       "onAccent": "#ffffff",
+      "danger": "#b22644",
+      "positive": "#146e42",
+      "warning": "#935108",
+      "focus": "#2467ed",
       "blue": "#1676f5",
+      "pink": "#f51f69",
       "violet": "#7147fb",
       "orange": "#f04912",
-      "pink": "#f51f69",
       "green": "#00986e",
       "yellow": "#ffb400"
     },
@@ -42,13 +47,20 @@
       "line": "#393940",
       "accent": "#fafafa",
       "onAccent": "#141416",
+      "danger": "#ff9183",
+      "positive": "#77d7a4",
+      "warning": "#f5bc69",
+      "focus": "#7faaff",
       "blue": "#3a99ff",
+      "pink": "#ff407c",
       "violet": "#9b78ff",
       "orange": "#ff7136",
-      "pink": "#ff407c",
       "green": "#00d9a5",
       "yellow": "#ffd02b"
-    }
+    },
+    "display": "Allo, Allo Fallback, ui-rounded, system-ui, sans-serif",
+    "mono": "ui-monospace, SFMono-Regular, Menlo, monospace",
+    "motion": "system"
   },
   "locale": {
     "default": "en-US",

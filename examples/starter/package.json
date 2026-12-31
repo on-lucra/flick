@@ -1,0 +1,14 @@
+{
+  "name": "@flick/wallet",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@flick/core": "workspace:*",
+    "@flick/example-ui": "workspace:*",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@flick/dev": "workspace:*",
+    "vite": "8.4.6"
+  }
+}

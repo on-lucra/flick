@@ -7,19 +7,19 @@ const rawColor: StyleIssue = {
   rule: "raw-color",
   severity: "error",
   message: "Hard-coded color.",
-  hint: "Use a palette token such as var(--fl-accent).",
+  hint: "Use a project palette token.",
 }
 const rawTypography: StyleIssue = {
   rule: "raw-typography",
   severity: "error",
   message: "Hard-coded typography.",
-  hint: "Use type tokens such as var(--fl-type-title), var(--fl-weight-label) and var(--fl-font).",
+  hint: "Use the project's type scale, weights and font families.",
 }
 const rawSpacing: StyleIssue = {
   rule: "raw-spacing",
   severity: "error",
   message: "Hard-coded spacing.",
-  hint: "Use a named space or var(--fl-space-md).",
+  hint: "Use a project spacing token.",
 }
 
 // Match color values in declarations, never selectors, fragment URLs or strings.

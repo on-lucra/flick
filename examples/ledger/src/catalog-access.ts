@@ -18,7 +18,7 @@ import {
   Stack,
   Tabs,
   Text,
-} from "@flick/ui"
+} from "@flick/example-ui"
 import { members } from "./catalog-members.js"
 import { LedgerPanel } from "./ledger-panel.js"
 import { TransferAmount } from "./transfer.js"

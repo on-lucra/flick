@@ -22,8 +22,8 @@ import {
   Split,
   Stack,
   Text,
-} from "@flick/ui"
-import { calendar } from "@flick/ui/icons"
+} from "@flick/example-ui"
+import { calendar } from "@flick/example-ui/icons"
 import { LedgerPanel } from "./ledger-panel.js"
 import { language, TransferAmount } from "./transfer.js"
 

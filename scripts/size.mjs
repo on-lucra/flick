@@ -36,7 +36,7 @@ function buttonEntry(appRoot, specifier) {
     import { UiSchema } from "effect/ui"
     import { BrowserHost, Html } from "effect/ui/html"
     import { Button } from "${specifier}"
-    ${kit ? "" : 'import "@flick/ui/styles.css"'}
+    ${kit ? "" : 'import "@flick/example-ui/styles.css"'}
 
     const Message = UiSchema.TaggedEnum({ Save: {} })
     const Page = Html.component({
@@ -74,16 +74,16 @@ async function measure(app, specifier) {
     build: { write: false, minify: true, cssMinify: true, reportCompressedSize: false },
     plugins: specifier ? [buttonEntry(appRoot, specifier)] : [],
   })
-  const bundle = inspectBundle(result, appRoot)
+  const bundle = inspectBundle(result, appRoot, { example: true })
   const name = specifier ?? app
   for (const id of bundle.violations) failures.push(`${name} includes ${id}`)
   const required = ["effect/dist/ui/html/BrowserHost.js", "effect/dist/ui/kit/Button.js"]
   if (specifier === "effect/ui/kit/Button") {
-    if (bundle.modules.some((id) => id.startsWith("@flick/ui/"))) {
+    if (bundle.modules.some((id) => id.startsWith("@flick/"))) {
       failures.push("The kit baseline includes Flick")
     }
   } else {
-    required.push("@flick/ui/dist/button.js", "@flick/ui/dist/styles.css")
+    required.push("@flick/example-ui/dist/button.js", "@flick/example-ui/dist/styles.css")
     if (!bundle.css.bytes) failures.push(`${name} emitted no styles`)
   }
   for (const id of required) {
@@ -92,7 +92,7 @@ async function measure(app, specifier) {
   return bundle
 }
 
-// Retain each public export in a standalone ES module. A host supplies the
+// Measure each isolated import as a standalone ES module. A host supplies the
 // HTML builder for a view. These entries can be consumed without bundling Effect.
 async function standaloneEntry(app, name, code, exports) {
   const appRoot = join(root, "examples", app)
@@ -116,7 +116,10 @@ async function standaloneEntry(app, name, code, exports) {
       },
     ],
   })
-  const bundle = inspectBundle(result, appRoot, { requireRuntime: false })
+  const bundle = inspectBundle(result, appRoot, {
+    requireRuntime: false,
+    example: name !== "locale",
+  })
   const retained = [result]
     .flat()
     .flatMap(({ output }) =>
@@ -134,12 +137,14 @@ async function standaloneEntry(app, name, code, exports) {
 
 const consumer = selected[0] ?? examples[0]
 const kit = await measure(consumer, "effect/ui/kit/Button")
-const main = await measure(consumer, "@flick/ui")
-const subpath = await measure(consumer, "@flick/ui/button")
+const main = await measure(consumer, "@flick/example-ui")
+const subpath = await measure(consumer, "@flick/example-ui/button")
 for (const [name, bundle] of Object.entries({ main, subpath })) {
   if (
     bundle.modules.some((id) =>
-      /@flick\/ui\/dist\/(?:icon|icons|locale|money|currency)\.js|\/fonts\//u.test(id),
+      /@flick\/(?:example-ui|core)\/dist\/(?:icon|icons|locale|money|currency)\.js|\/fonts\//u.test(
+        id,
+      ),
     ) ||
     bundle.files.some((file) => /\.woff2?$/u.test(file.name))
   )
@@ -151,21 +156,24 @@ for (const [name, bundle] of Object.entries({ main, subpath })) {
 }
 const styleGzip = Math.max(main.css.gzip, subpath.css.gzip)
 if (styleGzip > limits.cssGzipInclusive) {
-  failures.push(`Library CSS is ${styleGzip} B gzip. Limit to 12 KiB.`)
+  failures.push(`Example kit CSS is ${styleGzip} B gzip. Limit to 12 KiB.`)
 }
 const narrowModules = new Set(subpath.modules)
 for (const id of main.modules) {
   if (!narrowModules.has(id)) failures.push(`Named Button import also bundles ${id}`)
 }
 console.log(
-  `Button gzip JS · kit ${kit.js.gzip} B · main ${main.js.gzip} B (+${main.addedJsGzip}) · subpath ${subpath.js.gzip} B (+${subpath.addedJsGzip})`,
+  `Example button gzip JS · kit ${kit.js.gzip} B · main ${main.js.gzip} B (+${main.addedJsGzip}) · subpath ${subpath.js.gzip} B (+${subpath.addedJsGzip})`,
 )
-console.log(`Library CSS · ${main.css.bytes} B minified · ${main.css.gzip} B gzip`)
+console.log(`Example kit CSS · ${main.css.bytes} B minified · ${main.css.gzip} B gzip`)
 
-const money = await standaloneEntry(consumer, "money", 'export { Money } from "@flick/ui"', [
-  "Money",
-])
-const locale = await standaloneEntry(consumer, "locale", 'export * from "@flick/ui/locale"', [
+const money = await standaloneEntry(
+  consumer,
+  "money",
+  'export { Money } from "@flick/example-ui"',
+  ["Money"],
+)
+const locale = await standaloneEntry(consumer, "locale", 'export * from "@flick/core/locale"', [
   "createLocale",
   "direction",
   "formatMoney",
@@ -175,7 +183,7 @@ console.log("Standalone gzip JS · Money " + money.js.gzip + " B · locale " + l
 const icon = await standaloneEntry(
   consumer,
   "icon",
-  'export { Icon } from "@flick/ui"; export { arrowRight } from "@flick/ui/icons"',
+  'export { Icon } from "@flick/example-ui"; export { arrowRight } from "@flick/example-ui/icons"',
   ["Icon", "arrowRight"],
 )
 console.log("Icon and one arrow · " + icon.js.gzip + " B gzip")

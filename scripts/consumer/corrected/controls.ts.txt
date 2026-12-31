@@ -1,39 +1,22 @@
 import type { Html } from "effect/ui/html"
-import { Card, Cluster, Heading, Icon } from "@flick/ui"
-import { Button } from "@flick/ui/button"
-import { flower, plus } from "@flick/ui/icons"
+import { Action, Card, MealIcon, TextField } from "./ui.js"
+import { plus } from "./icons.js"
 import { amounts, OrderActions, region, t } from "./order.js"
 
 export function PaymentCard<M>(h: Html.H<M>, guests: number, add: NoInfer<M>, reset: NoInfer<M>) {
   return Card(
     h,
-    {
-      header: Cluster(
-        h,
-        { gap: "sm" },
-        Icon(h, { glyph: flower, decorative: true, size: "xl", tone: "orange" }),
-        Heading(h, {
-          id: "dinner-heading",
-          level: 1,
-          size: "display",
-          text: t("heading", { count: region.number(guests) }),
-        }),
-      ),
-      footer: OrderActions(
-        h,
-        Button(h, {
-          label: t("action"),
-          onPress: reset,
-          intent: "secondary",
-          disabled: guests === 1,
-        }),
-        Button(h, {
-          label: t("addAction"),
-          icon: Icon(h, { glyph: plus, decorative: true, size: "sm" }),
-          onPress: add,
-        }),
-      ),
-    },
+    h.h1.id("dinner-heading").children(t("heading", { count: region.number(guests) })),
     amounts(h, guests),
+    TextField(h, { label: t("note") }),
+    OrderActions(
+      h,
+      Action(h, { label: t("action"), onPress: reset }),
+      Action(h, {
+        label: t("addAction"),
+        icon: MealIcon(h, { glyph: plus, decorative: true }),
+        onPress: add,
+      }),
+    ),
   )
 }

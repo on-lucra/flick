@@ -16,10 +16,11 @@ import {
   Screen,
   Select,
   SettingsGroup,
+  Stack,
   TextArea,
   TextField,
-} from "@flick/ui"
-import { check, mail, redo as redoGlyph, undo } from "@flick/ui/icons"
+} from "@flick/example-ui"
+import { check, mail, redo as redoGlyph, undo } from "@flick/example-ui/icons"
 import { LedgerPanel } from "./ledger-panel.js"
 
 const schedules = [
@@ -69,12 +70,19 @@ export const Edit = UiSchema.TaggedEnum({
   Redo: {},
 })
 
+export const initialEditor = { draft: initial, saved: initial, redo: null, messageOnly: false }
+
 export const Controls = Html.component({
   name: "Controls",
-  model: Schema.Struct({ draft: Reminder, saved: Reminder, redo: Schema.NullOr(Reminder) }),
+  model: Schema.Struct({
+    draft: Reminder,
+    saved: Reminder,
+    redo: Schema.NullOr(Reminder),
+    messageOnly: Schema.Boolean,
+  }),
   message: Edit,
 }).make({
-  init: () => ({ draft: initial, saved: initial, redo: null }),
+  init: () => initialEditor,
   update: {
     Subject: ($, { value }) => $.evolve(edit($.model.draft, { subject: value })),
     Body: ($, { value }) => $.evolve(edit($.model.draft, { body: value })),
@@ -88,28 +96,49 @@ export const Controls = Html.component({
         : $,
     Redo: ($) => ($.model.redo ? $.evolve({ draft: $.model.redo, redo: null }) : $),
   },
-  view: (h, { draft, saved, redo }) => {
+  view: (h, { draft, saved, redo, messageOnly }) => {
     const dirty = changed(draft, saved)
+    const fields = [
+      TextField(h, {
+        id: "reminder-subject",
+        label: "Subject",
+        value: draft.subject,
+        required: true,
+        ...(!draft.subject.trim() && { error: "Enter a subject." }),
+        onInput: (value) => Edit.Subject({ value }),
+      }),
+      TextArea(h, {
+        id: "reminder-body",
+        label: "Message",
+        value: draft.body,
+        rows: 4,
+        required: true,
+        ...(!draft.body.trim() && { error: "Enter a message." }),
+        onInput: (value) => Edit.Body({ value }),
+      }),
+    ] as const
     const footer = ActionBar(h, {
       announcement: dirty ? "Edited" : redo ? "Changes undone" : "Saved",
-      secondary: ButtonGroup(
-        h,
-        { label: "Edit history" },
-        IconButton(h, {
-          label: "Undo changes",
-          intent: "quiet",
-          onPress: Edit.Undo(),
-          disabled: !dirty,
-          icon: Icon(h, { glyph: undo, decorative: true }),
-        }),
-        IconButton(h, {
-          label: "Redo changes",
-          intent: "quiet",
-          onPress: Edit.Redo(),
-          disabled: !redo,
-          icon: Icon(h, { glyph: redoGlyph, decorative: true }),
-        }),
-      ),
+      ...(!messageOnly && {
+        secondary: ButtonGroup(
+          h,
+          { label: "Edit history" },
+          IconButton(h, {
+            label: "Undo changes",
+            intent: "quiet",
+            onPress: Edit.Undo(),
+            disabled: !dirty,
+            icon: Icon(h, { glyph: undo, decorative: true }),
+          }),
+          IconButton(h, {
+            label: "Redo changes",
+            intent: "quiet",
+            onPress: Edit.Redo(),
+            disabled: !redo,
+            icon: Icon(h, { glyph: redoGlyph, decorative: true }),
+          }),
+        ),
+      }),
       primary: Button(h, {
         label: dirty ? "Save changes" : "Saved",
         ...(!dirty && { icon: Icon(h, { glyph: check, decorative: true, size: "sm" }) }),
@@ -122,7 +151,7 @@ export const Controls = Html.component({
       { padding: "lg", placement: "center" },
       Container(
         h,
-        { size: "md" },
+        { size: messageOnly ? "sm" : "md" },
         LedgerPanel(
           h,
           {
@@ -136,56 +165,38 @@ export const Controls = Html.component({
             padding: "xl",
             gap: "xl",
           },
-          Grid(
-            h,
-            { columns: 2, gap: "xl" },
-            SettingsGroup(
-              h,
-              { title: "Template" },
-              TextField(h, {
-                id: "reminder-subject",
-                label: "Subject",
-                value: draft.subject,
-                required: true,
-                ...(!draft.subject.trim() && { error: "Enter a subject." }),
-                onInput: (value) => Edit.Subject({ value }),
-              }),
-              TextArea(h, {
-                id: "reminder-body",
-                label: "Message",
-                value: draft.body,
-                rows: 4,
-                required: true,
-                ...(!draft.body.trim() && { error: "Enter a message." }),
-                onInput: (value) => Edit.Body({ value }),
-              }),
-            ),
-            SettingsGroup(
-              h,
-              { title: "Delivery" },
-              Select(h, {
-                id: "reminder-schedule",
-                label: "Schedule",
-                options: schedules,
-                value: draft.schedule,
-                onChange: (value) => Edit.Schedule({ value }),
-              }),
-              RadioGroup(h, {
-                id: "reminder-delivery",
-                label: "Channel",
-                presentation: "segmented",
-                options: channels,
-                value: draft.delivery,
-                onChange: (value) => Edit.Delivery({ value }),
-              }),
-              Checkbox(h, {
-                id: "reminder-copy",
-                label: "Send me a copy",
-                checked: draft.copy,
-                onChange: (checked) => Edit.Copy({ checked }),
-              }),
-            ),
-          ),
+          messageOnly
+            ? Stack(h, { gap: "lg" }, ...fields)
+            : Grid(
+                h,
+                { columns: 2, gap: "xl" },
+                SettingsGroup(h, { title: "Template" }, ...fields),
+                SettingsGroup(
+                  h,
+                  { title: "Delivery" },
+                  Select(h, {
+                    id: "reminder-schedule",
+                    label: "Schedule",
+                    options: schedules,
+                    value: draft.schedule,
+                    onChange: (value) => Edit.Schedule({ value }),
+                  }),
+                  RadioGroup(h, {
+                    id: "reminder-delivery",
+                    label: "Channel",
+                    presentation: "segmented",
+                    options: channels,
+                    value: draft.delivery,
+                    onChange: (value) => Edit.Delivery({ value }),
+                  }),
+                  Checkbox(h, {
+                    id: "reminder-copy",
+                    label: "Send me a copy",
+                    checked: draft.copy,
+                    onChange: (checked) => Edit.Copy({ checked }),
+                  }),
+                ),
+              ),
         ),
       ),
     )

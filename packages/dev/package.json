@@ -12,7 +12,13 @@
     "flick": "./bin/flick.mjs"
   },
   "files": [
-    "dist",
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "dist/schema.json",
+    "dist/preview/shell.html",
+    "dist/preview/shell.css",
+    "dist/preview/wordmark.svg",
+    "dist/templates/Mock.preview.ts.txt",
     "bin",
     "README.md"
   ],
@@ -39,12 +45,12 @@
     "tinyglobby": "0.2.17"
   },
   "devDependencies": {
-    "@flick/ui": "workspace:*",
+    "@flick/core": "workspace:*",
     "effect": "4.2.1",
     "vite": "8.4.6"
   },
   "peerDependencies": {
-    "@flick/ui": "0.1.0",
+    "@flick/core": "0.1.0",
     "effect": "4.2.1",
     "vite": "^8.3.7"
   },

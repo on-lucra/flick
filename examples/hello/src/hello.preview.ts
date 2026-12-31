@@ -1,15 +1,14 @@
-import "@flick/ui/allo.css"
-import "@flick/ui/styles.css"
+import "@flick/example-ui/styles.css"
 import "../flick.theme.css"
 import "./app.css"
 import "./optics.css"
 import type { PreviewNavigation } from "@flick/dev"
-import { flower, spark } from "@flick/ui/icons"
+import { flower, spark } from "@flick/example-ui/icons"
 import { Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Case } from "effect/ui/testing"
-import { Button, Container, Heading, Icon, Inline, Screen, Stack, Text } from "@flick/ui"
+import { Button, Container, Heading, Icon, Inline, Screen, Stack, Text } from "@flick/example-ui"
 import {
   arrowRight,
   arrowUpRight,
@@ -22,7 +21,7 @@ import {
   smile,
   star,
   sun,
-} from "@flick/ui/icons"
+} from "@flick/example-ui/icons"
 import { Hello, Message } from "./app.js"
 
 const Guide = UiSchema.TaggedEnum({ Toggle: {} })

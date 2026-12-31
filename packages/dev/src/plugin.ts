@@ -6,7 +6,16 @@ import { source } from "./guard/source.js"
 import { applyPolicy, matchesSource } from "./policy.js"
 import type { Diagnostic, Project, Severity } from "./types.js"
 
-const configs = new Map<string, { modified: number; project: Project }>()
+const configs = new Map<
+  string,
+  { modified: number; catalog: number | undefined; project: Project }
+>()
+
+function catalogTime(project: Project) {
+  return project.catalogPath
+    ? lstatSync(project.catalogPath, { throwIfNoEntry: false })?.mtimeMs
+    : undefined
+}
 
 function nearest(file: string): { project: Project; file: string } | undefined {
   let dir = dirname(file)
@@ -14,9 +23,14 @@ function nearest(file: string): { project: Project; file: string } | undefined {
     const stat = lstatSync(join(dir, "flick.config.json"), { throwIfNoEntry: false })
     if (stat) {
       let cached = configs.get(dir)
-      if (!cached || cached.modified !== stat.mtimeMs) {
+      if (
+        !cached ||
+        cached.modified !== stat.mtimeMs ||
+        cached.catalog !== catalogTime(cached.project)
+      ) {
         if (configs.size >= 64) configs.clear()
-        cached = { modified: stat.mtimeMs, project: loadProject(dir) }
+        const project = loadProject(dir)
+        cached = { modified: stat.mtimeMs, catalog: catalogTime(project), project }
         configs.set(dir, cached)
       }
       // Oxlint may retain a symlinked workspace path. loadProject resolves it.

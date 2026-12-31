@@ -23,15 +23,31 @@ pnpm exec flick verify --strict --json
 
 Choose a project-relative PNG path for one case or a directory for several. Replacing images outside `.flick/` requires `--force`. Symlinks, dependency folders and version-control directories are rejected.
 
-## Language and money
+## Invoice comparison
 
-After `flick init`, inspect the [starter](locale.md) at a narrow width.
+The [README](../README.md#catch-the-rough-edges) compares the same invoice form at 396 × 424 with the same draft. A local variant changed three things. The orange marks point to the elements returned by `flick verify`.
+
+| Finding | Before | After |
+| --- | --- | --- |
+| `oversized-heading` | 42px title, 2.8 times body size | 26px title |
+| `field-consistency` | Outlined subject with its own padding and pill radius | Shared inset fill, padding and corners |
+| `copy-length` | Save all changes to this alert | Save changes |
+
+The first run produced two warnings and one error. After the edits, the [same case](../examples/ledger/src/catalog.preview.ts) passed with no findings. From the project root, check the corrected version with
 
 ```sh
-pnpm exec flick verify Starter/default --locale ar --width 320 --text-scale 2 --json
+pnpm flick verify Controls/message --root examples/ledger --width 396 --height 424 --strict
 ```
 
-The first visible Screen determines `locale` and `dir`. It inherits document defaults unless the case overrides them. Changing the language only translates views that use the locale.
+## Language and money
+
+From the Flick checkout, inspect the [Wallet example](locale.md) at a narrow width.
+
+```sh
+pnpm flick verify Starter/default --root examples/starter --locale ar --width 320 --text-scale 2 --json
+```
+
+The first visible screen determines `locale` and `dir`. It inherits document defaults unless the case overrides them. Changing the language only translates views that use the locale.
 
 JSON lists rendered amounts in document order. Each entry preserves `currency`, exact `decimal` text, `digits` and the `formatted` display with its spacing and direction marks. For −15 KWD minor units, expect `"-0.015"` and three digits.
 
@@ -40,8 +56,8 @@ JSON lists rendered amounts in document order. Each entry preserves `currency`, 
 Locate issues by preview file, case key and DOM selector. JSON uses zero for line and column because rendered elements have no source span. Scope [exceptions](guard.md) to the preview file and case key.
 
 - Layout checks flag page overflow and clipped text or controls. Scoped scrolling, ellipses and line clamps are intentional.
-- `field-consistency` compares the computed inset fill, edge, corners and padding of resting fields with the nearest theme. It excludes focused, invalid, disabled, autofilled and read-only controls.
-- `oversized-heading` warns above 2.25 times the theme's body size on a form, data table, grid, facts list or screen with multiple fields. Display artwork can use the full scale. Both checks respect high-contrast modes.
+- `field-consistency` compares resting fields within a group. Registered controls with field tokens are also measured against those tokens. It excludes focused, invalid, disabled, autofilled and read-only controls.
+- `oversized-heading` warns above 2.25 times body size on a form, data table, grid, facts list or screen with multiple fields. Display artwork can use the full scale. Both checks respect high-contrast modes.
 - Chrome supplies accessible names and disabled state. Flick checks duplicate IDs, broken references, placeholder-only fields and conflicting states. Small standalone targets below 24 × 24 px earn a warning.
 - [Copy limits](copy.md) apply to rendered phrases, including dynamic and accessible labels. Amounts and dates in semantic data and time elements are excluded. JSON length errors include the role, count, budget and a short excerpt.
 

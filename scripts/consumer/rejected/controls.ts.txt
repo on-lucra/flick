@@ -1,20 +1,15 @@
 import type { Html } from "effect/ui/html"
-import { Heading, Inline } from "@flick/ui"
-import { Button } from "@flick/ui/button"
+import { Action, Inline, TextField } from "./ui.js"
 import { amounts, region, t } from "./order.js"
 
 export function PaymentCard<M>(h: Html.H<M>, guests: number, add: NoInfer<M>, reset: NoInfer<M>) {
   return h.div.class("card").children(
-    Heading(h, {
-      level: 1,
-      id: "dinner-heading",
-      text: t("heading", { count: region.number(guests) }),
-    }),
+    h.h1.id("dinner-heading").children(t("heading", { count: region.number(guests) })),
     amounts(h, guests),
+    TextField(h, { label: t("note") }),
     Inline(
       h,
-      { gap: "sm" },
-      Button(h, {
+      Action(h, {
         label: "Add another guest to my current dinner order",
         icon: h.span("+"),
         onPress: add,

@@ -1,0 +1,25 @@
+import "../flick.theme.css"
+import "./dinner.css"
+import { Schema } from "effect"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
+import { PaymentCard } from "./controls.js"
+import { region } from "./order.js"
+
+const Message = UiSchema.TaggedEnum({ Add: {}, Reset: {} })
+export const Dinner = Html.component({
+  name: "Dinner",
+  model: Schema.Struct({ guests: Schema.Number }),
+  message: Message,
+}).make({
+  init: () => ({ guests: 1 }),
+  update: {
+    Add: ($) => ({ guests: $.model.guests + 1 }),
+    Reset: () => ({ guests: 1 }),
+  },
+  view: (h, { guests }) =>
+    h.main
+      .class("dinner")
+      .attr("data-flick-theme", "dinner")
+      .children(PaymentCard(h, guests, Message.Add(), Message.Reset())),
+})

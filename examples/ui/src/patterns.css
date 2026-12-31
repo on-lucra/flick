@@ -1,0 +1,565 @@
+.fl-card,
+.fl-card-body,
+.fl-settings-fields,
+.fl-metric,
+.fl-state,
+.fl-loading,
+.fl-skeleton {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.fl-card {
+  --fl-card-bleed: 0px;
+  --fl-card-inset: min(var(--fl-pad), 6%);
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--fl-edge);
+  border-radius: var(--fl-radius-card);
+  background: var(--fl-surface);
+  color: var(--fl-text);
+  box-shadow: var(--fl-shadow-card);
+}
+
+.fl-card > * {
+  min-inline-size: 0;
+  padding: var(--fl-pad) var(--fl-card-inset);
+}
+
+/* Round the edges without clipping focus rings or open controls. */
+.fl-card > :first-child {
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+
+.fl-card > :last-child {
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
+.fl-card-header:has(+ .fl-card-body:not(:empty)) {
+  padding-block-end: 0;
+}
+
+.fl-card-header + .fl-card-body {
+  padding-block-start: var(--fl-gap);
+}
+
+.fl-card-body {
+  flex-grow: 1;
+  gap: var(--fl-gap);
+}
+
+.fl-card-body:empty {
+  display: none;
+}
+
+.fl-card-footer:not(:first-child) {
+  padding-block-start: var(--fl-gap);
+}
+
+.fl-card-body:has(+ .fl-card-footer) {
+  padding-block-end: 0;
+}
+
+.fl-card-body > *,
+.fl-settings-fields > *,
+.fl-page-header > *,
+.fl-page-actions > *,
+.fl-state > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* Status is a line of type. The dot adds a cue without boxing each row. */
+.fl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  max-inline-size: 100%;
+  width: fit-content;
+  font-size: calc((var(--fl-type-xs) + var(--fl-type-sm)) / 2);
+  font-weight: var(--fl-weight-label);
+  line-height: 1.45;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.fl-badge > span {
+  color: var(--fl-muted);
+  min-inline-size: 0;
+}
+.fl-badge > span:lang(en, fr, es, it, de, nl, pt):dir(ltr) {
+  text-box: trim-both cap alphabetic;
+  padding-block: calc((1lh - 1cap) / 2);
+}
+.fl-badge:not(.fl-tone-neutral)::before {
+  content: "";
+  width: 0.375rem;
+  height: 0.375rem;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+.fl-badge.fl-tone-warning {
+  color: var(--fl-yellow);
+}
+.fl-badge.fl-tone-positive {
+  color: var(--fl-green);
+}
+.fl-badge.fl-tone-accent {
+  color: var(--fl-blue);
+}
+
+.fl-avatar {
+  --fl-avatar-size: 2.5rem;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: max(var(--fl-avatar-size), 2.5em);
+  block-size: max(var(--fl-avatar-size), 2.5em);
+  border-radius: 50%;
+  overflow: hidden;
+  vertical-align: middle;
+  background: var(--fl-inset);
+  color: var(--fl-text);
+  font-size: var(--fl-type-sm);
+  font-weight: var(--fl-weight-label);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.fl-avatar--sm {
+  --fl-avatar-size: 2rem;
+  font-size: var(--fl-type-xs);
+}
+
+.fl-avatar--lg {
+  --fl-avatar-size: 3.25rem;
+  font-size: var(--fl-type-title);
+}
+
+.fl-avatar > img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+@media (forced-colors: active), (prefers-contrast: more) {
+  .fl-avatar,
+  .fl-badge::before {
+    outline: 1px solid var(--fl-edge);
+    outline-offset: -1px;
+  }
+}
+
+/* Center the capitals in their surround. Leave complex scripts their full line. */
+@supports (text-box: trim-both cap alphabetic) {
+  .fl-avatar:lang(en, fr, de, es, it, pt, nl):dir(ltr):not(:has(*)) {
+    display: inline-block;
+    text-align: center;
+    align-content: center;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .fl-avatar > span:lang(en, fr, de, es, it, pt, nl):dir(ltr) {
+    text-box: trim-both cap alphabetic;
+  }
+}
+
+.fl-metric {
+  margin: 0;
+  gap: var(--fl-space-xs);
+  font-variant-numeric: lining-nums tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.fl-metric > dd {
+  margin: 0;
+}
+
+.fl-metric > dt,
+.fl-metric-detail,
+.fl-table-label,
+.fl-data-table > thead {
+  color: var(--fl-muted);
+  font-size: var(--fl-type-sm);
+}
+
+.fl-metric > dt,
+.fl-progress > [aria-hidden],
+.fl-table-value > .fl-money {
+  font-weight: var(--fl-weight-label);
+}
+
+.fl-metric-value {
+  font-family: var(--fl-display);
+  font-weight: var(--fl-weight-display);
+  font-size: clamp(
+    var(--fl-type-title),
+    var(--fl-type-sm) + 3cqi,
+    calc(var(--fl-type-display) * 1.15)
+  );
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+
+.fl-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--fl-space-sm);
+  min-inline-size: 0;
+  font-size: var(--fl-type-sm);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.fl-progress > span:first-child {
+  flex: 1 1 7em;
+  min-inline-size: 0;
+}
+
+.fl-progress > progress {
+  flex: none;
+  inline-size: 100%;
+  min-inline-size: 0;
+  accent-color: var(--fl-accent);
+}
+
+/* Keep the native indeterminate and high-contrast bars. */
+@media (forced-colors: none) {
+  .fl-progress > progress[value] {
+    appearance: none;
+    border: 0;
+    block-size: 0.5rem;
+    border-radius: 1em;
+    background: var(--fl-line);
+  }
+
+  .fl-progress > progress[value]::-webkit-progress-bar {
+    border-radius: 1em;
+    background: var(--fl-line);
+  }
+
+  .fl-progress > progress[value]::-webkit-progress-value {
+    border-radius: 1em;
+    background: var(--fl-accent);
+    transition: width var(--fl-fast);
+  }
+
+  .fl-progress > progress[value]::-moz-progress-bar {
+    border-radius: inherit;
+    background: var(--fl-accent);
+  }
+}
+
+.fl-skeleton {
+  gap: var(--fl-space-sm);
+  inline-size: 100%;
+}
+
+.fl-skeleton > span {
+  block-size: 0.875em;
+  background: var(--fl-line);
+  border-radius: var(--fl-radius-action);
+}
+
+.fl-skeleton > span:last-child:not(:only-child) {
+  inline-size: 62%;
+}
+
+.fl-page-header,
+.fl-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fl-space-sm);
+}
+
+.fl-page-header {
+  inline-size: 100%;
+  justify-content: space-between;
+  gap: var(--fl-space-md) var(--fl-space-lg);
+  min-inline-size: 0;
+}
+
+/* The title takes 99% of spare width. A field on its own line takes all of it. */
+.fl-page-header > .fl-heading {
+  flex-grow: 99;
+}
+
+.fl-page-actions:has(> .fl-field:only-child),
+.fl-page-actions > .fl-field:only-child {
+  flex-grow: 1;
+}
+
+.fl-settings {
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+  border: 0;
+}
+
+.fl-settings > legend,
+.fl-state > div:first-child > h2 {
+  margin: 0;
+  padding: 0;
+  max-inline-size: 100%;
+  font: var(--fl-weight-display) var(--fl-type-title) / 1.25 var(--fl-display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.fl-settings > legend:dir(rtl),
+.fl-state > div:first-child > h2:dir(rtl),
+.fl-metric-value:dir(rtl) {
+  letter-spacing: normal;
+  line-height: 1.4;
+}
+
+.fl-settings-fields {
+  gap: max(1rem, var(--fl-space-md));
+  padding-block-start: max(0.875rem, var(--fl-space-md));
+}
+
+.fl-state,
+.fl-loading {
+  gap: var(--fl-space-md);
+  padding: var(--fl-space-lg) min(var(--fl-space-md), 6%);
+}
+
+.fl-card-body > :is(.fl-state, .fl-loading) {
+  padding-inline: 0;
+}
+
+.fl-state {
+  align-items: start;
+}
+
+.fl-state--error > div:first-child > h2 {
+  color: var(--fl-danger);
+}
+
+.fl-state > div:first-child > p {
+  max-inline-size: 50ch;
+  margin: 0;
+  margin-block-start: var(--fl-space-xs);
+  color: var(--fl-muted);
+  font-size: var(--fl-type-sm);
+}
+
+.fl-table {
+  --fl-table-bleed: 0px;
+  --fl-table-inset: var(--fl-space-md);
+  padding: 0;
+  font-size: var(--fl-type-sm);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* A final table shares the outer edge while its values align with the header. */
+.fl-card-body > .fl-table:last-child {
+  --fl-table-bleed: min(var(--fl-card-bleed), var(--fl-gutter, 100%));
+  --fl-table-inset: max(var(--fl-space-sm), var(--fl-card-inset));
+  max-inline-size: none;
+  /* Recover the outer inset from the inner 88%. On a flush card, keep space for focus. */
+  margin-inline: calc(-1 * max(var(--fl-table-bleed), min(var(--fl-pad), 6% / 0.88)));
+}
+
+.fl-card-body:last-child > .fl-table:last-child {
+  margin-block-end: calc(-1 * var(--fl-pad));
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
+.fl-card-body:first-child > .fl-table:only-child {
+  margin-block-start: calc(-1 * var(--fl-pad));
+  border-radius: inherit;
+}
+
+.fl-table--stack {
+  container: fl-table / inline-size;
+}
+
+.fl-data-table {
+  inline-size: 100%;
+  border-spacing: 0;
+  text-align: start;
+}
+
+.fl-data-table > caption {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.fl-data-table > :is(thead, tbody) > tr > :is(th, td) {
+  min-inline-size: 10ch;
+  padding: var(--fl-space-md);
+  border-block-end: 1px solid var(--fl-edge);
+  vertical-align: middle;
+  text-align: start;
+}
+
+.fl-data-table > thead > tr > th {
+  font-weight: var(--fl-weight-label);
+  font-size: var(--fl-type-xs);
+  padding-block: var(--fl-space-sm);
+  border-block-start: 1px solid var(--fl-edge);
+  background: color-mix(in srgb, var(--fl-inset) 68%, var(--fl-surface));
+}
+
+.fl-data-table > :is(thead, tbody) > tr > :first-child {
+  padding-inline-start: var(--fl-table-inset);
+}
+
+.fl-data-table > :is(thead, tbody) > tr > :last-child {
+  padding-inline-end: var(--fl-table-inset);
+}
+
+.fl-data-table > tbody > tr:focus-within {
+  background: var(--fl-inset);
+}
+
+.fl-data-table > tbody > tr:last-child > td {
+  border-block-end: none;
+}
+
+.fl-data-table .fl-table-end {
+  text-align: end;
+}
+
+.fl-table-label {
+  display: none;
+}
+
+@container fl-table (inline-size < 36rem) {
+  .fl-table--stack > .fl-data-table,
+  .fl-table--stack > .fl-data-table > tbody {
+    display: block;
+  }
+
+  .fl-table--stack > .fl-data-table > thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .fl-table--stack > .fl-data-table > tbody > tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: var(--fl-space-sm) var(--fl-space-md);
+    margin-inline: var(--fl-table-bleed);
+    padding: var(--fl-space-md) calc(var(--fl-table-inset) - var(--fl-table-bleed));
+    border-block-start: 1px solid var(--fl-edge);
+  }
+
+  .fl-table--stack > .fl-data-table > tbody > tr > td {
+    display: grid;
+    min-inline-size: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fl-space-xs);
+    border: 0;
+    padding: 0;
+    text-align: start;
+  }
+
+  .fl-table-label {
+    display: block;
+    font-size: var(--fl-type-xs);
+  }
+
+  /* Keep the real column headers. Repeat visible captions for plain values
+     and whenever two names, statuses or amounts need distinguishing. */
+  .fl-table-label:has(+ .fl-table-value > .fl-field > .fl-choice),
+  .fl-table-label:has(+ .fl-table-value > .fl-button:only-child),
+  td:nth-child(1 of :has(.fl-identity)):nth-last-child(1 of :has(.fl-identity)) > .fl-table-label,
+  td:nth-child(1 of :has(.fl-badge)):nth-last-child(1 of :has(.fl-badge)) > .fl-table-label,
+  td.fl-table-end:last-child:nth-child(1 of :has(> .fl-table-value > .fl-money:only-child))
+    > .fl-table-label {
+    display: none;
+  }
+
+  /* Account for the touch target above and below a leading choice. */
+  .fl-table--stack tr:has(> td:first-child:nth-last-child(n + 3) .fl-choice) {
+    padding-block-start: var(--fl-space-sm);
+    row-gap: var(--fl-space-sm);
+  }
+
+  /* Let the checkbox's hit area reach into the padding instead of
+     pushing the second line of the record away from its label. */
+  .fl-table--stack
+    tr:has(> td:first-child:nth-last-child(n + 3) .fl-choice)
+    > td:first-child
+    .fl-choice {
+    margin-block: calc(-1 * min(var(--fl-space-sm), max(0px, (var(--fl-control) - 1.5em) / 2)));
+  }
+
+  td:not(:first-child) > .fl-table-value > .fl-identity {
+    gap: var(--fl-space-sm);
+  }
+
+  td:not(:first-child) > .fl-table-value > .fl-identity > .fl-icon {
+    --fl-icon-size: var(--fl-choice-size);
+  }
+
+  .fl-table-value > .fl-identity:has(> .fl-icon:first-child) > .fl-identity-name:last-child {
+    flex-basis: 0;
+  }
+
+  td:not(:first-child) > .fl-table-value > .fl-identity > .fl-identity-name > strong {
+    color: var(--fl-muted);
+    font-weight: var(--fl-weight-body);
+  }
+
+  .fl-table-value > .fl-money {
+    font-size: var(--fl-type-body);
+  }
+}
+
+@container fl-table (inline-size < 17rem) {
+  .fl-table-value > .fl-badge:not(.fl-tone-neutral) {
+    display: inline-grid;
+    grid-template-columns: var(--fl-choice-size) minmax(0, 1fr);
+    gap: var(--fl-space-sm);
+  }
+
+  .fl-table-value > .fl-badge::before {
+    justify-self: center;
+  }
+}
+
+@container fl-table (17rem <= inline-size < 36rem) {
+  .fl-table--stack > .fl-data-table > tbody > tr:has(> td:nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fl-table--stack > .fl-data-table > tbody > tr > td.fl-table-end {
+    text-align: end;
+  }
+
+  /* Only a passive amount may share the first line out of source order. */
+  td.fl-table-end:last-child:not(:only-child):nth-child(
+      1 of :has(> .fl-table-value > .fl-money:only-child)
+    ) {
+    grid-area: 1 / 2;
+  }
+
+  td:not(:first-child):nth-child(
+      1 of :has(> .fl-table-value > .fl-badge:only-child)
+    ):nth-last-child(1 of :has(.fl-badge)) {
+    grid-column: 2;
+    justify-items: end;
+  }
+
+  .fl-data-table
+    > tbody
+    > tr
+    > td:last-child:nth-child(odd):not(.fl-table-end):not(:has(.fl-badge)) {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,23 +1,15 @@
-# Flick Dev
+# @flick/dev
 
-Find your project's components, check UI and copy, and preview Effect views with local data.
-
-Install alongside `@flick/ui` 0.1.0, Effect 4.2.1 and Vite 8.3.7 or later in the 8.x line. Use Node 24.10+.
+Find project components, check source and preview Effect UI screens.
 
 ```sh
-pnpm exec flick init --locale en-US --currency USD
-pnpm exec flick inspect Button
-pnpm exec flick mock Profile
-pnpm exec flick check --strict
+pnpm exec flick init
+pnpm exec flick mock Profile --from src/Profile.ts
 pnpm exec flick dev
 ```
 
-Use the printed local address. Select a case or press `/` to search. With Chrome or Chromium installed, capture a case directly.
+Register exports under `components` or `icons` in `flick.config.json`. Use `flick find` to search and `flick inspect` for an import.
 
-```sh
-pnpm exec flick render Profile/default --width 390 --height 844 --mode dark
-```
+`flick check --strict` checks source. `flick verify` checks mounted cases in Chrome. `flick render` also writes images.
 
-Run trusted projects with fictional data. Keep preview modules outside your production imports.
-
-[Catalog](https://github.com/on-lucra/flick/blob/main/docs/catalog.md) · [Editor setup](https://github.com/on-lucra/flick/blob/main/docs/guard.md) · [Previews](https://github.com/on-lucra/flick/blob/main/docs/previews.md) · [Rendering](https://github.com/on-lucra/flick/blob/main/docs/rendering.md)
+Requires Node 24.10+, Effect 4.2.1, Vite 8.3.7+ within 8.x and the matching private `@flick/core` archive.

@@ -4,5 +4,6 @@
   "subtotal": "Meal subtotal",
   "gift": "Gift balance",
   "addAction": "Add guest",
-  "action": "Reset my dinner order to one guest"
+  "action": "Reset my dinner order to one guest",
+  "note": "Kitchen note"
 }

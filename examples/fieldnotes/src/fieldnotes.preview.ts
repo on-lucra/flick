@@ -1,9 +1,17 @@
-import "@flick/ui/allo.css"
-import "@flick/ui/styles.css"
+import "@flick/example-ui/styles.css"
 import "../flick.theme.css"
 import "./app.css"
 import type { PreviewNavigation } from "@flick/dev"
-import { leaf, bookmarkFilled, search, inbox, book, pen, warning, check } from "@flick/ui/icons"
+import {
+  leaf,
+  bookmarkFilled,
+  search,
+  inbox,
+  book,
+  pen,
+  warning,
+  check,
+} from "@flick/example-ui/icons"
 import { Case } from "effect/ui/testing"
 import { Fieldnotes, Message } from "./app.js"
 

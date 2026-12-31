@@ -1,5 +1,7 @@
 # Design, reuse and language
 
+> Historical design document. The [current package boundaries](DELIVERY.md#what-ships) supersede the original UI library and starter decisions.
+
 This amendment follows the first real renders and the owner's feedback. It extends [the build contract](PLAN.md). The [type and icon decisions](EXPRESSION.md) record the later changes to the palette, font, control shapes and visual checks. The README now needs room for an example, explanation and reference. Its paragraphs and all product labels stay short.
 
 ## Why change the defaults

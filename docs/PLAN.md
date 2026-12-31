@@ -2,7 +2,7 @@
 
 > Make a good interface the easiest thing to build. Give a person or an agent fast, specific feedback when a change makes it worse.
 
-This is the build contract for the first installable release. The [source notes](SOURCES.md) identify the practices behind it. The independent review and its resolutions are recorded in [REVIEW.md](REVIEW.md). Public instructions and product copy stay short. This document carries the implementation detail.
+This is the build contract for the first installable release. The owner’s follow-up on first-run design, canonical components, language, currency and documentation is part of this contract through the [design amendment](EXTENSION.md). The [source notes](SOURCES.md) identify the practices behind it. The independent review and its resolutions are recorded in [REVIEW.md](REVIEW.md). Public instructions and product copy stay short. This document carries the implementation detail.
 
 ## 1. Outcomes and boundaries
 

@@ -27,3 +27,7 @@ Claude Fable 5.2 reviewed the original proposal, implementation plan, source not
 ## Verification boundary
 
 No unit tests, browser test framework, automated journey suite or public package publication. The evidence consists of compiler and lint diagnostics, real applications, controlled previews, screenshots, size comparisons, downstream installation and observed workflows. A clean render report is not an accessibility certification.
+
+## Amendment review
+
+Claude Fable 5.2 gave a conditional go after reviewing the initial gallery images and [the extension](EXTENSION.md). It found five issues. The amended contract adds visual acceptance criteria, removes fuzzy panel matching, fixes the supported catalog and plural grammar, defines exact currency scaling and resolves conflicting locale sources. The starter itself is the international example. Its captures, the gallery and the size report are evidence for the owner, who retains final aesthetic judgment.

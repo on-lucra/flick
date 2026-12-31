@@ -25,6 +25,7 @@ const json = (file) => JSON.parse(read(file))
 const save = (file, value) => writeFileSync(file, JSON.stringify(value, null, 2) + "\n")
 const workspace = json(join(root, "package.json"))
 const effect = "4.2.1"
+const languages = ["en", "fr", "ar"]
 
 function run(cwd, command, args, statuses = [0]) {
   const result = spawnSync(command, args, {
@@ -107,23 +108,44 @@ function install(app, packages) {
 }
 
 function scaffold(app, flick) {
-  run(app, flick, ["init"])
+  run(app, flick, ["init", "--locale", "en", "--currency", "KWD"])
   const config = join(app, "flick.config.json")
   const starter = join(app, "mocks/Starter.preview.ts")
   const theme = join(app, "flick.theme.css")
+  const locale = join(app, "flick.locale.ts")
+  const catalogs = languages.map((tag) => join(app, "mocks/locales", tag + ".json"))
   const project = json(config)
-  if (!json(join(app, project.$schema)).properties?.theme)
-    throw new Error("The starter is missing its theme schema.")
+  const schema = json(join(app, project.$schema))
+  if (!schema.properties?.theme || !schema.properties?.locale)
+    throw new Error("The starter is missing its theme or locale schema.")
+  if (project.locale?.default !== "en" || project.locale.currency !== "KWD")
+    throw new Error("The starter did not adopt the selected language and currency.")
   run(app, flick, ["theme", "--check"])
   project.theme = { name: "dinner", density: "compact", radius: 5 }
+  project.locale.supported = languages
+  project.components = [
+    {
+      name: "OrderActions",
+      replaces: "Inline",
+      file: "src/order.ts",
+      from: "./order.js",
+      purpose: "Arrange dinner actions.",
+      keywords: ["order", "actions"],
+      example: "OrderActions(h, add, reset)",
+    },
+  ]
   save(config, project)
   writeFileSync(starter, read(starter) + "\n// Local dinner preview.\n")
   run(app, flick, ["theme"])
-  const edited = [config, starter, theme].map(read)
+  const files = [config, starter, theme, locale, ...catalogs]
+  const edited = files.map(read)
   run(app, flick, ["init"])
-  if ([config, starter, theme].some((file, index) => read(file) !== edited[index]))
+  if (files.some((file, index) => read(file) !== edited[index]))
     throw new Error("Repeated flick init changed local edits.")
   run(app, flick, ["theme", "--check"])
+  const preferred = JSON.parse(run(app, flick, ["inspect", "Inline", "--json"]))
+  if (preferred.name !== "OrderActions" || preferred.from !== "./order.js")
+    throw new Error("Expected the project action layout for Inline.")
 }
 
 function checkConsumer(app, flick) {
@@ -134,25 +156,35 @@ function checkConsumer(app, flick) {
   copy("tsconfig.json", "tsconfig.json")
   copy("declarations.ts.txt", "declarations.ts")
   copy("main.ts.txt", "src/main.ts")
+  copy("order.ts.txt", "src/order.ts")
+  copy("ar.json.txt", "locales/ar.json")
+  scaffold(app, flick)
   function check(stage, status) {
     copy(stage + "/controls.ts.txt", "src/controls.ts")
     copy(stage + "/en.json.txt", "locales/en.json")
+    copy(stage + "/fr.json.txt", "locales/fr.json")
     const args = ["check", "--json"]
     if (!status) args.push("--strict")
     const result = JSON.parse(run(app, flick, args, [status]))
-    if (result.scope !== "full" || result.files !== 4 || !Array.isArray(result.diagnostics))
+    // Three app modules, a starter preview and two sets of three translations.
+    if (result.scope !== "full" || result.files !== 10 || !Array.isArray(result.diagnostics))
       throw new Error("Expected a full consumer check. Received " + JSON.stringify(result))
     return result
   }
   const rejected = check("rejected", 1)
-  for (const [file, rule] of [
+  for (const [file, rule, key] of [
     ["src/controls.ts", "raw-control"],
     ["src/controls.ts", "copy-length"],
-    ["locales/en.json", "copy-length"],
+    ["src/controls.ts", "raw-surface"],
+    ["src/controls.ts", "duplicate-component"],
+    ["src/controls.ts", "noncanonical-import"],
+    ["locales/en.json", "copy-length", "action"],
+    ["locales/fr.json", "copy-placeholder", "heading"],
   ]) {
     if (
       !rejected.diagnostics.some(
-        (d) => d.file === file && d.rule === rule && d.severity === "error",
+        (d) =>
+          d.file === file && d.rule === rule && d.severity === "error" && (!key || d.key === key),
       )
     )
       throw new Error(`Missing ${rule} in ${file}. Received ${JSON.stringify(rejected)}`)
@@ -161,7 +193,7 @@ function checkConsumer(app, flick) {
   if (corrected.diagnostics.length)
     throw new Error("Expected a clean check of the same consumer files.")
   console.log(
-    `Guard caught a raw button and long source and locale labels · ${corrected.files} files clean after correction`,
+    `Guard caught ${rejected.diagnostics.length} control, component and copy issues · ${corrected.files} corrected files clean`,
   )
   return { rejected, corrected }
 }
@@ -211,7 +243,15 @@ async function production(app, local) {
   const bundle = inspectBundle(result, app)
   if (bundle.violations.length)
     throw new Error("Unexpected modules: " + bundle.violations.join(", "))
-  for (const id of ["@flick/ui/dist/button.js", "@flick/ui/dist/styles.css", "flick.theme.css"]) {
+  for (const id of [
+    "@flick/ui/dist/button.js",
+    "@flick/ui/dist/styles.css",
+    "@flick/ui/dist/locale.js",
+    "@flick/ui/dist/money.js",
+    "flick.theme.css",
+    "flick.locale.ts",
+    ...languages.map((tag) => "locales/" + tag + ".json"),
+  ]) {
     if (!bundle.modules.includes(id)) throw new Error("Missing production module " + id)
   }
   if (!bundle.css.bytes) throw new Error("Empty production CSS.")
@@ -232,7 +272,6 @@ if (!values["pack-only"]) {
   try {
     const local = install(app, packages)
     const flick = join(app, "node_modules/.bin/flick")
-    scaffold(app, flick)
     const guard = checkConsumer(app, flick)
     const typescript = declarations(app)
     const vite = await production(app, local)

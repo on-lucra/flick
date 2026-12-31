@@ -1,1 +1,8 @@
-{ "action": "Reset my dinner order to one serving" }
+{
+  "title": "Dinner order",
+  "heading": "Dinner for {count}",
+  "subtotal": "Meal subtotal",
+  "gift": "Gift balance",
+  "addAction": "Add guest",
+  "action": "Reset my dinner order to one guest"
+}

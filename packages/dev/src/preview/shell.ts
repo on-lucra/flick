@@ -11,6 +11,7 @@ const list = element("cases")
 const title = element("title")
 const size = element<HTMLSelectElement>("size")
 const mode = element<HTMLSelectElement>("mode")
+const locale = element<HTMLSelectElement>("locale")
 const reset = element<HTMLButtonElement>("reset")
 const open = element<HTMLAnchorElement>("open")
 const board = element("board")
@@ -62,8 +63,24 @@ function viewport() {
 new ResizeObserver(viewport).observe(board)
 viewport()
 
+function frameOptions() {
+  const options = new URLSearchParams({ mode: mode.value })
+  const language = locale.value || params.get("locale")
+  if (language) options.set("locale", language)
+  for (const key of ["textScale", "motion"]) {
+    const value = params.get(key)
+    if (value) options.set(key, value)
+  }
+  return options
+}
+
 function syncUrl() {
-  const options = new URLSearchParams({ case: current, mode: mode.value })
+  const options = frameOptions()
+  const view = frame.contentWindow
+  const query = "?browse=1&" + options
+  if (view?.__flickBrowse && view.location.search !== query)
+    view.history.replaceState(null, "", query)
+  options.set("case", current)
   if (current) open.href = "/__flick/frame?" + options
   options.set("size", size.value)
   if (location.search !== "?" + options) history.replaceState(null, "", "?" + options)
@@ -77,6 +94,10 @@ mode.onchange = () => {
   const html = frame.contentDocument?.documentElement
   if (html) html.dataset.flickMode = mode.value
   syncUrl()
+}
+locale.onchange = () => {
+  if (current && names.includes(current)) select(current)
+  else syncUrl()
 }
 
 function mark(state: "loading" | "ready" | "error", message?: string) {
@@ -120,7 +141,7 @@ function select(name: string) {
   }
   if (library.hasAttribute("data-open")) drawer(false)
   mark("loading")
-  browser.select(name)
+  browser.select(name, locale.value)
   element("source").textContent = frame.contentWindow?.__flickSource ?? ""
 }
 
@@ -162,6 +183,10 @@ function connect() {
   if (api && api !== browser) {
     browser = api
     view.document.documentElement.dataset.flickMode = mode.value
+    locale.replaceChildren(...api.languages.map((tag) => new Option(tag, tag)))
+    locale.value = view.document.documentElement.lang
+    for (const control of document.querySelectorAll<HTMLElement>("[data-languages]"))
+      control.hidden = api.languages.length < 2
     // Put groups with a default view before secondary examples.
     names = (view.__flickCases ?? []).toSorted(
       (a, b) => Number(b.endsWith("/default")) - Number(a.endsWith("/default")),
@@ -204,7 +229,7 @@ frame.onload = () => {
   frame.contentWindow?.addEventListener("flickchange", connect)
   connect()
 }
-frame.src = "/__flick/frame?browse=1&mode=" + mode.value
+frame.src = "/__flick/frame?browse=1&" + frameOptions()
 
 function cycle(control: HTMLSelectElement) {
   control.selectedIndex = (control.selectedIndex + 1) % control.length
@@ -245,5 +270,6 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "R") reset.click()
     if (event.key === "V") cycle(size)
     if (event.key === "M") cycle(mode)
+    if (event.key === "L" && locale.length > 1) cycle(locale)
   }
 })

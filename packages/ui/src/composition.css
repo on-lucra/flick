@@ -1,0 +1,101 @@
+.fl-identity,
+.fl-facts,
+.fl-action-bar,
+.fl-action-buttons {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.fl-identity,
+.fl-facts > div,
+.fl-action-bar,
+.fl-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fl-space-sm) calc(var(--fl-space-sm) + var(--fl-space-xs));
+}
+
+:where(.fl-identity, .fl-facts > div, .fl-action-bar, .fl-action-buttons) > * {
+  max-inline-size: 100%;
+}
+
+.fl-identity-name {
+  flex: 1 1 6em;
+  min-inline-size: 0;
+  line-height: 1.4;
+}
+
+.fl-identity-name > strong {
+  display: block;
+  font-weight: 600;
+}
+
+.fl-identity-name > small,
+.fl-action-status {
+  display: block;
+  color: var(--fl-muted);
+  font-size: var(--fl-type-sm);
+}
+
+.fl-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--fl-space-sm) + var(--fl-space-xs));
+  margin: 0;
+  font-size: var(--fl-type-sm);
+}
+
+.fl-facts > div {
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--fl-space-xs) var(--fl-space-md);
+}
+
+.fl-facts > div > dt {
+  color: var(--fl-muted);
+}
+
+.fl-facts > div > dd {
+  margin: 0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.fl-action-bar,
+.fl-action-buttons {
+  justify-content: flex-end;
+}
+
+.fl-action-bar {
+  inline-size: 100%;
+  container: fl-action-bar / inline-size;
+}
+
+.fl-action-status {
+  flex: 1 1 auto;
+}
+
+/* Keep a live region mounted without reserving an empty row. */
+.fl-action-status:empty {
+  position: absolute;
+}
+
+.fl-action-buttons {
+  gap: var(--fl-space-sm);
+}
+
+@container fl-action-bar (inline-size <= 22rem) {
+  .fl-action-buttons {
+    flex-basis: 100%;
+  }
+
+  .fl-action-buttons > .fl-button:not(.fl-icon-button),
+  .fl-action-buttons > .fl-confirm {
+    flex-grow: 1;
+  }
+
+  .fl-action-buttons > .fl-confirm > .fl-button {
+    inline-size: 100%;
+  }
+}

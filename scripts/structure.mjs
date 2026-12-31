@@ -1,5 +1,4 @@
-import { existsSync, readFileSync, realpathSync } from "node:fs"
-import { globSync } from "node:fs"
+import { existsSync, globSync, readFileSync, realpathSync } from "node:fs"
 import { dirname, relative, resolve } from "node:path"
 
 const text = (path) => readFileSync(path, "utf8")
@@ -11,9 +10,14 @@ function checkLinks() {
   const errors = []
   for (const file of docs) {
     const source = text(file).replace(/^\x60{3}.*?^\x60{3}[^\n]*/gmsu, "")
-    for (const [, image, label, url] of source.matchAll(
-      /(!?)\[([^\]\n]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/gu,
-    )) {
+    const links = [...source.matchAll(/(!?)\[([^\]\n]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/gu)]
+    for (const [tag, name] of source.matchAll(/<(img|source)\b[^>]*>/giu)) {
+      const url = /\bsrc(?:set)?="([^"]+)"/iu.exec(tag)?.[1]
+      const alt = name === "source" ? name : /\balt="([^"]+)"/iu.exec(tag)?.[1]
+      if (url) links.push([tag, "!", alt ?? "", url])
+      else errors.push(file + " · missing image path")
+    }
+    for (const [, image, label, url] of links) {
       if (image && !label.trim()) errors.push(file + " · write alt text for " + url)
       if (url.startsWith("https://") && !image) continue
       const [path] = decodeURIComponent(url).split(/[?#]/u)
@@ -68,9 +72,12 @@ async function coverage() {
   for (const file of globSync("examples/{ledger,fieldnotes}/src/**/*.{ts,tsx}")) {
     const { module, errors } = parseSync(file, text(file))
     if (errors.length) throw new Error(file + " · " + errors[0].message)
-    for (const statement of module.staticImports) {
-      if (!["@flick/ui", "@flick/ui/button"].includes(statement.moduleRequest.value)) continue
-      for (const entry of statement.entries) if (!entry.isType) used.add(entry.importName.name)
+    for (const statement of [...module.staticImports, ...module.staticExports]) {
+      for (const entry of statement.entries) {
+        const source = (entry.moduleRequest ?? statement.moduleRequest)?.value
+        if (["@flick/ui", "@flick/ui/button"].includes(source) && !entry.isType)
+          used.add(entry.importName.name)
+      }
     }
   }
   const missing = names.filter((name) => name !== "Unsafe" && !used.has(name))

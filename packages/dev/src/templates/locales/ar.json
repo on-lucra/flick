@@ -1,0 +1,23 @@
+{
+  "heading": "الأرصدة",
+  "language.label": "اللغة",
+  "currency.label": "الحساب",
+  "badge": "نشط",
+  "account.label": "حساب ·· {ending}",
+  "available.label": "الرصيد المتاح",
+  "incoming.label": "الوارد",
+  "outgoing.label": "المصروفات",
+  "updated.label": "آخر تحديث",
+  "action.details": "عرض الحركات",
+  "action.close": "إخفاء الحركات",
+  "activity.one": "{count} حركة",
+  "activity.two": "حركتان",
+  "activity.other": "{count} حركة",
+  "precision.heading": "أرصدة الحسابات",
+  "deposit.label": "إيداع",
+  "refund.label": "رد مبلغ",
+  "adjustment.label": "تسوية",
+  "balance.label": "الرصيد",
+  "activity.few": "{count} حركات",
+  "activity.many": "{count} حركة"
+}

@@ -106,17 +106,17 @@ export function properties(context: Context, node: ESTree.Argument | undefined) 
 }
 
 /** Resolve imported bindings, including a renamed or destructured namespace member. */
-export function component(
+export function importedSymbol(
   context: Context,
   expression: ESTree.Expression,
   depth = 0,
-): string | undefined {
+): { from: string; name: string } | undefined {
   if (depth > 5) return
   const callee = resolve(context, expression)
   function property(base: ESTree.Expression, key: string | undefined) {
     if (!key) return
-    const path = component(context, base, depth + 1)
-    if (path !== undefined) return path ? path + "." + key : key
+    const symbol = importedSymbol(context, base, depth + 1)
+    if (symbol) return { from: symbol.from, name: symbol.name ? symbol.name + "." + key : key }
   }
   if (callee?.type === "MemberExpression")
     return property(callee.object, nameOf(callee.property, callee.computed))
@@ -140,14 +140,11 @@ export function component(
   }
   if (binding?.type !== "ImportSpecifier" && binding?.type !== "ImportNamespaceSpecifier") return
   const source = binding.parent
-  if (
-    source.type !== "ImportDeclaration" ||
-    source.importKind === "type" ||
-    !/^@flick\/ui(?:\/|$)/.test(source.source.value)
-  )
-    return
-  if (binding.type === "ImportNamespaceSpecifier") return ""
-  if (binding.importKind !== "type") return nameOf(binding.imported)
+  if (source.type !== "ImportDeclaration" || source.importKind === "type") return
+  const from = source.source.value
+  if (binding.type === "ImportNamespaceSpecifier") return { from, name: "" }
+  const name = nameOf(binding.imported)
+  if (name && binding.importKind !== "type") return { from, name }
 }
 
 function isBuilder(context: Context, node: ESTree.Expression): boolean {

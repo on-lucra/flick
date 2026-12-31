@@ -1,9 +1,12 @@
-html[data-flick-theme="ledger"] body {
+body:has(> #app) {
   margin: 0;
 }
 
+#ledger {
+  container: ledger / inline-size;
+}
+
 .ledger-frame {
-  --ticket-radius: calc(2 * var(--fl-radius));
   --ledger-tint: color-mix(in srgb, var(--fl-accent) 7%, var(--fl-surface));
   --ledger-edge: 1px solid var(--fl-line);
   inline-size: min(100%, 72rem);
@@ -46,7 +49,7 @@ html[data-flick-theme="ledger"] body {
 .ledger-outstanding {
   flex-wrap: wrap;
   color: var(--fl-muted);
-  font-size: 0.875rem;
+  font-size: var(--fl-type-sm);
   font-weight: 500;
 }
 
@@ -70,16 +73,17 @@ html[data-flick-theme="ledger"] body {
 }
 
 .ledger-heading h1 {
+  font-size: clamp(var(--fl-type-display), 3cqi, 2.25rem);
   letter-spacing: -0.045em;
 }
 
-.ledger-amount {
-  font-variant-numeric: tabular-nums;
+.ledger-outstanding .fl-money,
+.ledger-total {
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 
-.ledger-outstanding .ledger-amount {
+.ledger-outstanding .fl-money {
   margin-inline-start: var(--fl-space-sm);
   padding-inline-start: var(--fl-space-md);
   color: var(--fl-text);
@@ -104,104 +108,45 @@ html[data-flick-theme="ledger"] body {
   display: contents;
 }
 
-.ledger-tools,
+#ledger-tools,
 .ledger-update,
 .ledger-columns,
-.ledger-row,
-.ledger-no-results,
-.ledger-state {
+.ledger-row {
   grid-column: 1;
-  background: var(--fl-surface);
-  border-inline: var(--ledger-edge);
-  border-block-end: var(--ledger-edge);
 }
 
-.ledger-tools,
-.ledger-state {
-  border-block-start: var(--ledger-edge);
-  border-start-start-radius: var(--ticket-radius);
-  border-start-end-radius: var(--ticket-radius);
+#ledger-tools {
+  margin-block-end: var(--fl-space-md);
 }
 
-.ledger-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--fl-space-md);
-  padding: var(--fl-space-md) var(--fl-space-lg);
-}
-
-.ledger-tools .fl-button-group {
-  gap: var(--fl-space-xs);
-  padding: var(--fl-space-xs);
-  background: var(--fl-inset);
-  border-radius: calc(var(--fl-radius) + var(--fl-space-xs));
-}
-
-.ledger-tools .fl-button {
-  padding-inline: var(--fl-space-md);
-  color: var(--fl-muted);
-  font-weight: 600;
-  font-size: 0.8125rem;
-}
-
-.ledger-tools .fl-button[aria-pressed="true"] {
-  color: var(--fl-text);
-  border-color: var(--fl-line);
-  background: var(--fl-surface);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--fl-text) 8%, transparent);
-}
-
-.ledger-tools .fl-field {
-  inline-size: min(100%, 13rem);
-}
-
-.ledger-frame .fl-input {
-  font-size: 0.875rem;
-}
-
-@media (any-pointer: coarse) {
-  .ledger-frame .fl-input {
-    font-size: 1rem;
-  }
+#ledger-tools > :last-child {
+  inline-size: min(100%, 14rem);
 }
 
 .ledger-row,
 .ledger-columns {
   display: grid;
-  grid-template-columns: var(--fl-control) minmax(0, 1fr) 4.5rem 6.5rem 7rem var(--fl-control);
+  grid-template-columns: minmax(0, 1fr) 6rem 6.5rem 7rem var(--fl-control);
   column-gap: var(--fl-space-md);
   align-items: center;
   padding-inline: var(--fl-space-lg) var(--fl-space-md);
+  border-block-end: var(--ledger-edge);
 }
 
 .ledger-columns {
-  grid-template-areas: "recipient recipient date status total .";
   padding-block: var(--fl-space-sm);
   color: var(--fl-muted);
-  font-size: 0.75rem;
+  font-size: var(--fl-type-xs);
   font-weight: 500;
 }
 
 .ledger-row {
-  grid-template-areas:
-    "mark recipient date status total toggle"
-    "mark reference date status total toggle";
   padding-block: var(--fl-space-md);
-  font-size: 0.9375rem;
+  font-size: var(--fl-type-body);
   position: relative;
 }
 
-.ledger-entry:last-of-type .ledger-row,
-.ledger-no-results,
-.ledger-state {
-  border-end-start-radius: var(--ticket-radius);
-  border-end-end-radius: var(--ticket-radius);
-}
-
 .ledger-mark {
-  grid-area: mark;
   display: grid;
   place-items: center;
   inline-size: var(--fl-control);
@@ -236,42 +181,18 @@ html[data-flick-theme="ledger"] body {
   background: color-mix(in srgb, currentColor 10%, var(--fl-surface));
 }
 
-.ledger-recipient {
-  grid-area: recipient;
-}
-
-.ledger-row .ledger-recipient {
-  align-self: end;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
 .ledger-reference {
-  grid-area: reference;
-  align-self: start;
   color: var(--fl-muted);
-  font-size: 0.75rem;
+  font-size: var(--fl-type-sm);
   font-variant-numeric: tabular-nums;
 }
 
-.ledger-due {
-  grid-area: date;
-  color: var(--fl-muted);
-}
-
-.ledger-status {
-  grid-area: status;
-}
-
-.ledger-status .fl-badge {
+.ledger-row .fl-badge {
   background: color-mix(in srgb, currentColor 8%, var(--fl-surface));
-  font-weight: 600;
-  font-size: 0.75rem;
   border-radius: var(--fl-space-xl);
-  padding-inline: var(--fl-space-sm);
 }
 
-.ledger-status .fl-badge::before {
+.ledger-row .fl-badge::before {
   content: "";
   display: inline-block;
   inline-size: 0.45em;
@@ -283,16 +204,12 @@ html[data-flick-theme="ledger"] body {
 }
 
 .ledger-total {
-  grid-area: total;
   text-align: end;
 }
 
 .ledger-row .fl-icon-button {
-  grid-area: toggle;
   justify-self: center;
   color: var(--fl-muted);
-  border: none;
-  box-shadow: none;
   transform: none;
 }
 
@@ -320,22 +237,10 @@ html[data-flick-theme="ledger"] body {
 }
 
 .ledger-prompt,
-.ledger-state,
-.ledger-no-results {
-  padding: var(--fl-space-xl);
-}
-
-.ledger-prompt,
 .ledger-slip {
   grid-column: 2;
   grid-row: 1 / -1;
   align-self: start;
-  border-radius: var(--ticket-radius);
-  background: var(--fl-surface);
-}
-
-.ledger-slip {
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--fl-text) 7%, transparent);
 }
 
 .ledger-value {
@@ -361,12 +266,12 @@ html[data-flick-theme="ledger"] body {
 }
 
 .ledger-slip-id {
-  font-size: 0.75rem;
+  font-size: var(--fl-type-xs);
   font-weight: 600;
   letter-spacing: 0.1em;
 }
 
-.ledger-value .ledger-amount {
+.ledger-value .fl-money {
   font-family: var(--fl-display);
   font-size: clamp(2rem, 3.2vw, 2.375rem);
   font-weight: 500;
@@ -380,80 +285,18 @@ html[data-flick-theme="ledger"] body {
   font-size: 0.9375rem;
 }
 
-.ledger-details {
-  padding: var(--fl-space-xl);
-  border: var(--ledger-edge);
-  border-block-start: 0;
-  border-end-start-radius: inherit;
-  border-end-end-radius: inherit;
-}
-
-.ledger-details h2 {
-  font-size: 1.125rem;
-  letter-spacing: -0.02em;
-}
-
-.ledger-facts {
-  display: grid;
-  gap: var(--fl-space-lg);
-  border-block-end: 1px dashed var(--fl-line);
-  padding-block-end: var(--fl-space-lg);
-  margin: 0;
-}
-
-.ledger-detail {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--fl-space-sm);
-  font-size: 0.875rem;
-}
-
-.ledger-detail dt {
-  color: var(--fl-muted);
-}
-
-.ledger-detail dd {
-  margin: 0;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.ledger-memo {
-  display: grid;
-  gap: var(--fl-space-md);
-}
-
-.ledger-memo .fl-field {
-  gap: var(--fl-space-sm);
-}
-
-.ledger-memo .fl-button {
-  flex: 1 1 auto;
-}
-
-.ledger-details .fl-confirm > .fl-button {
-  inline-size: 100%;
-  padding-block: var(--fl-space-md);
-}
-
 .ledger-update {
   padding: var(--fl-space-sm) var(--fl-space-lg);
-}
-
-.ledger-feedback:not(:empty) {
-  margin-block-end: var(--fl-space-md);
-  border-radius: var(--fl-radius);
 }
 
 .ledger-feedback,
 .ledger-update {
   color: var(--fl-positive);
-  font-size: 0.875rem;
+  font-size: var(--fl-type-sm);
   font-weight: 600;
 }
 
-@media (width < 66rem) {
+@container ledger (inline-size < 66rem) {
   .ledger-frame {
     padding-inline: var(--fl-space-lg);
   }
@@ -462,20 +305,16 @@ html[data-flick-theme="ledger"] body {
     column-gap: var(--fl-space-lg);
   }
 
-  .ledger-tools {
-    padding-inline: var(--fl-space-md);
-  }
-
   .ledger-row,
   .ledger-columns {
     column-gap: var(--fl-space-sm);
     padding-inline: var(--fl-space-md) var(--fl-space-sm);
-    grid-template-columns: var(--fl-control) minmax(0, 1fr) 4rem 5.75rem 6rem var(--fl-control);
+    grid-template-columns: minmax(0, 1fr) 5rem 6rem 6rem var(--fl-control);
   }
 }
 
 /* Each slip follows its selected row in source order, even in the two-column view. */
-@media (width < 57rem) {
+@container ledger (inline-size < 57rem) {
   .ledger-book {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
@@ -496,13 +335,23 @@ html[data-flick-theme="ledger"] body {
   }
 }
 
-@media (38rem <= width < 57rem) {
-  .ledger-slip {
+@container ledger (38rem <= inline-size < 57rem) {
+  .ledger-slip > article {
     display: grid;
     grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
   }
 
+  .ledger-slip > article > :first-child {
+    grid-row: 1 / 3;
+    border-end-start-radius: inherit;
+  }
+
+  .ledger-slip > article > :last-child {
+    border-end-start-radius: 0;
+  }
+
   .ledger-value {
+    block-size: 100%;
     align-content: start;
     border-start-end-radius: 0;
     border-end-start-radius: inherit;
@@ -513,15 +362,9 @@ html[data-flick-theme="ledger"] body {
     inset-inline-start: 15%;
     inset-block-start: 38%;
   }
-
-  .ledger-details {
-    border-block-start: var(--ledger-edge);
-    border-start-end-radius: inherit;
-    border-end-start-radius: 0;
-  }
 }
 
-@media (width < 38rem) {
+@container ledger (inline-size < 38rem) {
   .ledger-frame {
     padding-inline: var(--fl-space-md);
   }
@@ -545,66 +388,46 @@ html[data-flick-theme="ledger"] body {
     padding: var(--fl-space-lg) var(--fl-space-sm);
   }
 
-  .ledger-heading h1 {
-    font-size: 1.75rem;
-  }
-
   .ledger-outstanding {
     font-size: 0.8125rem;
   }
 
-  .ledger-outstanding .ledger-amount {
-    font-size: 0.875rem;
+  .ledger-outstanding .fl-money {
+    font-size: var(--fl-type-sm);
   }
 
-  .ledger-tools {
-    flex-direction: column;
-    gap: var(--fl-space-sm);
-  }
-
-  .ledger-tools .fl-button-group,
-  .ledger-tools .fl-field {
+  #ledger-tools > :first-child,
+  #ledger-tools > :last-child {
     inline-size: 100%;
   }
 
-  .ledger-tools .fl-button {
-    flex: auto;
-    padding-inline: var(--fl-space-sm);
-  }
-
   .ledger-row {
-    font-size: 0.875rem;
-    grid-template-areas:
-      "mark recipient total toggle"
-      "mark date status toggle";
-    grid-template-columns: var(--fl-control) minmax(0, 1fr) auto auto;
+    font-size: var(--fl-type-sm);
+    grid-template-columns: minmax(0, 1fr) auto auto;
     row-gap: var(--fl-space-xs);
   }
 
-  .ledger-status {
+  .ledger-row .fl-identity,
+  .ledger-row .fl-icon-button {
+    grid-row: 1 / 3;
+  }
+
+  .ledger-row .fl-icon-button {
+    grid-column: 3;
+  }
+
+  .ledger-row .fl-badge {
+    grid-row: 2;
+    grid-column: 2;
     justify-self: end;
   }
 
-  .ledger-due {
-    font-size: 0.8125rem;
-  }
-
-  .ledger-value,
-  .ledger-details {
+  .ledger-value {
     padding: var(--fl-space-lg);
-  }
-
-  .ledger-details .fl-stack {
-    gap: var(--fl-space-md);
-  }
-
-  .ledger-facts {
-    gap: var(--fl-space-sm);
-    padding-block-end: var(--fl-space-md);
   }
 }
 
-@media (width < 22rem) {
+@container ledger (inline-size < 22rem) {
   .ledger-frame {
     padding-inline: var(--fl-space-sm);
   }
@@ -612,18 +435,49 @@ html[data-flick-theme="ledger"] body {
   .ledger-mark {
     display: none;
   }
+}
+
+/* At high text magnification an amount needs its own line. */
+@container ledger (inline-size < 18rem) {
+  .ledger-masthead .fl-cluster > :last-child {
+    display: none;
+  }
+
+  .ledger-company,
+  .ledger-outstanding .fl-money {
+    border-inline-start: none;
+    margin-inline-start: 0;
+    padding-inline-start: 0;
+  }
 
   .ledger-row {
-    grid-template-areas: "recipient total toggle" "date status toggle";
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: var(--fl-space-sm);
   }
 
-  .ledger-tools .fl-button {
-    font-size: 0.75rem;
+  .ledger-row .fl-identity {
+    grid-area: 1 / 1 / 2 / -1;
   }
 
-  .ledger-value,
-  .ledger-details {
+  .ledger-row .fl-icon-button {
+    grid-area: 2 / 2 / 4 / 3;
+  }
+
+  .ledger-row .fl-badge {
+    grid-area: 3 / 1;
+    justify-self: start;
+  }
+
+  .ledger-total {
+    grid-area: 2 / 1;
+    text-align: start;
+  }
+
+  .ledger-value {
     padding-inline: var(--fl-space-md);
+  }
+
+  .ledger-value .fl-money {
+    font-size: min(2rem, 16cqi);
   }
 }

@@ -55,6 +55,8 @@ export function builder(context: Context, node: ESTree.CallExpression) {
       : undefined
   return {
     tag,
+    root: base,
+    data: tag === "time" || (tag === "data" && !!literal(context, all.get("value"))?.trim()),
     custom:
       node.parent.type === "MemberExpression" && node.parent.object === node ? undefined : custom,
     role: roleFor(tag, role ?? (custom ? "button" : undefined), literal(context, all.get("class"))),

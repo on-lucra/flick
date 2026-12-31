@@ -1,0 +1,20 @@
+{
+  "heading": "Soldes",
+  "language.label": "Langue",
+  "currency.label": "Compte",
+  "badge": "Actif",
+  "account.label": "Compte ·· {ending}",
+  "available.label": "Disponible",
+  "incoming.label": "Reçus",
+  "outgoing.label": "Dépenses",
+  "updated.label": "Mise à jour",
+  "action.details": "Voir les opérations",
+  "action.close": "Masquer les opérations",
+  "activity.one": "{count} opération",
+  "activity.other": "{count} opérations",
+  "precision.heading": "Soldes des comptes",
+  "deposit.label": "Dépôt",
+  "refund.label": "Remboursement",
+  "adjustment.label": "Ajustement",
+  "balance.label": "Solde"
+}

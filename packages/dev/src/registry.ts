@@ -18,12 +18,23 @@ const stress = "Theme/stress"
 const guides = {
   Screen: {
     preview: stress,
-    purpose: "Set a page’s theme, language, direction and color mode.",
-    props: "theme, mode, dir, lang, as, label and children",
-    example:
-      'Screen(h, { as: "section", mode: "dark", dir: "rtl", lang: "ar", label: "الحدود" }, limits)',
-    keywords: ["layout", "page root", "theme scope", "dark mode", "rtl", "light", "locale"],
-    constraints: ["Use a section for nested scopes. Omit mode to inherit the parent’s setting."],
+    purpose: "Place a page and set its theme, language, direction and color mode.",
+    props: "placement (flow or center), padding, theme, mode, dir, lang, as, label and children",
+    example: 'Screen(h, { placement: "center", padding: "lg" }, editor)',
+    keywords: [
+      "layout",
+      "center screen",
+      "center form",
+      "page root",
+      "theme scope",
+      "dark mode",
+      "rtl",
+      "light",
+      "locale",
+    ],
+    constraints: [
+      "Use flow for long pages and center for a focused task. Use as section for nested scopes.",
+    ],
     related: ["Container", "Section"],
   },
   Container: {
@@ -63,10 +74,10 @@ const guides = {
     related: ["Inline", "ButtonGroup", "Spacer"],
   },
   Grid: {
-    preview: statement,
+    preview: editor,
     purpose: "Lay out equal columns that reflow on narrow screens.",
     props: "columns (1–4 or auto), gap, padding and children",
-    example: 'Grid(h, { columns: 2, gap: "lg" }, deposits, payments)',
+    example: 'Grid(h, { columns: 2, gap: "2xl" }, template, delivery)',
     keywords: ["layout", "responsive columns", "responsive grid", "tiles", "auto fit", "dashboard"],
     constraints: ["Set a column count or use auto. Keep each child usable in one column."],
     related: ["Split", "Stack"],
@@ -91,8 +102,7 @@ const guides = {
     preview: statement,
     purpose: "Make a named region within a page.",
     props: "label or labelledBy, gap, padding and children",
-    example:
-      'Section(h, { labelledBy: "activity" }, Heading(h, { id: "activity", level: 2, text: "Activity" }), entries)',
+    example: 'Section(h, { labelledBy: "statement-activity" }, heading, entries)',
     keywords: ["layout", "landmark", "region", "content group", "semantic section"],
     constraints: ["Point labelledBy at a visible heading in the same document."],
     related: ["Heading", "Stack", "SettingsGroup"],
@@ -117,9 +127,9 @@ const guides = {
     preview: statement,
     purpose: "Push items apart or reserve a named gap.",
     props: "optional size",
-    example: "Cluster(h, {}, title, Spacer(h, {}), action)",
+    example: "Spacer(h, {})",
     keywords: ["layout", "space", "flex grow", "push apart", "push right", "gap"],
-    constraints: ["Omit size to grow in a flex row. Use a parent gap for regular rhythm."],
+    constraints: ["Place between a title and an action in a flex row. Omit size to fill the gap."],
     related: ["Cluster", "Stack"],
   },
   Text: {
@@ -127,7 +137,7 @@ const guides = {
     purpose: "Display body copy, a caption or a numeric value.",
     props: "text, role (body, caption, label or metric) and tone",
     example: 'Text(h, { text: "Account ending 8216", role: "caption", tone: "muted" })',
-    keywords: ["typography", "paragraph", "body text", "caption", "muted", "amount", "copy"],
+    keywords: ["typography", "paragraph", "body text", "caption", "muted", "copy"],
     constraints: ["Use Heading for hierarchy and Label for an associated form label."],
     related: ["Heading", "Label", "Metric"],
   },
@@ -135,7 +145,7 @@ const guides = {
     preview: statement,
     purpose: "Give a page or section an explicit heading level.",
     props: "text, level (1–6) and optional id",
-    example: 'Heading(h, { level: 2, id: "activity", text: "Activity" })',
+    example: 'Heading(h, { level: 2, id: "statement-activity", text: "Activity" })',
     keywords: ["typography", "title", "h1", "h2", "subtitle", "section heading"],
     constraints: ["Follow the document outline when choosing a level."],
     related: ["PageHeader", "Section", "Text"],
@@ -144,7 +154,7 @@ const guides = {
     preview: statement,
     purpose: "Navigate to a destination or jump to a section.",
     props: "label, href and optional current",
-    example: 'Link(h, { label: "View activity", href: "#activity" })',
+    example: 'Link(h, { label: "View activity", href: "#statement-lines" })',
     keywords: ["navigation", "anchor", "jump link", "href", "url", "navigate"],
     constraints: ["Give the destination a meaningful name. Use Button for a state change."],
     related: ["Breadcrumbs", "Button"],
@@ -154,7 +164,7 @@ const guides = {
     purpose: "Connect a visible name to a labelable element such as an output.",
     props: "text and htmlFor",
     example:
-      'Stack(h, {}, Label(h, { text: "Closing balance", htmlFor: "total" }), h.output.id("total").children("$240.00"))',
+      'h.div.children(Label(h, { text: "Transactions shown", htmlFor: "count" }), h.output.id("count").children("4 of 12"))',
     keywords: ["typography", "form field label", "accessible name", "output", "association"],
     constraints: ["Match htmlFor to one unique id. Flick fields already include a label."],
     related: ["TextField", "Text"],
@@ -163,7 +173,7 @@ const guides = {
     preview: statement,
     purpose: "Separate two groups with a thematic break.",
     props: "optional id",
-    example: "Stack(h, {}, totals, Divider(h), entries)",
+    example: "Divider(h)",
     keywords: ["layout", "typography", "separator", "horizontal rule", "line", "hr"],
     constraints: ["Use a gap when the groups need only visual space."],
     related: ["Stack", "Section"],
@@ -201,17 +211,34 @@ const guides = {
     preview: editor,
     purpose: "Group buttons that act on the same content.",
     props: "label and button children",
-    example: 'ButtonGroup(h, { label: "Reminder actions" }, undo, save)',
+    example: 'ButtonGroup(h, { label: "Edit history" }, undo, redo)',
     keywords: ["action", "button row", "toolbar", "group actions", "related buttons"],
     constraints: ["Name the group and give each child its own action label."],
-    related: ["Button", "IconButton", "Cluster"],
+    related: ["Button", "IconButton", "ActionBar"],
+  },
+  ActionBar: {
+    preview: editor,
+    purpose: "Keep a primary action, a secondary action and feedback together at narrow widths.",
+    props: "primary content, optional secondary content, status as text or content, id",
+    example: 'ActionBar(h, { primary: save, secondary: editActions, status: "Unsaved changes" })',
+    keywords: [
+      "action",
+      "form actions",
+      "save and cancel",
+      "footer actions",
+      "action row",
+      "button bar",
+      "save status",
+    ],
+    constraints: ["Pass real controls as actions. Status has its own live region."],
+    related: ["Card", "Button", "ButtonGroup"],
   },
   TextField: {
     preview: editor,
     purpose: "Edit a single line of text and show validation feedback.",
     props: "id, label, value, onInput, type, hint, error and required",
     example:
-      'TextField(h, { id: "subject", label: "Subject", value: model.subject, onInput: value => Edit.Subject({ value }) })',
+      'TextField(h, { id: "reminder-subject", label: "Subject", value: draft.subject, onInput: value => Edit.Subject({ value }) })',
     keywords: [
       "field",
       "form",
@@ -234,7 +261,7 @@ const guides = {
     purpose: "Edit a longer message across multiple lines.",
     props: "id, label, value, onInput, rows, hint and error",
     example:
-      'TextArea(h, { id: "body", label: "Message", value: model.body, rows: 3, onInput: value => Edit.Body({ value }) })',
+      'TextArea(h, { id: "reminder-body", label: "Message", value: draft.body, rows: 4, onInput: value => Edit.Body({ value }) })',
     keywords: [
       "field",
       "form",
@@ -272,7 +299,7 @@ const guides = {
     purpose: "Choose one option from a compact dropdown.",
     props: "id, label, value, options and onChange",
     example:
-      'Select(h, { id: "schedule", label: "Schedule", options: schedules, value: model.schedule, onChange: value => Edit.Schedule({ value }) })',
+      'Select(h, { id: "reminder-schedule", label: "Schedule", options: schedules, value: draft.schedule, onChange: value => Edit.Schedule({ value }) })',
     keywords: [
       "field",
       "form",
@@ -293,7 +320,7 @@ const guides = {
     purpose: "Include or exclude an independent option.",
     props: "id, label, checked and onChange",
     example:
-      'Checkbox(h, { id: "copy", label: "Send me a copy", checked: model.copy, onChange: checked => Edit.Copy({ checked }) })',
+      'Checkbox(h, { id: "reminder-copy", label: "Send me a copy", checked: draft.copy, onChange: checked => Edit.Copy({ checked }) })',
     keywords: [
       "field",
       "form",
@@ -319,29 +346,101 @@ const guides = {
   },
   RadioGroup: {
     preview: editor,
-    purpose: "Show mutually exclusive choices in a list.",
-    props: "id, label, value, options and onChange",
+    purpose: "Choose one option from a list or a compact segmented control.",
+    props: "id, label, value, options, onChange, presentation (list or segmented), hideLabel",
     example:
-      'RadioGroup(h, { id: "delivery", label: "Delivery", value: model.delivery, options: channels, onChange: value => Edit.Delivery({ value }) })',
+      'RadioGroup(h, { id: "reminder-delivery", label: "Channel", presentation: "segmented", value: draft.delivery, options: channels, onChange: value => Edit.Delivery({ value }) })',
     keywords: [
       "field",
       "form",
       "radio buttons",
+      "segmented control",
+      "filter rail",
       "choose one",
       "single choice",
       "exclusive options",
     ],
-    constraints: ["Give the group one visible name and every option a unique value."],
-    related: ["Select", "Checkbox"],
+    constraints: ["Keep a label even when visually hidden. Use Tabs to switch panels."],
+    related: ["Select", "Checkbox", "Tabs"],
   },
   Card: {
-    preview: balances,
-    purpose: "Group a self-contained summary on a distinct surface.",
-    props: "padding, gap, id and children",
-    example: 'Card(h, { padding: "lg" }, total, progress)',
-    keywords: ["surface", "panel", "box", "summary", "tile", "group content"],
-    constraints: ["Avoid nesting cards. Use an explicit button or link for any action."],
-    related: ["Section", "Metric", "Stack"],
+    preview: editor,
+    purpose: "Group one task on a raised surface with an optional header and footer.",
+    props: "header, footer, as (div, section or article), padding, gap, id and body children",
+    example: 'Card(h, { as: "section", header: heading, footer: actions }, fields)',
+    keywords: [
+      "surface",
+      "panel",
+      "box",
+      "summary",
+      "tile",
+      "group content",
+      "card with footer",
+      "framed form",
+    ],
+    constraints: ["Use children for the body. Put actions in the footer. Avoid nested cards."],
+    related: ["Identity", "Facts", "ActionBar", "Section"],
+  },
+  Identity: {
+    preview: access,
+    purpose: "Align a name with a portrait, a short detail and optional trailing content.",
+    props: "title, detail, leading and trailing content, id",
+    example: 'Identity(h, { title: "Rae Kim", detail: "Approver", leading: portrait })',
+    keywords: [
+      "surface",
+      "profile row",
+      "account identity",
+      "avatar and name",
+      "person",
+      "user details",
+      "contact",
+    ],
+    constraints: ["Give the full title. Mark a portrait decorative beside a visible name."],
+    related: ["Avatar", "Badge", "Card"],
+  },
+  Facts: {
+    preview: statement,
+    purpose: "Align label and value pairs for one record, stacking them when space is tight.",
+    props: "items with label and value (text or content), optional id",
+    example:
+      'Facts(h, { items: [{ label: "Account", value: "Print shop" }, { label: "Balance", value: amount }] })',
+    keywords: [
+      "surface",
+      "description list",
+      "key value",
+      "label value",
+      "detail rows",
+      "definition list",
+      "record details",
+    ],
+    constraints: ["Use one label per value. Use DataTable to compare several records."],
+    related: ["Money", "Metric", "DataTable"],
+  },
+  Money: {
+    preview: statement,
+    purpose: "Format an exact amount in minor units for a specific currency and language.",
+    props:
+      "minor (safe integer or bigint), currency, locale, optional digits and display (symbol or code)",
+    example: 'Money(h, { minor: -15, currency: "KWD", locale: "ar", display: "code" })',
+    keywords: [
+      "currency",
+      "amount",
+      "USD",
+      "EUR",
+      "JPY",
+      "KWD",
+      "money amount",
+      "price",
+      "minor units",
+      "cents",
+      "currency code",
+      "mixed currencies",
+      "internationalization",
+    ],
+    constraints: [
+      "Keep the currency fixed when changing languages. Use code for mixed currencies. Set digits only to override the minor-unit scale.",
+    ],
+    related: ["Facts", "Metric", "DataTable"],
   },
   Badge: {
     preview: balances,
@@ -359,16 +458,16 @@ const guides = {
     example: 'Avatar(h, { name: "Rae Kim", decorative: true })',
     keywords: ["surface", "profile", "person", "picture", "initials", "identity", "user image"],
     constraints: ["Mark the avatar decorative when the name appears alongside it."],
-    related: ["Inline", "Text"],
+    related: ["Identity", "Inline", "Text"],
   },
   Metric: {
     preview: balances,
     purpose: "Pair a key figure with a label and optional context.",
-    props: "label, value as a string, detail and tone",
-    example: 'Metric(h, { label: "Checked balance", value: "$4,280.00", detail: "Two accounts" })',
-    keywords: ["surface", "statistic", "kpi", "number", "amount", "total", "balance", "figure"],
-    constraints: ["Format amounts and units in the consumer. Keep the whole value readable."],
-    related: ["Progress", "Text", "Card"],
+    props: "label, value as text or content, detail and tone",
+    example: 'Metric(h, { label: "Checked balance", value: amount, detail: "Two accounts" })',
+    keywords: ["surface", "statistic", "kpi", "number", "total", "balance", "figure"],
+    constraints: ["Pass a Money view for an amount. Keep the entire value readable."],
+    related: ["Money", "Progress", "Text", "Card"],
   },
   Progress: {
     preview: balances,
@@ -392,7 +491,7 @@ const guides = {
     preview: balances,
     purpose: "Put the main page title and its actions on one responsive row.",
     props: "title and optional actions content",
-    example: 'PageHeader(h, { title: "Balance checks", actions: period })',
+    example: 'PageHeader(h, { title: "Balance checks", actions: source })',
     keywords: ["task", "heading", "page title", "header actions", "top bar"],
     constraints: ["Use once per page. Keep supporting details with their content."],
     related: ["Heading", "ButtonGroup", "Breadcrumbs"],
@@ -410,8 +509,7 @@ const guides = {
     preview: balances,
     purpose: "Explain why there are no items and offer a next step.",
     props: "title, optional description and action content",
-    example:
-      'EmptyState(h, { title: "No matches", action: Button(h, { label: "Clear search", onPress: Check.Search({ query: "" }) }) })',
+    example: 'EmptyState(h, { title: "No matches", action: clearSearch })',
     keywords: [
       "task",
       "empty list",
@@ -428,8 +526,7 @@ const guides = {
     preview: balances,
     purpose: "Explain a failure and offer a recovery action.",
     props: "title, optional description and action content",
-    example:
-      'ErrorState(h, { title: "Bank feed unavailable", action: Button(h, { label: "Retry", onPress: Check.Retry() }) })',
+    example: 'ErrorState(h, { title: "Bank feed unavailable", action: retry })',
     keywords: ["task", "error message", "failure", "failed load", "retry", "recovery", "offline"],
     constraints: ["Give a safe next step. Keep internal exception text out of the view."],
     related: ["DataView", "Notice", "EmptyState"],
@@ -567,13 +664,17 @@ export const catalog: readonly Entry[] = Object.freeze(
   ),
 )
 
+const builtins = new Map(catalog.map((entry) => [entry.name, entry]))
+const builtInNames = new Set(catalog.map((entry) => entry.name.toLowerCase()))
+
 // Project examples are printable data. They are never imported or evaluated.
 export function assertComponentNames(components: readonly Entry[]): void {
-  const names = new Set(catalog.map((entry) => entry.name.toLowerCase()))
+  const names = new Set<string>()
+  const replaced = new Set<string>()
   for (const [index, entry] of components.entries()) {
     const path = "components[" + index + "]"
     const key = entry.name.normalize("NFKC").toLowerCase()
-    if (names.has(key))
+    if (names.has(key) || (builtInNames.has(key) && entry.name !== entry.replaces))
       throw new Error(path + ".name conflicts with another component. Choose a unique name.")
     if (!/^[A-Z][a-zA-Z0-9]*$/u.test(entry.name))
       throw new Error(path + ".name needs a PascalCase component name.")
@@ -584,6 +685,23 @@ export function assertComponentNames(components: readonly Entry[]): void {
       /['"`\\]|^([A-Za-z][\w+.-]*:|\/)/u.test(entry.from)
     ) {
       throw new Error(path + ".from needs a local import path or package name.")
+    }
+    if ((entry.replaces === undefined) !== (entry.file === undefined)) {
+      throw new Error(path + " requires replaces and file together for a project preference.")
+    }
+    if (entry.replaces !== undefined) {
+      if (!builtins.has(entry.replaces) || entry.replaces === "Unsafe") {
+        throw new Error(path + ".replaces must name a built-in component such as Card.")
+      }
+      if (replaced.has(entry.replaces)) {
+        throw new Error(
+          path + ".replaces duplicates the project choice for " + entry.replaces + ".",
+        )
+      }
+      if (entry.from === "@flick/ui" || entry.from.startsWith("@flick/ui/")) {
+        throw new Error(path + ".from must import the project’s implementation.")
+      }
+      replaced.add(entry.replaces)
     }
     for (const [field, value] of Object.entries(entry)) {
       for (const part of Array.isArray(value) ? value : [value]) {
@@ -600,7 +718,18 @@ export function assertComponentNames(components: readonly Entry[]): void {
 function entries(project: Project): readonly Entry[] {
   if (!project.components.length) return catalog
   assertComponentNames(project.components)
-  return [...catalog, ...project.components]
+  const preferred = new Map<string, string>()
+  for (const entry of project.components) {
+    if (entry.replaces) preferred.set(entry.replaces, entry.name)
+  }
+  // One visible implementation per role. Keep the package metadata unchanged
+  // so another project, or an explicit package lookup, sees the original.
+  const visible = [...catalog.filter((entry) => !preferred.has(entry.name)), ...project.components]
+  return visible.map((entry) => {
+    if (!entry.related?.some((name) => preferred.has(name))) return entry
+    const related = entry.related.map((name) => preferred.get(name) ?? name)
+    return { ...entry, related: [...new Set(related)].filter((name) => name !== entry.name) }
+  })
 }
 
 function words(text: string): string[] {
@@ -626,12 +755,15 @@ function terms(value: string) {
 }
 
 function rank(entry: Entry, intent: readonly string[], name: string): number {
-  if (name === entry.name.toLowerCase()) return 10000
-  const names = terms(entry.name)
-  const aliases = entry.keywords.map(terms)
+  if (name === entry.name.toLowerCase() || name === entry.replaces?.toLowerCase()) return 10000
+  // Keep role vocabulary searchable even for a wrapper with different props.
+  // The wrapper's import, example and constraints always come from its owner.
+  const role = entry.replaces && builtins.get(entry.replaces)
+  const names = role ? [...terms(entry.name), ...terms(role.name)] : terms(entry.name)
+  const aliases = [...entry.keywords, ...(role ? role.keywords : [])].map(terms)
   const keywords = new Set(aliases.flat())
   const phrases = new Set(aliases.map((alias) => alias.join(" ")))
-  const purpose = new Set(terms(entry.purpose))
+  const purpose = new Set(terms(role ? entry.purpose + " " + role.purpose : entry.purpose))
   const exact = phrases.has(intent.join(" "))
   let score = 0
   let matches = 0
@@ -664,7 +796,11 @@ function near(a: string, b: string, budget: number): boolean {
 function suggestions(all: readonly Entry[], name: string): readonly Entry[] {
   if (name.length < 3) return []
   const close = (budget: number) =>
-    all.filter((entry) => near(name, entry.name.toLowerCase(), budget))
+    all.filter(
+      (entry) =>
+        near(name, entry.name.toLowerCase(), budget) ||
+        (entry.replaces && near(name, entry.replaces.toLowerCase(), budget)),
+    )
   const closest = close(1)
   return closest.length || name.length < 5 ? closest : close(2)
 }
@@ -676,7 +812,12 @@ function search(all: readonly Entry[], query: string): readonly Entry[] {
   const ranked = all
     .map((entry) => ({ entry, score: rank(entry, intent, name) }))
     .filter((item) => item.score > 0)
-    .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name, "en"))
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        Number(!!b.entry.replaces) - Number(!!a.entry.replaces) ||
+        a.entry.name.localeCompare(b.entry.name, "en"),
+    )
     .map((item) => item.entry)
   return ranked.length ? ranked : suggestions(all, name)
 }
@@ -689,12 +830,19 @@ export function find(project: Project, query: string): readonly Entry[] {
 
 /** Return only an unambiguous name. Suggestions never silently select a different component. */
 export function inspect(project: Project, name: string): Entry {
-  const all = entries(project)
-  const key = name.trim().normalize("NFKC").toLowerCase()
-  const match = all.find((entry) => entry.name.toLowerCase() === key)
+  const prefix = "@flick/ui#"
+  const requested = name.trim().normalize("NFKC")
+  const original = requested.startsWith(prefix)
+  const all = original ? catalog : entries(project)
+  const key = (original ? requested.slice(prefix.length) : requested).toLowerCase()
+  const match = all.find(
+    (entry) => entry.name.toLowerCase() === key || entry.replaces?.toLowerCase() === key,
+  )
   if (match) return match
   const close = suggestions(all, key)
-  const matches = (close.length ? close : search(all, name)).slice(0, 3).map((entry) => entry.name)
+  const matches = (close.length ? close : search(all, key))
+    .slice(0, 3)
+    .map((entry) => (original ? prefix + entry.name : entry.name))
   throw new Error(
     matches.length
       ? "Unknown component. Did you mean " + matches.join(", ") + "?"

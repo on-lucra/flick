@@ -1,6 +1,9 @@
 import { Effect, Schema } from "effect"
 import { Command } from "effect/ui"
 import type { Html } from "effect/ui/html"
+import { Money } from "@flick/ui"
+import { createLocale, formatMoney } from "@flick/ui/locale"
+import { locale } from "../flick.locale.js"
 
 export const statuses = ["Pending", "Scheduled", "Sent"] as const
 export const Transfer = Schema.Struct({
@@ -16,11 +19,22 @@ export const Transfer = Schema.Struct({
 })
 export type Transfer = typeof Transfer.Type
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })
-export const dollars = (cents: number) => usd.format(cents / 100)
+export const language = createLocale(locale)
+const denomination = { currency: locale.currency, locale: language.lang }
 
-export function TransferAmount<M>(h: Html.H<M>, { cents }: { readonly cents: number }) {
-  return h.bdi.class("ledger-amount").attr("dir", "ltr").children(dollars(cents))
+export function transferDate(date: string, includeYear = false) {
+  return language.date(Date.parse(date), {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    ...(includeYear && { year: "numeric" }),
+  })
+}
+
+export const dollars = (cents: number | bigint) => formatMoney(cents, denomination)
+
+export function TransferAmount<M>(h: Html.H<M>, { cents }: { readonly cents: number | bigint }) {
+  return Money(h, { minor: cents, ...denomination })
 }
 
 const Change = Transfer.mapFields(({ id, memo, status }) => ({ id, memo, status }))

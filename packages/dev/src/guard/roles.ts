@@ -15,6 +15,9 @@ const label = { label: "label" } as const
 const title = { title: "heading" } as const
 const action = { label: "action" } as const
 const roles: Record<string, Record<string, CopyRole>> = {
+  Card: { header: "heading", footer: "body" },
+  Identity: { title: "heading", detail: "hint" },
+  ActionBar: { status: "notice" },
   Screen: label,
   Section: label,
   ScrollArea: label,
@@ -96,10 +99,15 @@ export function roleFor(tag: string, role?: string, classes = ""): CopyRole {
     return "navigation"
   if (role === "button" || tag === "button") return "action"
   if (tag === "a") return "navigation"
-  if (role === "heading" || /^h[1-6]$/.test(tag)) return "heading"
+  if (
+    role === "heading" ||
+    /^h[1-6]$/.test(tag) ||
+    /(?:^|\s)fl-(?:identity-name|card-header)(?:\s|$)/.test(classes)
+  )
+    return "heading"
   if (role === "tooltip") return "tooltip"
   if (
-    /^(?:label|option|legend|th|caption)$/.test(tag) ||
+    /^(?:label|option|legend|th|caption|dt)$/.test(tag) ||
     /(?:^|\s)fl-(?:label|text--label)(?:\s|$)/.test(classes)
   )
     return "label"

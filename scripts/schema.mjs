@@ -1,6 +1,7 @@
 import { defaultTheme } from "../packages/ui/dist/theme.js"
 import { copyRoles, ruleIds } from "../packages/dev/dist/types.js"
 import { defaultSources, defaultPreviews } from "../packages/dev/dist/config.js"
+import { catalog } from "../packages/dev/dist/registry.js"
 import { copyDefaults } from "../packages/dev/dist/copy.js"
 
 const text = { type: "string", minLength: 1, pattern: "\\S" }
@@ -57,6 +58,25 @@ export const schema = {
       },
       ["name"],
     ),
+    locale: record({
+      default: {
+        ...text,
+        default: "en-US",
+        description: "Language of the app and default preview.",
+      },
+      supported: {
+        ...strings,
+        uniqueItems: true,
+        minItems: 1,
+        description: "Include your default language.",
+      },
+      currency: {
+        type: "string",
+        pattern: "^[A-Za-z]{3}$",
+        default: "USD",
+        description: "Default ISO currency code. This does not convert values.",
+      },
+    }),
     sources: {
       ...array(pattern),
       minItems: 1,
@@ -84,8 +104,9 @@ export const schema = {
         ["file", "rule", "reason"],
       ),
     ),
-    components: array(
-      record(
+    components: array({
+      dependencies: { replaces: ["file"], file: ["replaces"] },
+      ...record(
         {
           name: text,
           from: text,
@@ -95,14 +116,19 @@ export const schema = {
           props: text,
           related: strings,
           preview: text,
+          replaces: {
+            enum: catalog.map((item) => item.name).filter((name) => name !== "Unsafe"),
+            description: "Use this local component for the selected role.",
+          },
+          file: { ...pattern, description: "Local source that owns the component." },
           platforms: strings,
           constraints: strings,
         },
         ["name", "from", "purpose", "example", "keywords"],
       ),
-    ),
+    }),
     copy: record({
-      locale: { ...text, default: "en" },
+      locale: { ...text, description: "Older default language key. Prefer locale.default." },
       limits: budgetRef,
       locales: { type: "object", additionalProperties: budgetRef },
     }),

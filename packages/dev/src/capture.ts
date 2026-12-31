@@ -28,7 +28,13 @@ export async function capture(
     const reports: CaptureResult[] = []
     for (const id of ids) {
       const start = performance.now()
-      const { width, height, png, diagnostics } = await frame(chrome, project, server, id, options)
+      const { width, height, display, png, diagnostics } = await frame(
+        chrome,
+        project,
+        server,
+        id,
+        options,
+      )
       options.signal?.throwIfAborted()
       const output = files.get(id)
       if (output && png) save(project.root, output, png, options)
@@ -37,6 +43,8 @@ export async function capture(
         width,
         height,
         mode: options.mode,
+        ...display,
+        ...(options.textScale !== undefined ? { textScale: options.textScale } : {}),
         ...(output ? { output } : {}),
         elapsedMs: Math.round(performance.now() - start),
         diagnostics,

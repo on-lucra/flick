@@ -1,17 +1,18 @@
 import { parseArgs } from "node:util"
 import { resolve } from "node:path"
 import { language, loadProject } from "./config.js"
-import { filesFor, themeFile } from "./files.js"
+import { filesFor } from "./files.js"
+import { themeFile } from "./generate.js"
 import type { CaptureOptions, Diagnostic, Project } from "./types.js"
 
 const help = `Flick · Effect UI 4.2.1
 
-  init            Add a project theme and a starter preview.
+  init            Set up a theme, languages and an editable example.
   find <intent>   Find a component by task.
   inspect <name>  Show the import, props and example.
   mock <name>     Add a local case. Set --dir to choose a preview folder.
   check [paths]   Check UI and copy. Add --changed or --strict.
-  theme           Generate flick.theme.css. Use --check for freshness.
+  theme           Generate theme CSS and locale defaults. Check with --check.
   dev             Browse local previews. Set --port to choose a port.
   render [cases]  Save PNGs to .flick or --output. Omit cases for all.
   verify [cases]  Inspect previews without writing images.
@@ -20,9 +21,10 @@ const help = `Flick · Effect UI 4.2.1
   --json          Machine-readable output.
   --width 1200    Viewport width. Set height with --height 760.
   --mode light    light | dark | system
-  --locale en     Language tag. Use --motion to allow animation.
+  --locale fr-CA  Language during init or capture. Set --currency CAD at init.
+  --text-scale 2  Enlarge text on capture (1–3). Use --motion for animation.
   --timeout 15000 Readiness deadline in ms. Set --browser for Chrome.
-  --force         Allow replacing an existing theme or image.
+  --force         Allow replacing generated settings or an image.
 
 Use Node 24.10+ and Chrome for rendering. Exit 1 for findings, 2 for usage or tool errors.`
 
@@ -78,7 +80,7 @@ function overrides(project: Project) {
 const bool = { type: "boolean" } as const
 const str = { type: "string" } as const
 const flags = {
-  init: [],
+  init: ["locale", "currency"],
   find: [],
   inspect: [],
   mock: ["dir"],
@@ -92,12 +94,23 @@ const flags = {
     "mode",
     "locale",
     "motion",
+    "text-scale",
     "timeout",
     "browser",
     "strict",
     "force",
   ],
-  verify: ["width", "height", "mode", "locale", "motion", "timeout", "browser", "strict"],
+  verify: [
+    "text-scale",
+    "width",
+    "height",
+    "mode",
+    "locale",
+    "motion",
+    "timeout",
+    "browser",
+    "strict",
+  ],
 } satisfies Record<string, string[]>
 
 async function main() {
@@ -121,6 +134,8 @@ async function main() {
       height: str,
       mode: str,
       locale: str,
+      currency: str,
+      "text-scale": str,
       motion: bool,
       timeout: str,
       browser: str,
@@ -144,7 +159,10 @@ async function main() {
   const root = resolve(v.root ?? ".")
   if (command === "init") {
     const { initialize } = await import("./scaffold.js")
-    const result = initialize(root)
+    const result = initialize(root, {
+      ...(v.locale !== undefined ? { locale: v.locale } : {}),
+      ...(v.currency !== undefined ? { currency: v.currency } : {}),
+    })
     return print(
       result,
       result.created.length ? "Created " + result.created.join(", ") : "Already configured.",
@@ -162,6 +180,7 @@ async function main() {
       const entry = registry.inspect(project, name)
       const lines = [
         entry.name + " · " + entry.purpose,
+        entry.replaces && "Project choice for " + entry.replaces + " · " + entry.file,
         "import { " + entry.name + ' } from "' + entry.from + '"',
         entry.props,
         entry.example,
@@ -185,7 +204,7 @@ async function main() {
   }
   if (command === "theme") {
     const result = themeFile(project, v.check, v.force)
-    return print(result, (result.changed ? "Wrote " : "Current ") + result.file)
+    return print(result, (result.changed ? "Wrote " : "Current ") + result.files.join(", "))
   }
   const policy = overrides(project)
   if (command === "check") {
@@ -214,11 +233,15 @@ async function main() {
   const output =
     v.output ?? (id ? ".flick/" + id.replace(/[^a-zA-Z0-9._-]+/gu, "-") + ".png" : ".flick/renders")
   const abort = new AbortController()
+  const textScale = Number(v["text-scale"] ?? 1)
+  if (!Number.isFinite(textScale) || textScale < 1 || textScale > 3)
+    throw new Error("--text-scale expects a number between 1 and 3.")
   const options: CaptureOptions = {
+    textScale,
     width: integer("width", v.width, 1200, 160, 4096),
     height: integer("height", v.height, 760, 120, 4096),
     mode,
-    locale: language(v.locale ?? project.copy.locale ?? "en", "--locale"),
+    locale: language(v.locale ?? project.locale.default, "--locale"),
     reducedMotion: !v.motion,
     timeout: integer("timeout", v.timeout, 15_000, 100, 120_000),
     signal: abort.signal,

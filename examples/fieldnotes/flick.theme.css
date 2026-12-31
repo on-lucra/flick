@@ -14,6 +14,10 @@
     --fl-warning: #a04013;
     --fl-focus: #c7521e;
     --fl-on-danger: #fff;
+    --fl-field-line: #828b7f;
+    --fl-edge: #cfd1c4;
+    --fl-shadow-ink: #112a2312;
+    --fl-sheen: #ffffff2b;
     --fl-font: "Helvetica Neue", Arial, sans-serif;
     --fl-display: "Times New Roman", Times, serif;
     --fl-radius: 0.375rem;
@@ -43,6 +47,10 @@
       --fl-warning: light-dark(#a04013, #ffa371);
       --fl-focus: light-dark(#c7521e, #ff975d);
       --fl-on-danger: light-dark(#fff, #000);
+      --fl-field-line: light-dark(#828b7f, #6c7e71);
+      --fl-edge: light-dark(#cfd1c4, #425d51);
+      --fl-shadow-ink: light-dark(#112a2312, #00000042);
+      --fl-sheen: light-dark(#ffffff2b, #ffffff0e);
     }
   }
 }

@@ -33,13 +33,13 @@ const systemFont = "system-ui, sans-serif"
 export const defaultTheme = {
   name: "flick",
   light: {
-    canvas: "#f8f8f7",
+    canvas: "#f6f5f2",
     surface: "#ffffff",
-    inset: "#efefec",
-    text: "#191917",
-    muted: "#5e605e",
-    line: "#d7d7d1",
-    accent: "#242624",
+    inset: "#efeeeb",
+    text: "#211f1c",
+    muted: "#68655f",
+    line: "#dcdad4",
+    accent: "#26231f",
     onAccent: "#ffffff",
     danger: "#ad3124",
     positive: "#1a6a46",
@@ -47,14 +47,14 @@ export const defaultTheme = {
     focus: "#c1491b",
   },
   dark: {
-    canvas: "#161615",
-    surface: "#20201f",
-    inset: "#2a2a28",
-    text: "#f9f8f6",
-    muted: "#b5b5ac",
-    line: "#454540",
-    accent: "#f6f5ef",
-    onAccent: "#191917",
+    canvas: "#171614",
+    surface: "#22211f",
+    inset: "#2e2c29",
+    text: "#f7f5f0",
+    muted: "#bbb8b1",
+    line: "#4a4842",
+    accent: "#f4f1eb",
+    onAccent: "#211f1c",
     danger: "#ff9183",
     positive: "#77d7a4",
     warning: "#f5bc69",
@@ -107,18 +107,52 @@ function familyStack(value: string, key: "font" | "display"): string {
     .join(", ")
 }
 
+function channels(color: string) {
+  const hex = color.length === 4 ? color.slice(1).replace(/./g, "$&$&") : color.slice(1)
+  const rgb = Number.parseInt(hex, 16)
+  return [rgb >> 16, (rgb >> 8) & 255, rgb & 255] as const
+}
+
+function mix(from: string, to: string, weight: number) {
+  const start = channels(from)
+  const end = channels(to)
+  function channel(index: 0 | 1 | 2) {
+    const value = start[index] + (end[index] - start[index]) * weight
+    return Math.round(value).toString(16).padStart(2, "0")
+  }
+  return "#" + channel(0) + channel(1) + channel(2)
+}
+
 // Convert opaque sRGB channels to linear light before measuring relative luminance.
 function luminance(color: string) {
-  const hex = color.length === 4 ? color.slice(1).replace(/./g, "$&$&") : color.slice(1)
-  function channel(offset: number) {
-    const c = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255
+  const [r, g, b] = channels(color)
+  function linear(value: number) {
+    const c = value / 255
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
   }
-  return 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4)
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
 }
 
 function contrast(a: number, b: number) {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+}
+
+const surfaces = ["canvas", "surface", "inset"] as const
+
+// Approach the surface from validated muted ink. Measure the rounded color
+// we actually emit so a borderline pair never falls below 3:1.
+function fieldLine(palette: Palette, lightness: Record<keyof Palette, number>) {
+  let line = palette.muted
+  let weight = 0
+  for (let step = 0.5; step >= 1 / 256; step /= 2) {
+    const candidate = mix(palette.muted, palette.surface, weight + step)
+    const value = luminance(candidate)
+    if (surfaces.every((key) => contrast(value, lightness[key]) >= 3)) {
+      line = candidate
+      weight += step
+    }
+  }
+  return line
 }
 
 function resolvePalette(theme: Theme, mode: "light" | "dark") {
@@ -142,7 +176,7 @@ function resolvePalette(theme: Theme, mode: "light" | "dark") {
       )
     }
   }
-  for (const surface of ["canvas", "surface", "inset"] as const) {
+  for (const surface of surfaces) {
     for (const ink of ["text", "muted", "accent", "danger", "positive", "warning"] as const) {
       check(ink, surface, 4.5)
     }
@@ -150,7 +184,15 @@ function resolvePalette(theme: Theme, mode: "light" | "dark") {
   }
   check("onAccent", "accent", 4.5)
   const onDanger = contrast(lightness.danger, 0) > contrast(lightness.danger, 1) ? "#000" : "#fff"
-  return { ...palette, onDanger }
+  const darkSurface = lightness.surface < lightness.text
+  return {
+    ...palette,
+    onDanger,
+    fieldLine: fieldLine(palette, lightness),
+    edge: mix(palette.line, palette.surface, 0.12),
+    shadowInk: darkSurface ? "#00000042" : mix(palette.text, "#000", 0.25) + "12",
+    sheen: darkSurface ? "#ffffff0e" : "#ffffff2b",
+  }
 }
 
 /** Omit the theme when assembling the library. Projects pass a named scope. */
@@ -186,7 +228,7 @@ export function compileTheme(theme?: Theme): string {
     theme === undefined
       ? ":where(:root, [data-flick-theme])"
       : `:where([data-flick-theme="${name}"])`
-  const colors = [...roles, "onDanger"] as const
+  const colors = [...roles, "onDanger", "fieldLine", "edge", "shadowInk", "sheen"] as const
   const property = (key: string) => `--fl-${key.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}`
   const declarations = [
     ...colors.map((key) => `${property(key)}: ${light[key]};`),

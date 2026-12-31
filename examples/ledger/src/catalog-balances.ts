@@ -5,7 +5,6 @@ import {
   Avatar,
   Badge,
   Button,
-  Card,
   Checkbox,
   Container,
   DataTable,
@@ -13,7 +12,8 @@ import {
   EmptyState,
   ErrorState,
   Grid,
-  Inline,
+  Heading,
+  Identity,
   Metric,
   PageHeader,
   Progress,
@@ -21,9 +21,9 @@ import {
   SearchField,
   Select,
   Skeleton,
-  Text,
 } from "@flick/ui"
-import { dollars, TransferAmount } from "./transfer.js"
+import { LedgerPanel } from "./ledger-panel.js"
+import { TransferAmount } from "./transfer.js"
 
 const accounts = [
   { id: "print", name: "Print shop", owner: "Rae Kim", cents: 318000 },
@@ -32,7 +32,7 @@ const accounts = [
   { id: "freight", name: "Freight", owner: "Leo James", cents: 85900 },
 ]
 const sources = [
-  { value: "cached", label: "Saved balances" },
+  { value: "cached", label: "Snapshot" },
   { value: "feed", label: "Bank feed" },
   { value: "pending", label: "Pending import" },
 ] as const
@@ -67,6 +67,7 @@ export const Patterns = Html.component({
   view: (h, model) => {
     const pending = model.source === "pending"
     const offline = model.source === "feed" && !model.connected
+    const ready = !pending && !offline
     const query = model.query.trim().toLowerCase()
     const rows = accounts.filter((row) =>
       (row.name + " " + row.owner).toLowerCase().includes(query),
@@ -76,6 +77,7 @@ export const Patterns = Html.component({
     const source = Select(h, {
       id: "balance-source",
       label: "Source",
+      hideLabel: true,
       options: sources,
       value: model.source,
       onChange: (value) => Check.Source({ value }),
@@ -115,12 +117,10 @@ export const Patterns = Html.component({
               key: "owner",
               heading: "Owner",
               render: (row) =>
-                Inline(
-                  h,
-                  {},
-                  Avatar(h, { name: row.owner, size: "sm", decorative: true }),
-                  Text(h, { text: row.owner }),
-                ),
+                Identity(h, {
+                  title: row.owner,
+                  leading: Avatar(h, { name: row.owner, size: "sm", decorative: true }),
+                }),
             },
             {
               key: "status",
@@ -142,38 +142,42 @@ export const Patterns = Html.component({
     }
     return Screen(
       h,
-      { padding: "lg" },
+      { padding: "lg", placement: "center" },
       Container(
         h,
-        { size: "md", gap: "lg" },
+        { size: "md", gap: "xl" },
         PageHeader(h, { title: "Balance checks", actions: source }),
-        !offline &&
-          Card(
-            h,
-            { padding: "lg" },
-            pending
-              ? Skeleton(h, { lines: 2 })
-              : Grid(
-                  h,
-                  { columns: 2, align: "center" },
-                  Metric(h, { label: "Checked balance", value: dollars(total) }),
-                  Progress(h, {
-                    label: "Accounts checked",
-                    value: checked.length,
-                    max: accounts.length,
-                  }),
-                ),
-          ),
-        !pending &&
-          !offline &&
-          SearchField(h, {
-            id: "balance-query",
-            label: "Find account",
-            placeholder: "Account or owner",
-            value: model.query,
-            onInput: (query) => Check.Search({ query }),
-          }),
-        results(),
+        LedgerPanel(
+          h,
+          { padding: "xl", gap: "lg" },
+          pending && Skeleton(h, { lines: 2 }),
+          ready &&
+            Grid(
+              h,
+              { columns: 2, align: "center", gap: "lg" },
+              Metric(h, { label: "Checked balance", value: TransferAmount(h, { cents: total }) }),
+              Progress(h, {
+                label: checked.length + " of " + accounts.length + " checked",
+                value: checked.length,
+                max: accounts.length,
+              }),
+            ),
+          ready &&
+            Grid(
+              h,
+              { columns: 2, align: "center", gap: "lg" },
+              Heading(h, { level: 2, text: "Accounts" }),
+              SearchField(h, {
+                id: "balance-query",
+                label: "Find account or owner",
+                hideLabel: true,
+                placeholder: "Search",
+                value: model.query,
+                onInput: (query) => Check.Search({ query }),
+              }),
+            ),
+          results(),
+        ),
       ),
     )
   },

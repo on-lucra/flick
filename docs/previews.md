@@ -7,9 +7,9 @@ pnpm exec flick init
 pnpm exec flick dev
 ```
 
-Open the printed loopback URL. Select **Starter / default**, edit the name and save. Reset restores the fixture. Run `pnpm exec flick mock Profile` to add another editable example while the browser is open.
+Open the printed loopback URL. Select **Starter / default**, switch accounts and open the activity details. Reset restores the fixture. Run `pnpm exec flick mock Profile` to add another editable example while the browser is open.
 
-Use `--root apps/web` for a workspace app. For a reusable local bookmark, start `flick dev --port 5178`. The address tracks the case, viewport and theme.
+Use `--root apps/web` for a workspace app. For a reusable local bookmark, start `flick dev --port 5178`. The address tracks the case, viewport, theme and language.
 
 ## Browse
 
@@ -19,10 +19,23 @@ Use `--root apps/web` for a workspace app. For a reusable local bookmark, start 
 | ↑ or ↓                    | Switch between matching cases                     |
 | Shift V                   | Cycle viewport sizes                              |
 | Shift M                   | Cycle system, light and dark                      |
+| Shift L                   | Cycle configured languages                        |
 | Shift R                   | Reset the case and its services                   |
 | ↗                         | Open the case alone at the browser’s size         |
 
 **Fit** fills the available space. A preset gives the frame real CSS dimensions. The footer shows any scaling needed to fit your display. Changing the theme or size keeps the current model.
+
+## Check a translation
+
+The toolbar shows a language picker when `locale.supported` offers multiple choices. Switch **Starter / default** between English, French and Arabic. The toolbar restarts the case with the new document language and direction. **Starter / french** and **Starter / arabic** pin their own screen languages.
+
+Read `document.documentElement.lang` at initialization and pass it to [`createLocale`](locale.md). Your catalog supplies the translated text. A CLI override sets the requested document language even outside your supported list. The helper still falls back to a supported language or your configured default.
+
+```sh
+pnpm exec flick verify Starter/default --locale ar-KW --width 320 --text-scale 2
+```
+
+`--text-scale` accepts 1 through 3. It scales the root font while keeping the CSS viewport fixed. Use `?locale=ar-KW&textScale=2` on the local browser URL for the same view.
 
 ## Add a case
 

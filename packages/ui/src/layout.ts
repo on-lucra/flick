@@ -22,6 +22,8 @@ function layout(props: LayoutProps, gap: Space) {
 
 export interface ScreenProps extends LayoutProps {
   readonly as?: "main" | "section"
+  /** Center the group when space permits. Long forms keep their natural height. */
+  readonly placement?: "flow" | "center"
   readonly label?: string
   readonly theme?: string
   readonly mode?: ThemeMode
@@ -36,7 +38,7 @@ export function Screen<M, const C extends Items<M>>(
   ...children: C
 ) {
   return h[props.as ?? "main"]
-    .class("fl-screen", layout(props, "none"))
+    .class("fl-screen", props.placement === "center" && "fl-screen--center", layout(props, "none"))
     .attrs({
       id: props.id,
       "aria-label": props.label,

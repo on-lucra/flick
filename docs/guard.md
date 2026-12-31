@@ -20,18 +20,39 @@ Keep both channels active. They share one code scan. The nearest `flick.config.j
 
 ## Findings
 
-| Default | Rules                                                   | What to change                                              |
-| ------- | ------------------------------------------------------- | ----------------------------------------------------------- |
-| Error   | `raw-control`, `missing-label`, `unsafe-link`           | Use a named control and a real destination.                 |
-| Error   | `raw-color`, `raw-spacing`                              | Use palette and space tokens.                               |
-| Error   | `inline-style`, `unsafe-style`                          | Prefer layout props or scoped CSS.                          |
-| Error   | `invalid-structure`, `duplicate-id`, `broken-reference` | Separate controls and main landmarks. Check ids.            |
-| Error   | `copy-length`                                           | Shorten the [visible copy](copy.md) without losing meaning. |
-| Warning | `copy-filler`, `redundant-copy`, `nested-surface`       | Remove repeated text or unnecessary framing.                |
+| Default | Rules                                                       | What to change                                              |
+| ------- | ----------------------------------------------------------- | ----------------------------------------------------------- |
+| Error   | `noncanonical-import`, `duplicate-component`, `raw-surface` | Compose the project's preferred component.                  |
+| Error   | `copy-placeholder`                                          | Keep named placeholders consistent across translations.     |
+| Error   | `raw-control`, `missing-label`, `unsafe-link`               | Use a named control and a real destination.                 |
+| Error   | `raw-color`, `raw-spacing`                                  | Use palette and space tokens.                               |
+| Error   | `inline-style`, `unsafe-style`                              | Prefer layout props or scoped CSS.                          |
+| Error   | `invalid-structure`, `duplicate-id`, `broken-reference`     | Separate controls and main landmarks. Check ids.            |
+| Error   | `copy-length`                                               | Shorten the [visible copy](copy.md) without losing meaning. |
+| Warning | `copy-filler`, `redundant-copy`, `nested-surface`           | Remove repeated text or unnecessary framing.                |
 
 The plugin follows imported components, namespace aliases, simple constants and Effect HTML builders. It checks static labels, options, visible children and tooltips. File pickers and hidden inputs can stay native.
 
 The CLI also checks CSS declarations, Markdown and translation catalogs. [Render inspection](rendering.md) covers dynamic text, layout and relationships that need the mounted UI.
+
+## One component per role
+
+Give one [catalog entry](catalog.md) a `replaces` role and an exact `file`. Only that module can import or re-export the original component. Other views use its named export.
+
+[LedgerPanel](../examples/ledger/src/ledger-panel.ts) owns Card in [Ledger](../examples/ledger/flick.config.json). Its consumers can still compose a domain-specific view.
+
+```ts
+import { LedgerPanel } from "./ledger-panel.js"
+import type { Html } from "effect/ui/html"
+
+function InvoiceCard<M>(h: Html.H<M>, name: string) {
+  return LedgerPanel(h, {}, h.h2(name))
+}
+```
+
+The guard checks aliases, namespace access and ordinary relative paths. It flags a `*Card` factory returning a raw container, reserved `fl-card` classes and the exact `card` class. CSS checks use standalone selectors.
+
+A name alone never marks a data record as UI. Dynamic imports, custom module resolution and visual similarity fall outside this check.
 
 ## Exceptions
 

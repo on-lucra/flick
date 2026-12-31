@@ -1,4 +1,5 @@
 .fl-card,
+.fl-card-body,
 .fl-settings-fields,
 .fl-metric,
 .fl-state,
@@ -10,13 +11,59 @@
 }
 
 .fl-card {
+  --fl-card-inset: min(var(--fl-pad), 6%);
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--fl-edge);
+  border-radius: var(--fl-radius-card);
   background: var(--fl-surface);
   color: var(--fl-text);
-  border: 1px solid var(--fl-line);
-  border-radius: calc(1.5 * var(--fl-radius));
+  box-shadow: var(--fl-shadow-card);
 }
 
-.fl-card > *,
+.fl-card > * {
+  min-inline-size: 0;
+  padding: var(--fl-pad) var(--fl-card-inset);
+}
+
+/* Round the edges without clipping focus rings or open controls. */
+.fl-card > :first-child {
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+
+.fl-card > :last-child {
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
+.fl-card-header:has(+ .fl-card-body:not(:empty)) {
+  padding-block-end: 0;
+}
+
+.fl-card-header + .fl-card-body {
+  padding-block-start: var(--fl-gap);
+}
+
+.fl-card-body {
+  flex-grow: 1;
+  gap: var(--fl-gap);
+}
+
+.fl-card-body:empty {
+  display: none;
+}
+
+.fl-card > .fl-card-footer {
+  padding-block: min(var(--fl-pad), var(--fl-space-md));
+  background: color-mix(in srgb, var(--fl-inset) 42%, var(--fl-surface));
+}
+
+.fl-card-footer:not(:first-child) {
+  border-block-start: 1px solid var(--fl-edge);
+}
+
+.fl-card-body > *,
 .fl-settings-fields > *,
 .fl-page-header > *,
 .fl-page-actions > *,
@@ -30,9 +77,10 @@
   inline-size: fit-content;
   max-inline-size: 100%;
   padding: calc(var(--fl-space-xs) / 2) var(--fl-space-sm);
-  border-radius: var(--fl-radius);
+  border-radius: var(--fl-radius-inset);
   background: var(--fl-inset);
-  font-size: 0.8125rem;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 12%, transparent);
+  font-size: var(--fl-type-xs);
   font-weight: 600;
   line-height: 1.4;
   vertical-align: middle;
@@ -46,11 +94,13 @@
   inline-size: 2.5rem;
   block-size: 2.5rem;
   border-radius: 50%;
+  outline: 1px solid var(--fl-edge);
+  outline-offset: -1px;
   overflow: hidden;
   vertical-align: middle;
   background: var(--fl-inset);
   color: var(--fl-text);
-  font-size: 0.875rem;
+  font-size: var(--fl-type-sm);
   font-weight: 600;
   line-height: 1;
 }
@@ -89,7 +139,7 @@
 .fl-table-label,
 .fl-data-table > thead {
   color: var(--fl-muted);
-  font-size: 0.875rem;
+  font-size: var(--fl-type-sm);
 }
 
 .fl-metric > dt,
@@ -99,18 +149,23 @@
 
 .fl-metric-value {
   font-family: var(--fl-display);
-  font-weight: 600;
-  font-size: clamp(1.125rem, 0.875rem + 2.75vw, 2rem);
-  letter-spacing: -0.025em;
+  font-weight: 650;
+  font-size: clamp(1.125rem, 0.875rem + 3vi, calc(var(--fl-type-display) * 1.15));
+  letter-spacing: -0.035em;
   line-height: 1.2;
+}
+
+.fl-metric-value:dir(rtl) {
+  letter-spacing: normal;
+  line-height: 1.4;
 }
 
 .fl-progress {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--fl-space-xs) var(--fl-space-sm);
+  gap: var(--fl-space-sm);
   min-inline-size: 0;
-  font-size: 0.875rem;
+  font-size: var(--fl-type-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -123,8 +178,34 @@
   flex: none;
   inline-size: 100%;
   min-inline-size: 0;
-  block-size: 1em;
   accent-color: var(--fl-accent);
+}
+
+/* Keep the native indeterminate and high-contrast bars. */
+@media (forced-colors: none) {
+  .fl-progress > progress[value] {
+    appearance: none;
+    border: 0;
+    block-size: 0.5rem;
+    border-radius: 1em;
+    background: var(--fl-line);
+  }
+
+  .fl-progress > progress[value]::-webkit-progress-bar {
+    border-radius: 1em;
+    background: var(--fl-line);
+  }
+
+  .fl-progress > progress[value]::-webkit-progress-value {
+    border-radius: 1em;
+    background: var(--fl-accent);
+    transition: width var(--fl-fast);
+  }
+
+  .fl-progress > progress[value]::-moz-progress-bar {
+    border-radius: inherit;
+    background: var(--fl-accent);
+  }
 }
 
 .fl-skeleton {
@@ -135,7 +216,7 @@
 .fl-skeleton > span {
   block-size: 0.875em;
   background: var(--fl-line);
-  border-radius: var(--fl-radius);
+  border-radius: var(--fl-radius-inset);
 }
 
 .fl-skeleton > span:last-child:not(:only-child) {
@@ -151,9 +232,20 @@
 }
 
 .fl-page-header {
+  inline-size: 100%;
   justify-content: space-between;
-  column-gap: var(--fl-space-lg);
+  gap: var(--fl-space-md) var(--fl-space-lg);
   min-inline-size: 0;
+}
+
+/* The title takes 99% of spare width. A field on its own line takes all of it. */
+.fl-page-header > .fl-heading {
+  flex-grow: 99;
+}
+
+.fl-page-actions:has(> .fl-field:only-child),
+.fl-page-actions > .fl-field:only-child {
+  flex-grow: 1;
 }
 
 .fl-settings {
@@ -168,7 +260,8 @@
   margin: 0;
   padding: 0;
   max-inline-size: 100%;
-  font: 600 1.125rem/1.35 var(--fl-display);
+  font: 650 var(--fl-type-title) / 1.3 var(--fl-display);
+  letter-spacing: -0.02em;
 }
 
 .fl-settings-fields {
@@ -179,7 +272,11 @@
 .fl-state,
 .fl-loading {
   gap: var(--fl-space-md);
-  padding: var(--fl-space-lg) var(--fl-space-md);
+  padding: var(--fl-space-lg) min(var(--fl-space-md), 6%);
+}
+
+.fl-card-body > :is(.fl-state, .fl-loading) {
+  padding-inline: 0;
 }
 
 .fl-state {
@@ -195,13 +292,30 @@
   margin: 0;
   margin-block-start: var(--fl-space-xs);
   color: var(--fl-muted);
+  font-size: var(--fl-type-sm);
 }
 
 .fl-table {
+  --fl-table-inset: var(--fl-space-md);
   padding: 0;
-  border-radius: inherit;
-  font-size: 0.9375rem;
+  font-size: var(--fl-type-sm);
   font-variant-numeric: tabular-nums;
+}
+
+/* A final table shares the outer edge while its values align with the header. */
+.fl-card-body > .fl-table:last-child {
+  --fl-table-inset: max(var(--fl-space-sm), var(--fl-card-inset));
+  max-inline-size: none;
+  /* Percentage margins use the inner 88% remaining after two 6% insets. */
+  margin-inline: calc(-1 * min(var(--fl-pad), 6% / 0.88));
+  margin-block-end: calc(-1 * var(--fl-pad));
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
+.fl-card-body:first-child > .fl-table:only-child {
+  margin-block-start: calc(-1 * var(--fl-pad));
+  border-radius: inherit;
 }
 
 .fl-table--stack {
@@ -225,14 +339,28 @@
 .fl-data-table > :is(thead, tbody) > tr > :is(th, td) {
   min-inline-size: 10ch;
   padding: var(--fl-space-md);
-  border-block-end: 1px solid var(--fl-line);
+  border-block-end: 1px solid var(--fl-edge);
   vertical-align: middle;
   text-align: start;
 }
 
 .fl-data-table > thead > tr > th {
   font-weight: 600;
+  font-size: var(--fl-type-xs);
   padding-block: var(--fl-space-sm);
+  border-block-start: 1px solid var(--fl-edge);
+  background: color-mix(in srgb, var(--fl-inset) 68%, var(--fl-surface));
+}
+
+.fl-data-table > :is(thead, tbody) > tr > :first-child {
+  padding-inline-start: var(--fl-table-inset);
+}
+
+.fl-data-table > :is(thead, tbody) > tr > :last-child {
+  padding-inline-end: var(--fl-table-inset);
+}
+
+.fl-data-table > tbody > tr:focus-within {
   background: var(--fl-inset);
 }
 
@@ -242,6 +370,10 @@
 
 .fl-data-table .fl-table-end {
   text-align: end;
+}
+
+.fl-table-value > .fl-money {
+  font-weight: 550;
 }
 
 .fl-table-label {
@@ -266,11 +398,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--fl-space-sm);
-    padding: var(--fl-space-md);
-  }
-
-  .fl-table--stack > .fl-data-table > tbody > tr + tr {
-    border-block-start: 1px solid var(--fl-line);
+    padding: var(--fl-space-md) var(--fl-table-inset);
+    border-block-start: 1px solid var(--fl-edge);
   }
 
   .fl-table--stack > .fl-data-table > tbody > tr > td {
@@ -285,7 +414,7 @@
 
   .fl-table-label {
     display: block;
-    flex: 0 1 7em;
+    flex: 0 1 6em;
     text-align: start;
   }
 

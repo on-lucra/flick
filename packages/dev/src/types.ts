@@ -70,6 +70,10 @@ export const ruleIds = [
   "small-target",
   "disabled-state",
   "invalid-structure",
+  "noncanonical-import",
+  "duplicate-component",
+  "raw-surface",
+  "copy-placeholder",
 ] as const
 export interface Exception {
   rule: string
@@ -85,6 +89,8 @@ export interface Entry {
   keywords: readonly string[]
   props?: string
   preview?: string
+  replaces?: string
+  file?: string
   constraints?: readonly string[]
   related?: readonly string[]
   platforms?: readonly string[]
@@ -99,8 +105,14 @@ export interface Project {
   exceptions: readonly Exception[]
   allowStyles: readonly string[]
   copy: CopyPolicy
+  locale: {
+    readonly default: string
+    readonly currency: string
+    readonly supported: readonly string[]
+  }
 }
 export interface FrameOptions {
+  textScale?: number
   width: number
   height: number
   mode: ThemeMode
@@ -122,6 +134,10 @@ export interface CaptureOptions extends FrameOptions {
   signal?: AbortSignal
 }
 export interface CaptureResult {
+  textScale?: number
+  money?: readonly { currency: string; digits: number; decimal: string; formatted: string }[]
+  locale?: string
+  dir?: string
   id: string
   width: number
   height: number

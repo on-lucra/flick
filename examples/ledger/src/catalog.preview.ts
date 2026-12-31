@@ -1,6 +1,5 @@
 import "@flick/ui/styles.css"
 import "../flick.theme.css"
-import "./app.css"
 import { Case } from "effect/ui/testing"
 import { Structure } from "./catalog-statement.js"
 import { Controls, Edit } from "./catalog-editor.js"

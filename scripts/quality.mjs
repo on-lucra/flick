@@ -100,6 +100,7 @@ async function render() {
     return
   }
   await build()
+  if (scope.kind === "all") await node("scripts/starter.mjs")
   for (const app of scope.apps) {
     const root = "examples/" + app
     const name = app === "ledger" ? "Ledger" : "Fieldnotes"

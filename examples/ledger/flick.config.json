@@ -29,20 +29,42 @@
       "focus": "#79e2d7"
     }
   },
+  "locale": {
+    "default": "en-US",
+    "supported": ["en-US"],
+    "currency": "USD"
+  },
   "copy": {
-    "locale": "en-US",
-    "limits": { "heading": { "words": 5 } }
+    "limits": {
+      "heading": {
+        "words": 5
+      }
+    }
   },
   "components": [
     {
+      "name": "LedgerPanel",
+      "from": "./ledger-panel.js",
+      "file": "src/ledger-panel.ts",
+      "replaces": "Card",
+      "purpose": "Group transfer details and actions on one Ledger surface.",
+      "keywords": ["card", "panel", "surface", "transfer details"],
+      "props": "{ header?, footer?, padding?, gap?, as?, id? }, ...children",
+      "constraints": ["Keep actions in the footer."],
+      "example": "LedgerPanel(h, {}, Heading(h, { level: 2, text: \"Transfer details\" }))",
+      "related": ["Facts", "Identity", "ActionBar"],
+      "platforms": ["web"],
+      "preview": "Ledger/default"
+    },
+    {
       "name": "TransferAmount",
-      "from": "./src/transfer.js",
+      "from": "./transfer.js",
       "purpose": "Display a transfer in US dollars with aligned digits.",
       "keywords": ["money", "currency", "USD", "amount", "cents"],
-      "props": "{ cents: number }",
+      "props": "{ cents: number | bigint }",
       "constraints": ["Pass integer cents."],
       "example": "TransferAmount(h, { cents: 128000 })",
-      "related": ["Metric", "Text"],
+      "related": ["Money", "Metric"],
       "platforms": ["web"],
       "preview": "Ledger/default"
     }

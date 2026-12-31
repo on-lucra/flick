@@ -2,33 +2,47 @@ import { Schema } from "effect"
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import {
+  ActionBar,
   Avatar,
   Badge,
   Button,
-  ButtonGroup,
   Cluster,
   ConfirmDialog,
   DataView,
+  Divider,
   EmptyState,
+  Facts,
   Heading,
   IconButton,
+  Identity,
   Inline,
+  RadioGroup,
   Screen,
   SearchField,
   Stack,
   Text,
   TextField,
 } from "@flick/ui"
-import { dollars, statuses, Transfer, TransferAmount, TransferBook } from "./transfer.js"
+import {
+  dollars,
+  language,
+  statuses,
+  Transfer,
+  TransferAmount,
+  TransferBook,
+  transferDate,
+} from "./transfer.js"
+import { LedgerPanel } from "./ledger-panel.js"
 import { Engraving, Glyph, VendorMark, Wordmark } from "./marks.js"
 
 const title = Html.ref("title", "h1")
-const filterButton = Html.ref("status", "button")
+const filterGroup = Html.ref("status", "fieldset")
 const rowButton = Html.ref("inspect", "button")
 const feedbackNode = Html.ref("feedback", "div")
 
 const filters = ["All", ...statuses] as const
 const Filter = Schema.Literals(filters)
+const choices = filters.map((value) => ({ value, label: value }))
 
 const Model = Schema.Struct({
   phase: Schema.Literals(["loading", "failed", "ready"]),
@@ -124,8 +138,10 @@ export const Ledger = Html.component({
       })
       // A status filter can remove the dialog trigger. Continue at the next row.
       if (next.selected !== $.model.selected) {
-        const target = next.selected ? rowButton.at(next.selected) : filterButton.at(next.filter)
-        return $.set(next).run(HtmlCommand.focus(target, () => Component.noop))
+        const focus = next.selected
+          ? HtmlCommand.focus(rowButton.at(next.selected), () => Component.noop)
+          : HtmlCommand.focus(filterGroup, () => Component.noop)
+        return $.set(next).run(focus)
       }
       if (current(next)?.memo !== current($.model)?.memo)
         return $.set(next).run(HtmlCommand.focus(feedbackNode, () => Component.noop))
@@ -141,7 +157,7 @@ export const Ledger = Html.component({
     Search: ($, { search }) => refresh({ ...$.model, search, feedback: null }),
     Clear: ($) =>
       $.set(refresh({ ...$.model, filter: "All", search: "", feedback: null })).run(
-        HtmlCommand.focus(filterButton.at("All"), () => Component.noop),
+        HtmlCommand.focus(filterGroup, () => Component.noop),
       ),
     Inspect: ($, { id }) =>
       $.evolve({ selected: $.model.selected === id ? null : id, feedback: null }),
@@ -182,7 +198,7 @@ export const Ledger = Html.component({
   view: (h, model) =>
     Screen(
       h,
-      {},
+      { id: "ledger", lang: language.lang, dir: language.dir },
       Masthead(h),
       h.div
         .class("ledger-frame")
@@ -223,7 +239,9 @@ function Masthead(h: H) {
             Inline(
               h,
               { gap: "md" },
-              h.span.class("ledger-date").children(Glyph(h, "calendar"), "Sep 22, 2026"),
+              h.span
+                .class("ledger-date")
+                .children(Glyph(h, "calendar"), transferDate("2026-09-22", true)),
               Avatar(h, { name: "Mira Chen", size: "sm" }),
             ),
           ),
@@ -238,65 +256,64 @@ function Outstanding(h: H, rows: readonly Transfer[]) {
     .attr("role", "status")
     .children(
       Glyph(h, pending.length ? "clock" : "check"),
-      pending.length ? pending.length + " awaiting approval" : "All approved",
+      pending.length ? language.number(pending.length) + " awaiting approval" : "All approved",
       pending.length > 0 &&
-        TransferAmount(h, { cents: pending.reduce((n, row) => n + row.cents, 0) }),
+        TransferAmount(h, { cents: pending.reduce((sum, row) => sum + BigInt(row.cents), 0n) }),
     )
 }
 
 function Book(h: H, model: Model) {
   if (model.phase === "loading")
-    return h.div
-      .class("ledger-state")
-      .attr("id", "loading")
-      .children(DataView(h, { state: "loading", label: "Loading transfers" }))
+    return LedgerPanel(
+      h,
+      { id: "loading" },
+      DataView(h, { state: "loading", label: "Loading transfers" }),
+    )
   if (model.phase === "failed")
-    return h.div
-      .class("ledger-state")
-      .attr("id", "failed")
-      .children(
-        DataView(h, {
-          state: "error",
-          title: "Couldn’t load transfers",
-          description: "Check your connection and try again.",
-          action: Button(h, { label: "Retry", onPress: Message.Retry() }),
-        }),
-      )
+    return LedgerPanel(
+      h,
+      { id: "failed" },
+      DataView(h, {
+        state: "error",
+        title: "Couldn’t load transfers",
+        description: "Check your connection and try again.",
+        action: Button(h, { label: "Retry", onPress: Message.Retry() }),
+      }),
+    )
   if (!model.rows.length)
-    return h.div
-      .class("ledger-state")
-      .attr("id", "empty")
-      .children(
-        DataView(h, {
-          state: "empty",
-          title: "No transfers yet",
-          description: "New requests will appear here.",
-        }),
-      )
+    return LedgerPanel(
+      h,
+      { id: "empty" },
+      DataView(h, {
+        state: "empty",
+        title: "No transfers yet",
+        description: "New requests will appear here.",
+      }),
+    )
 
   const rows = visible(model)
   return h.section
     .class("ledger-book", !rows.length && "ledger-book--empty")
     .attr("aria-labelledby", "transfers")
     .children(
-      h.div.class("ledger-tools").children(
-        ButtonGroup(
-          h,
-          { label: "Transfer status" },
-          filters.map((filter) =>
-            Button(h, {
-              label: filter,
-              size: "sm",
-              intent: "quiet",
-              pressed: filter === model.filter,
-              onPress: Message.Filter({ filter }),
-            }).ref(filterButton.at(filter)),
-          ),
-        ),
+      Cluster(
+        h,
+        { id: "ledger-tools", justify: "between", gap: "md" },
+        RadioGroup(h, {
+          id: "status",
+          label: "Transfer status",
+          presentation: "segmented",
+          hideLabel: true,
+          value: model.filter,
+          options: choices,
+          onChange: (filter) => Message.Filter({ filter }),
+        })
+          .ref(filterGroup)
+          .attr("tabindex", "-1"),
         SearchField(h, {
           id: "search",
           label: "Search transfers",
-          placeholder: "Search name or ID",
+          placeholder: "Name or ID",
           hideLabel: true,
           value: model.search,
           onInput: (search) => Message.Search({ search }),
@@ -306,7 +323,9 @@ function Book(h: H, model: Model) {
         model.feedback.id !== model.selected &&
         h.div.class("ledger-update").attr("role", "status").children(model.feedback.text),
       !rows.length
-        ? h.div.class("ledger-no-results").children(
+        ? LedgerPanel(
+            h,
+            {},
             EmptyState(h, {
               title: "No matches",
               description: "Try another name or ID.",
@@ -317,15 +336,17 @@ function Book(h: H, model: Model) {
             .class("ledger-columns")
             .attr("aria-hidden", "true")
             .children(
-              h.span.class("ledger-recipient").children("Recipient"),
-              h.span.class("ledger-due").children("Date"),
-              h.span.class("ledger-status").children("Status"),
+              h.span("Recipient"),
+              h.span("Transfer ID"),
+              h.span("Status"),
               h.span.class("ledger-total").children("Amount"),
             ),
       rows.map((row) => Entry(h, row, model)),
       rows.length > 0 &&
         !model.selected &&
-        h.div.class("ledger-prompt").children(EmptyState(h, { title: "Select a transfer" })),
+        h.div
+          .class("ledger-prompt")
+          .children(LedgerPanel(h, {}, EmptyState(h, { title: "Select a transfer" }))),
     )
 }
 
@@ -338,16 +359,14 @@ function Entry(h: H, row: Transfer, model: Model) {
     .key(row.id)
     .children(
       h.div.class("ledger-row", selected && "ledger-row--active").children(
-        VendorMark(h, row.mark),
-        h.strong
-          .class("ledger-recipient")
-          .attr("id", "recipient-" + row.id)
-          .children(row.recipient),
+        Identity(h, {
+          id: "recipient-" + row.id,
+          title: row.recipient,
+          detail: transferDate(row.date),
+          leading: VendorMark(h, row.mark),
+        }),
         h.span.class("ledger-reference").children(row.id),
-        h.span.class("ledger-due").children(row.date),
-        h.span
-          .class("ledger-status")
-          .children(Badge(h, { text: row.status, tone: tones[row.status] })),
+        Badge(h, { text: row.status, tone: tones[row.status] }),
         h.span.class("ledger-total").children(TransferAmount(h, row)),
         IconButton(h, {
           id: "view-" + row.id,
@@ -368,84 +387,95 @@ function Entry(h: H, row: Transfer, model: Model) {
     )
 }
 
-function Detail(h: H, label: string, value: string) {
-  return h.div.class("ledger-detail").children(h.dt(label), h.dd(value))
-}
-
 function Slip(h: H, row: Transfer, model: Model) {
   const memo = model.drafts[row.id] ?? row.memo
-  const dirty = memo !== row.memo
-  const approve = row.status === "Pending"
+  const value = h.header
+    .class("ledger-value")
+    .children(
+      Engraving(h),
+      h.span.class("ledger-slip-id").children(row.id + " / " + language.currency),
+      TransferAmount(h, row),
+      h.span.class("ledger-payee").children(row.recipient),
+    )
   return h.aside
     .class("ledger-slip")
     .attrs({ id: "transfer-details", "aria-label": "Transfer details" })
     .children(
-      h.header
-        .class("ledger-value")
-        .children(
-          Engraving(h),
-          h.span.class("ledger-slip-id").children(row.id + "  /  USD"),
-          TransferAmount(h, row),
-          h.span.class("ledger-payee").children(row.recipient),
-        ),
-      h.div.class("ledger-details").children(
-        h.div
-          .class("ledger-feedback")
-          .ref(feedbackNode)
-          .attrs({ role: "status", tabindex: "-1" })
-          .children(model.feedback?.id === row.id ? model.feedback.text : ""),
+      LedgerPanel(
+        h,
+        {
+          as: "article",
+          padding: "none",
+          gap: "none",
+          header: value,
+          footer: Stack(h, { padding: "lg" }, Actions(h, row, model, memo !== row.memo)),
+        },
         Stack(
           h,
-          { gap: "lg" },
+          { gap: "lg", padding: "lg" },
           Heading(h, { level: 2, text: "Transfer details" }),
-          h.dl
-            .class("ledger-facts")
-            .children(
-              Detail(h, "From", "Operating •• 2914"),
-              Detail(h, "To", "Checking •• " + row.bank),
-              Detail(h, "Method", row.method),
-              Detail(h, "Date", row.date + ", 2026"),
-            ),
-          h.div.class("ledger-memo").children(
-            TextField(h, {
-              label: "Memo",
-              id: "memo",
-              value: memo,
-              placeholder: "Add a note",
-              onInput: (value) => Message.Edit({ value }),
-            }),
-            dirty &&
-              ButtonGroup(
-                h,
-                { label: "Memo changes" },
-                Button(h, { label: "Save memo", intent: "secondary", onPress: Message.Save() }),
-                Button(h, { label: "Discard", intent: "quiet", onPress: Message.Discard() }),
-              ),
-          ),
-          row.status === "Sent"
-            ? Text(h, { text: "Transfer sent", role: "label", tone: "positive" })
-            : ConfirmDialog(h, {
-                id: "approval",
-                open: model.confirming,
-                trigger: approve ? "Approve transfer" : "Return to review",
-                title: approve ? "Approve transfer?" : "Remove approval?",
-                description: approve
-                  ? "Schedule " +
-                    dollars(row.cents) +
-                    " for " +
-                    row.recipient +
-                    " on " +
-                    row.date +
-                    "."
-                  : "Stop the scheduled payment to " + row.recipient + ".",
-                confirmLabel: approve ? "Approve" : "Remove approval",
-                intent: approve ? "primary" : "danger",
-                disabled: dirty,
-                onOpen: Message.Review(),
-                onCancel: Message.Cancel(),
-                onConfirm: Message.Confirm(),
-              }),
+          Facts(h, {
+            items: [
+              { label: "From", value: "Operating •• 2914" },
+              { label: "To", value: "Checking •• " + row.bank },
+              { label: "Method", value: row.method },
+              { label: "Date", value: transferDate(row.date, true) },
+            ],
+          }),
+          Divider(h),
+          TextField(h, {
+            label: "Memo",
+            id: "memo",
+            value: memo,
+            placeholder: "Add a note",
+            onInput: (value) => Message.Edit({ value }),
+          }),
         ),
       ),
     )
+}
+
+function Actions(h: H, row: Transfer, model: Model, editing: boolean) {
+  if (editing)
+    return ActionBar(h, {
+      status: "",
+      primary: Button(h, { label: "Save memo", onPress: Message.Save() }),
+      secondary: Button(h, { label: "Discard", intent: "quiet", onPress: Message.Discard() }),
+    })
+
+  const status =
+    model.feedback?.id === row.id
+      ? h.div
+          .class("ledger-feedback")
+          .ref(feedbackNode)
+          .attrs({ role: row.status === "Sent" ? "status" : undefined, tabindex: "-1" })
+          .children(model.feedback.text)
+      : undefined
+  if (row.status === "Sent")
+    return status ?? Text(h, { text: "Transfer sent", role: "label", tone: "positive" })
+
+  const approve = row.status === "Pending"
+  return ActionBar(h, {
+    status: status ?? "",
+    primary: ConfirmDialog(h, {
+      id: "approval",
+      open: model.confirming,
+      trigger: approve ? "Approve transfer" : "Return to review",
+      title: approve ? "Approve transfer?" : "Remove approval?",
+      description: approve
+        ? "Schedule " +
+          dollars(row.cents) +
+          " for " +
+          row.recipient +
+          " on " +
+          transferDate(row.date) +
+          "."
+        : "Stop the scheduled payment to " + row.recipient + ".",
+      confirmLabel: approve ? "Approve" : "Remove approval",
+      intent: approve ? "primary" : "danger",
+      onOpen: Message.Review(),
+      onCancel: Message.Cancel(),
+      onConfirm: Message.Confirm(),
+    }),
+  })
 }

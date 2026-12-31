@@ -1,36 +1,34 @@
 import "@flick/ui/styles.css"
 import "../flick.theme.css"
-import { Heading, Screen, Stack } from "@flick/ui"
+import { Container, Screen } from "@flick/ui"
 import { Effect, Layer, Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { BrowserHost, Html } from "effect/ui/html"
-import { controls } from "./controls"
+import { PaymentCard } from "./controls.js"
+import { region, t } from "./order.js"
 
 const Message = UiSchema.TaggedEnum({ Add: {}, Reset: {} })
 const Dinner = Html.component({
   name: "Dinner",
-  model: Schema.Struct({ servings: Schema.Number }),
+  model: Schema.Struct({ guests: Schema.Number }),
   message: Message,
 }).make({
-  init: () => ({ servings: 1 }),
+  init: () => ({ guests: 1 }),
   update: {
-    Add: ($) => ({ servings: $.model.servings + 1 }),
-    Reset: () => ({ servings: 1 }),
+    Add: ($) => ({ guests: $.model.guests + 1 }),
+    Reset: () => ({ guests: 1 }),
   },
-  view: (h, { servings }) =>
+  view: (h, { guests }) =>
     Screen(
       h,
-      { theme: "dinner", padding: "xl", align: "center" },
-      Stack(
-        h,
-        { gap: "md" },
-        Heading(h, { level: 1, text: "Dinner order" }),
-        h.output(servings === 1 ? "1 serving" : servings + " servings"),
-        controls(h, Message.Add(), Message.Reset()),
-      ),
+      { theme: "dinner", placement: "center", padding: "md", lang: region.lang, dir: region.dir },
+      Container(h, { size: "sm" }, PaymentCard(h, guests, Message.Add(), Message.Reset())),
     ),
 })
 
 const root = document.getElementById("app")
 if (!root) throw new Error("Missing app root.")
+document.documentElement.lang = region.lang
+document.documentElement.dir = region.dir
+document.title = t("title")
 Effect.runFork(Layer.launch(BrowserHost.mount(Dinner, {}, root)))

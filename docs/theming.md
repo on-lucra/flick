@@ -50,13 +50,25 @@ Screen(h, { theme: "grove", mode: "dark", dir: "rtl" }, content)
 | `density`         | `compact`, `regular` or `relaxed`. Coarse pointers get at least 2.75rem controls.      |
 | `motion`          | `system` or `reduced`. Device requests for less motion always win.                     |
 
-Use semantic variables such as `--fl-surface` and `--fl-on-accent` in project CSS. Forced colors use system roles.
+## Use the shared styles
+
+Use these variables in custom views. A named theme recomputes the full set. A nested screen can switch modes without changing the project.
+
+| Role                                  | CSS variables                                                                            |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Decorative edges and field boundaries | `--fl-edge`, `--fl-field-line`                                                           |
+| Inner corners, controls and cards     | `--fl-radius-inset`, `--fl-radius-control`, `--fl-radius-card`                           |
+| Complete box shadows                  | `--fl-shadow-control`, `--fl-shadow-card`                                                |
+| Type sizes, smallest first            | `--fl-type-xs`, `--fl-type-sm`, `--fl-type-body`, `--fl-type-title`, `--fl-type-display` |
+
+The default 8px radius gives 6px inset corners and 16px cards. Set `radius` to zero for square corners throughout. Higher contrast strengthens edges. Forced colors use system roles and remove shadows.
 
 ## Contrast
 
 Flick checks both resolved palettes using WCAG relative luminance in linear sRGB. The ratio is `(lighter + 0.05) / (darker + 0.05)`.
 
-- `text`, `muted`, `accent`, `danger`, `positive` and `warning` need 4.5∶1 on `canvas`, `surface` and `inset`. `focus` needs 3∶1.
-- `onAccent` needs 4.5∶1 on `accent`. Destructive actions use whichever of black or white contrasts more with `danger`.
+- `text`, `muted`, `accent`, `danger`, `positive` and `warning` need 4.5:1 on `canvas`, `surface` and `inset`. `focus` needs 3:1.
+- Flick blends `muted` toward `surface` until the field border reaches the 3:1 limit on any of those backgrounds.
+- `onAccent` needs 4.5:1 on `accent`. Destructive actions use whichever of black or white contrasts more with `danger`.
 
-Check `line`, custom pairings, transparency, image backgrounds and interaction states in the rendered UI. Token checks alone cannot verify them.
+Keep `line` and `--fl-edge` decorative. Check custom pairings, transparency, image backgrounds and interaction states in the rendered UI.

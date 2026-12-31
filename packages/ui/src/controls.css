@@ -1,25 +1,37 @@
-.fl-button-group {
+.fl-button-group,
+.fl-segments {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--fl-space-sm);
   min-inline-size: 0;
 }
 
+.fl-button-group {
+  align-items: center;
+}
+
+.fl-button,
+.fl-input,
+.fl-choice input,
+.fl-segment span {
+  box-sizing: border-box;
+  border: 1px solid var(--fl-field-line);
+  border-radius: var(--fl-radius-control);
+  background: var(--fl-surface);
+  color: var(--fl-text);
+  transition:
+    border-color var(--fl-fast),
+    background-color var(--fl-fast),
+    box-shadow var(--fl-fast),
+    transform var(--fl-fast);
+}
+
 .fl-button,
 .fl-input {
-  box-sizing: border-box;
   min-block-size: var(--fl-control);
   max-inline-size: 100%;
-  border: 1px solid transparent;
-  border-radius: var(--fl-radius);
   padding: var(--fl-space-sm) var(--fl-space-md);
-  font: inherit;
-  line-height: 1.35;
-  transition:
-    background-color var(--fl-fast),
-    border-color var(--fl-fast),
-    transform var(--fl-fast);
+  font: 400 var(--fl-type-body)/1.375 var(--fl-font);
 }
 
 .fl-button {
@@ -31,34 +43,37 @@
   gap: var(--fl-space-sm);
   min-inline-size: min(var(--fl-button-size), 100%);
   min-block-size: var(--fl-button-size);
+  font-size: var(--fl-type-sm);
   font-weight: 600;
-  font-size: 0.9375rem;
   white-space: normal;
   overflow-wrap: anywhere;
-  background: var(--fl-accent);
-  color: var(--fl-on-accent);
+  box-shadow: var(--fl-shadow-control);
   cursor: pointer;
 }
 
-.fl-button--secondary {
-  background: var(--fl-surface);
-  border-color: var(--fl-muted);
-  color: var(--fl-text);
+.fl-button--primary,
+.fl-choice input:checked {
+  background: var(--fl-accent);
+  border-color: var(--fl-accent);
+  color: var(--fl-on-accent);
 }
 
 .fl-button--quiet {
   background: transparent;
+  border-color: transparent;
+  box-shadow: none;
   color: var(--fl-accent);
 }
 
 .fl-button--danger {
   background: var(--fl-danger);
+  border-color: var(--fl-danger);
   color: var(--fl-on-danger);
 }
 
 .fl-button--sm {
   --fl-button-size: max(var(--fl-target-min, 1.75rem), calc(var(--fl-control) - 0.5rem));
-  font-size: 0.875rem;
+  font-size: var(--fl-type-xs);
   padding: var(--fl-space-xs) var(--fl-space-sm);
 }
 
@@ -110,17 +125,6 @@
   border-radius: 50%;
 }
 
-@media (hover: hover) {
-  .fl-button:not([data-disabled]):hover {
-    border-color: currentColor;
-  }
-
-  .fl-button--quiet:not([data-disabled]):hover,
-  .fl-button--secondary:not([data-disabled]):hover {
-    background: var(--fl-inset);
-  }
-}
-
 @keyframes fl-busy {
   to {
     transform: rotate(1turn);
@@ -128,19 +132,17 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .fl-button:active:not([data-disabled]) {
-    transform: translateY(var(--fl-press));
-  }
-
   .fl-button[aria-busy="true"]::before {
     animation: fl-busy calc(var(--fl-fast) * 6) linear infinite;
   }
 }
 
 .fl-field {
+  --fl-field-gap: calc(var(--fl-space-xs) + 0.125rem);
+  --fl-field-pad: calc(var(--fl-space-xs) + var(--fl-space-sm));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--fl-space-xs);
+  gap: var(--fl-field-gap);
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
@@ -157,9 +159,9 @@
 .fl-input {
   inline-size: 100%;
   min-inline-size: 0;
-  background: var(--fl-surface);
-  color: var(--fl-text);
-  border-color: var(--fl-muted);
+  padding-inline: var(--fl-field-pad);
+  box-shadow: inset 0 1px 2px var(--fl-shadow-ink);
+  caret-color: var(--fl-accent);
 }
 
 .fl-input::placeholder {
@@ -170,18 +172,21 @@
 textarea.fl-input {
   resize: vertical;
   resize: block;
+  line-height: 1.5;
 }
 
-.fl-search {
-  display: flex;
+.fl-search,
+.fl-select {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   position: relative;
-  align-items: center;
   min-inline-size: 0;
 }
 
 .fl-search > svg {
   position: absolute;
-  inset-inline-start: var(--fl-space-md);
+  align-self: center;
+  inset-inline-start: var(--fl-field-pad);
   inline-size: 1.125em;
   block-size: 1.125em;
   color: var(--fl-muted);
@@ -189,7 +194,42 @@ textarea.fl-input {
 }
 
 .fl-search .fl-input {
-  padding-inline-start: calc(var(--fl-space-md) + 1.125em + var(--fl-space-sm));
+  padding-inline-start: calc(var(--fl-field-pad) + 1.125em + var(--fl-space-sm));
+}
+
+.fl-select select {
+  grid-area: 1 / 1;
+  appearance: none;
+  block-size: 100%;
+  padding-inline-end: calc(var(--fl-field-pad) + 1.25em);
+  cursor: pointer;
+}
+
+.fl-select-value {
+  grid-area: 1 / 1;
+  position: relative;
+  align-content: center;
+  margin: 1px;
+  padding: var(--fl-space-sm) var(--fl-field-pad);
+  padding-inline-end: calc(var(--fl-field-pad) + 1.25em);
+  border-radius: max(0px, var(--fl-radius-control) - 1px);
+  background: var(--fl-surface);
+  color: var(--fl-text);
+  font: 400 var(--fl-type-body)/1.375 var(--fl-font);
+  pointer-events: none;
+}
+
+.fl-select::after {
+  content: "";
+  align-self: center;
+  position: absolute;
+  inset-inline-end: var(--fl-field-pad);
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border: solid var(--fl-muted);
+  border-width: 0 0.125rem 0.125rem 0;
+  transform: translateY(-20%) rotate(45deg);
+  pointer-events: none;
 }
 
 .fl-radio-group,
@@ -200,35 +240,59 @@ textarea.fl-input {
   max-inline-size: 100%;
 }
 
+.fl-radio-group > legend:not(.fl-label--hidden) {
+  margin-block-end: var(--fl-field-gap);
+}
+
 .fl-choice {
   display: flex;
-  min-block-size: var(--fl-control);
   align-items: center;
   gap: var(--fl-space-sm);
+  min-block-size: var(--fl-control);
   cursor: pointer;
 }
 
 .fl-choice input {
-  box-sizing: border-box;
+  appearance: none;
+  display: grid;
+  place-items: center;
   margin: 0;
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
+  inline-size: 1.1875rem;
+  block-size: 1.1875rem;
   flex: none;
-  accent-color: var(--fl-accent);
+  border-radius: min(var(--fl-radius-inset), 0.375rem);
+  box-shadow: var(--fl-shadow-control);
   cursor: inherit;
 }
 
+.fl-checkbox:checked::before {
+  content: "";
+  inline-size: 0.375rem;
+  block-size: 0.6875rem;
+  border: solid currentColor;
+  border-width: 0 0.125rem 0.125rem 0;
+  transform: translateY(-8%) rotate(45deg);
+}
+
+.fl-choice .fl-radio,
 .fl-choice .fl-switch {
-  appearance: none;
-  display: flex;
-  align-items: center;
-  inline-size: 2.625rem;
-  border: 1px solid var(--fl-muted);
   border-radius: 2rem;
+}
+
+.fl-choice .fl-radio:checked::before {
+  content: "";
+  inline-size: 0.5rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.fl-choice .fl-switch {
+  display: flex;
+  inline-size: 2.375rem;
+  block-size: 1.375rem;
   padding: 0.125rem;
-  background: var(--fl-surface);
   color: var(--fl-muted);
-  transition: background-color var(--fl-fast);
 }
 
 .fl-switch::before {
@@ -240,42 +304,124 @@ textarea.fl-input {
   transition: margin-inline-start var(--fl-fast);
 }
 
-.fl-switch:checked {
-  background: var(--fl-accent);
-  color: var(--fl-on-accent);
-  border-color: var(--fl-accent);
+.fl-switch:checked::before {
+  margin-inline-start: 1rem;
 }
 
-.fl-switch:checked::before {
-  margin-inline-start: 1.125rem;
+/* Let the label set the intrinsic width. The native radio covers its entire segment. */
+.fl-segments {
+  --fl-trim: 0.1875rem;
+  gap: 0.125rem;
+  padding: var(--fl-trim);
+  border-radius: var(--fl-radius-control);
+  background: var(--fl-inset);
+  box-shadow: inset 0 0 0 1px var(--fl-edge);
+}
+
+.fl-segment {
+  display: flex;
+  position: relative;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.fl-segment input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: var(--fl-radius-inset);
+  cursor: pointer;
+}
+
+.fl-segment span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: max(var(--fl-target-min, 0px), calc(var(--fl-control) - 2 * var(--fl-trim)));
+  padding: var(--fl-space-xs) var(--fl-field-pad);
+  border-radius: var(--fl-radius-inset);
+  border-color: transparent;
+  background: transparent;
+  text-align: center;
+  font: 600 var(--fl-type-sm)/1.35 var(--fl-font);
+  color: var(--fl-muted);
+}
+
+.fl-segment input:checked + span {
+  color: var(--fl-text);
+  background: var(--fl-surface);
+  border-color: var(--fl-field-line);
+  box-shadow: var(--fl-shadow-control);
+}
+
+@media (hover: hover) {
+  .fl-input:enabled:hover,
+  .fl-choice:hover input:enabled:not(:checked) {
+    border-color: var(--fl-muted);
+  }
+
+  .fl-button:is(.fl-button--quiet, .fl-button--secondary):not([data-disabled]):hover {
+    background: var(--fl-inset);
+  }
+
+  .fl-button:is(.fl-button--primary, .fl-button--danger):not([data-disabled]):hover {
+    box-shadow:
+      var(--fl-shadow-control),
+      0 2px 6px var(--fl-shadow-ink);
+  }
+
+  .fl-segment input:enabled:hover + span {
+    color: var(--fl-text);
+  }
+}
+
+.fl-button:not([data-disabled]):active,
+.fl-segment input:enabled:active + span,
+.fl-choice:active input:enabled {
+  transform: translateY(var(--fl-press));
+  box-shadow: inset 0 1px 2px var(--fl-shadow-ink);
 }
 
 .fl-input:disabled,
-.fl-button:disabled,
-.fl-button[aria-disabled="true"]:not([aria-busy="true"]) {
+.fl-select select:disabled + span,
+.fl-button:is(:disabled, [data-disabled]):not([aria-busy="true"]),
+.fl-choice input:disabled {
   background: var(--fl-inset);
   color: var(--fl-muted);
-  border: 1px dashed var(--fl-muted);
+  border-color: var(--fl-edge);
+  box-shadow: none;
   cursor: not-allowed;
   opacity: 1;
 }
 
-.fl-choice:has(:disabled) {
+.fl-choice input:checked:disabled {
+  background: var(--fl-muted);
+  color: var(--fl-surface);
+}
+
+.fl-choice:has(:disabled),
+.fl-segment input:disabled {
   cursor: not-allowed;
   color: var(--fl-muted);
 }
 
-.fl-switch:disabled {
-  border-style: dashed;
+.fl-segment input:disabled + span {
+  text-decoration: line-through;
 }
 
-.fl-input[aria-invalid="true"] {
+.fl-field .fl-input[aria-invalid="true"] {
   border-color: var(--fl-danger);
 }
 
 .fl-hint,
 .fl-error {
-  font-size: 0.875rem;
+  font-size: var(--fl-type-xs);
   color: var(--fl-muted);
 }
 
@@ -287,20 +433,32 @@ textarea.fl-input {
 .fl-field :focus-visible,
 .fl-button:focus-visible {
   outline: 2px solid var(--fl-focus);
-  outline-offset: 3px;
+  outline-offset: 2px;
+}
+
+.fl-segment input:focus-visible {
+  outline-offset: 0;
+  z-index: 1;
 }
 
 @media (forced-colors: active) {
-  .fl-choice .fl-switch {
+  .fl-choice input,
+  .fl-select select {
     appearance: auto;
-    inline-size: 1.5rem;
   }
 
-  .fl-switch::before {
+  .fl-choice .fl-switch {
+    inline-size: 1.1875rem;
+  }
+
+  .fl-choice input::before,
+  .fl-select-value,
+  .fl-select::after {
     display: none;
   }
 
-  .fl-button[aria-pressed="true"] {
+  .fl-button[aria-pressed="true"],
+  .fl-segment input:checked + span {
     border: 3px double ButtonText;
   }
 }

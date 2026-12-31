@@ -1,13 +1,24 @@
 import type { Html } from "effect/ui/html"
-import { Inline } from "@flick/ui"
+import { Card, Heading } from "@flick/ui"
 import { Button } from "@flick/ui/button"
-import labels from "../locales/en.json"
+import { amounts, OrderActions, region, t } from "./order.js"
 
-export function controls<M>(h: Html.H<M>, add: M, reset: M) {
-  return Inline(
+export function PaymentCard<M>(h: Html.H<M>, guests: number, add: NoInfer<M>, reset: NoInfer<M>) {
+  return Card(
     h,
-    { gap: "sm" },
-    Button(h, { label: "Add serving", onPress: add }),
-    Button(h, { label: labels.action, onPress: reset, intent: "secondary" }),
+    {
+      header: Heading(h, { level: 1, text: t("heading", { count: region.number(guests) }) }),
+      footer: OrderActions(
+        h,
+        Button(h, {
+          label: t("action"),
+          onPress: reset,
+          intent: "secondary",
+          disabled: guests === 1,
+        }),
+        Button(h, { label: t("addAction"), onPress: add }),
+      ),
+    },
+    amounts(h, guests),
   )
 }

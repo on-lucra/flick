@@ -280,6 +280,10 @@ header a[href]:hover,
   color: var(--paper);
   background: var(--ink);
 }
+#locale {
+  max-width: 10rem;
+  font-variant-numeric: tabular-nums;
+}
 .picker::after {
   content: "";
   position: absolute;
@@ -413,7 +417,7 @@ footer {
     display: none;
   }
 }
-@media (max-width: 365px) {
+@media (max-width: 450px) {
   .tools {
     gap: 2px;
   }
@@ -421,19 +425,22 @@ footer {
   header a {
     min-width: 30px;
   }
-  .picker {
+  .picker:not(#language) {
     width: 34px;
   }
-  .picker svg {
+  .picker:not(#language) svg {
     display: block;
     left: 7px;
   }
-  .picker::after {
+  .picker:not(#language)::after {
     display: none;
   }
-  .picker select {
+  .picker:not(#language) select {
     opacity: 0;
     width: 100%;
+  }
+  #locale {
+    max-width: 24vw;
   }
   .picker:focus-within {
     outline: 2px solid var(--fire);

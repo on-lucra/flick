@@ -6,11 +6,14 @@ import {
   Cluster,
   Container,
   Divider,
-  Grid,
+  Facts,
   Heading,
+  Identity,
   Inline,
   Label,
   Link,
+  Metric,
+  Money,
   Screen,
   ScrollArea,
   Section,
@@ -19,7 +22,8 @@ import {
   Stack,
   Text,
 } from "@flick/ui"
-import { dollars, TransferAmount } from "./transfer.js"
+import { LedgerPanel } from "./ledger-panel.js"
+import { language, TransferAmount } from "./transfer.js"
 
 const activity = [
   { day: 31, name: "North Press", cents: 128000 },
@@ -38,6 +42,7 @@ const activity = [
 const deposits = activity.filter((row) => row.cents > 0)
 const incoming = deposits.reduce((sum, row) => sum + row.cents, 0)
 const change = activity.reduce((sum, row) => sum + row.cents, 0)
+const opening = 515610
 
 const Statement = UiSchema.TaggedEnum({ Toggle: {} })
 export const Structure = Html.component({
@@ -52,28 +57,20 @@ export const Structure = Html.component({
     const summary = Stack(
       h,
       { gap: "lg" },
-      Stack(
-        h,
-        { gap: "xs" },
-        Label(h, { text: "Net change", htmlFor: "statement-net" }),
-        h.output.id("statement-net").children(Text(h, { role: "metric", text: dollars(change) })),
-      ),
-      Grid(
-        h,
-        { columns: 2, gap: "sm" },
-        Stack(
-          h,
-          { gap: "xs" },
-          Text(h, { text: "Money in", role: "caption", tone: "muted" }),
-          TransferAmount(h, { cents: incoming }),
-        ),
-        Stack(
-          h,
-          { gap: "xs" },
-          Text(h, { text: "Money out", role: "caption", tone: "muted" }),
-          TransferAmount(h, { cents: incoming - change }),
-        ),
-      ),
+      Metric(h, {
+        label: "Net change",
+        value: Money(h, { minor: change, currency: language.currency, locale: language.lang }),
+        tone: change > 0 ? "positive" : "neutral",
+      }),
+      Divider(h),
+      Facts(h, {
+        items: [
+          { label: "Opening balance", value: TransferAmount(h, { cents: opening }) },
+          { label: "Money in", value: TransferAmount(h, { cents: incoming }) },
+          { label: "Money out", value: TransferAmount(h, { cents: incoming - change }) },
+          { label: "Closing balance", value: TransferAmount(h, { cents: opening + change }) },
+        ],
+      }),
       Link(h, { label: "View activity", href: "#statement-lines" }),
     )
     const entries = Section(
@@ -98,39 +95,45 @@ export const Structure = Html.component({
           h,
           { gap: "md" },
           rows.map((row) =>
-            Cluster(
-              h,
-              { justify: "between" },
-              Inline(
-                h,
-                { gap: "md" },
-                Text(h, {
-                  text: "May " + String(row.day).padStart(2, "0"),
-                  role: "caption",
-                  tone: "muted",
-                }),
-                Text(h, { text: row.name }),
-              ),
-              TransferAmount(h, { cents: row.cents }),
-            ),
+            Identity(h, {
+              leading: Text(h, {
+                text: "May " + String(row.day).padStart(2, "0"),
+                role: "caption",
+                tone: "muted",
+              }),
+              title: row.name,
+              trailing: TransferAmount(h, { cents: row.cents }),
+            }),
           ),
         ),
+      ),
+      Inline(
+        h,
+        { gap: "md" },
+        Label(h, { text: "Transactions shown", htmlFor: "statement-count" }),
+        h.output.id("statement-count").children(rows.length + " of " + activity.length),
       ),
     )
     return Screen(
       h,
-      { padding: "lg" },
+      { padding: "lg", placement: "center" },
       Container(
         h,
-        { size: "md", gap: "lg" },
-        Stack(
+        { size: "md" },
+        LedgerPanel(
           h,
-          { gap: "xs" },
-          Text(h, { role: "caption", tone: "muted", text: "Account ending 8216" }),
-          Heading(h, { level: 1, text: "May statement" }),
+          {
+            padding: "xl",
+            gap: "xl",
+            header: Stack(
+              h,
+              { gap: "xs" },
+              Text(h, { role: "caption", tone: "muted", text: "Print shop · Account ending 8216" }),
+              Heading(h, { level: 1, text: "May statement" }),
+            ),
+          },
+          Split(h, { gap: "2xl" }, summary, entries),
         ),
-        Divider(h),
-        Split(h, { gap: "xl" }, summary, entries),
       ),
     )
   },

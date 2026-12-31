@@ -54,7 +54,11 @@ interface ChoiceProps<M, V extends string> extends FieldProps {
   readonly onChange: (value: NoInfer<V>) => M
 }
 
-export type RadioGroupProps<M, V extends string = string> = ChoiceProps<M, V>
+export interface RadioGroupProps<M, V extends string = string> extends ChoiceProps<M, V> {
+  /** Segments wrap in source order and retain one native radio group. */
+  readonly presentation?: "list" | "segmented"
+  readonly hideLabel?: boolean
+}
 
 export interface SelectProps<M, V extends string = string> extends ChoiceProps<M, V> {
   readonly hideLabel?: boolean
@@ -169,15 +173,25 @@ export function Select<M, const V extends string>(h: Html.H<M>, props: SelectPro
       ),
     )
 
+  const control = props.disabled
+    ? select
+    : select.on("change", ({ value }) => {
+        const option = props.options.find((item) => item.value === value)
+        return option && !option.disabled ? props.onChange(option.value) : undefined
+      })
+  // A closed native select clips long labels. Wrap the same text visually while
+  // keeping the browser in charge of the menu, value, focus and accessible name.
+  const selected = props.options.find((item) => item.value === props.value)
   return field(
     h,
     props,
-    props.disabled
-      ? select
-      : select.on("change", ({ value }) => {
-          const option = props.options.find((item) => item.value === value)
-          return option && !option.disabled ? props.onChange(option.value) : undefined
-        }),
+    h.span
+      .class("fl-select")
+      .children(
+        control,
+        selected &&
+          h.span.class("fl-select-value").attr("aria-hidden", "true").children(selected.label),
+      ),
   )
 }
 
@@ -213,6 +227,7 @@ export function RadioGroup<M, const V extends string>(
   h: Html.H<M>,
   props: RadioGroupProps<NoInfer<M>, V>,
 ) {
+  const segmented = props.presentation === "segmented"
   const common = attributes(props)
   const name = nonblank(props.name ?? props.id, "RadioGroup.name")
   return h.fieldset
@@ -220,8 +235,8 @@ export function RadioGroup<M, const V extends string>(
     .id(props.id)
     .disabled(!!props.disabled)
     .children(
-      h.legend.class("fl-label").children(label(h, props)),
-      h.div.children(
+      h.legend.class("fl-label", props.hideLabel && "fl-label--hidden").children(label(h, props)),
+      h.div.class(segmented && "fl-segments").children(
         props.options.map((option, index) => {
           const id = `${props.id}-${index}`
           const disabled = !!(props.disabled || option.disabled)
@@ -238,7 +253,7 @@ export function RadioGroup<M, const V extends string>(
             .disabled(disabled)
           return h.label
             .key(option.value)
-            .class("fl-choice")
+            .class(segmented ? "fl-segment" : "fl-choice")
             .attr("for", id)
             .children(
               disabled

@@ -152,13 +152,20 @@ async function documents(project: Project, files: readonly string[]): Promise<Di
     ? (await import("./guard/css.js")).inspectCSS
     : undefined
   const copy = files.some((file) => /\.(?:json|md|markdown)$/i.test(file))
-    ? (await import("./copy-files.js")).inspectFile
+    ? await import("./copy-files.js")
     : undefined
+  const catalogs = files.filter((file) => /\.json$/i.test(file))
+  if (copy && catalogs.length) {
+    for (const issue of copy.inspectCatalogs(project, catalogs)) {
+      const result = applyPolicy(project, issue)
+      if (result) issues.push(result)
+    }
+  }
   for (const path of files) {
     const inspect = /\.css$/i.test(path)
       ? css
-      : /\.(?:md|markdown|json)$/i.test(path)
-        ? copy
+      : /\.(?:md|markdown)$/i.test(path)
+        ? copy?.inspectFile
         : undefined
     if (!inspect) continue
     const file = relative(project.root, path).split(sep).join("/")

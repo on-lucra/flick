@@ -2,21 +2,24 @@ import { Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import {
+  ActionBar,
   Avatar,
   Badge,
   Breadcrumbs,
-  Cluster,
   ConfirmDialog,
   Container,
-  Divider,
+  Facts,
   Heading,
-  Inline,
+  Identity,
   Notice,
   Screen,
+  Section,
   Stack,
   Tabs,
   Text,
 } from "@flick/ui"
+import { LedgerPanel } from "./ledger-panel.js"
+import { TransferAmount } from "./transfer.js"
 
 const Access = UiSchema.TaggedEnum({
   Tab: { tab: Schema.String },
@@ -51,99 +54,103 @@ export const Interactions = Html.component({
   },
   view: (h, model) => {
     const action = model.enabled ? "Remove access" : "Restore access"
+    const latest = model.enabled ? "Access restored" : "Access removed"
     const panels = [
       {
         value: "access",
         label: "Permissions",
-        content: Stack(
-          h,
-          { gap: "sm" },
-          Heading(h, { level: 2, text: "Payments" }),
-          Text(h, {
-            text: model.enabled
-              ? "Rae can approve transfers up to $5,000."
-              : "Rae cannot approve transfers.",
-          }),
-        ),
+        content: Facts(h, {
+          items: [
+            { label: "Account", value: "Print shop" },
+            { label: "Payments", value: model.enabled ? "ACH and wire" : "None" },
+            {
+              label: "Approval limit",
+              value: model.enabled ? TransferAmount(h, { cents: 500000 }) : "No access",
+            },
+          ],
+        }),
       },
       {
         value: "activity",
         label: "History",
-        content: Stack(
-          h,
-          { gap: "sm" },
-          Heading(h, { level: 2, text: "Access changes" }),
-          Text(h, {
-            text:
-              model.changes === 1
-                ? "One change this session."
-                : (model.changes || "No") + " changes this session.",
-          }),
-        ),
+        content: model.changes
+          ? Facts(h, {
+              items: [
+                { label: "Changes this session", value: String(model.changes) },
+                { label: "Latest change", value: latest },
+              ],
+            })
+          : Text(h, { text: "No changes this session.", tone: "muted" }),
       },
     ]
+    const confirm = ConfirmDialog(h, {
+      id: "access-dialog",
+      open: model.open,
+      trigger: action,
+      confirmLabel: action,
+      title: model.enabled ? "Remove Rae’s access?" : "Restore Rae’s access?",
+      description: model.enabled
+        ? "Rae will lose payment approval rights."
+        : "Rae can approve payments again.",
+      intent: model.enabled ? "danger" : "primary",
+      onOpen: Access.Open(),
+      onCancel: Access.Cancel(),
+      onConfirm: Access.Confirm(),
+    })
     return Screen(
       h,
-      { padding: "lg" },
+      { padding: "lg", placement: "center" },
       Container(
         h,
-        { size: "sm", gap: "lg" },
-        Breadcrumbs(h, { items: [{ label: "Team", href: "#team" }, { label: "Rae Kim" }] }),
-        Inline(
+        { size: "sm", gap: "xl" },
+        Stack(
           h,
-          { gap: "md" },
-          Avatar(h, { name: "Rae Kim", decorative: true, size: "lg" }),
-          Heading(h, { level: 1, text: "Rae Kim" }),
+          { gap: "xs" },
+          Breadcrumbs(h, { items: [{ label: "Team", href: "#team" }, { label: "Rae Kim" }] }),
+          Heading(h, { level: 1, text: "Payment access" }),
         ),
-        Tabs(h, {
-          id: "access-tabs",
-          label: "Member details",
-          items: panels,
-          value: model.tab,
-          onChange: (tab) => Access.Tab({ tab }),
-        }),
-        model.changes > 0 &&
-          Notice(h, {
-            title: model.enabled ? "Access restored" : "Access removed",
-            tone: model.enabled ? "positive" : "neutral",
+        LedgerPanel(
+          h,
+          {
+            padding: "xl",
+            gap: "lg",
+            header: Identity(h, {
+              title: "Rae Kim",
+              detail: "rae@example.com",
+              leading: Avatar(h, { name: "Rae Kim", decorative: true, size: "lg" }),
+              trailing: Badge(h, {
+                text: model.enabled ? "Active" : "Revoked",
+                tone: model.enabled ? "positive" : "neutral",
+              }),
+            }),
+            footer: ActionBar(h, { primary: confirm }),
+          },
+          Tabs(h, {
+            id: "access-tabs",
+            label: "Member details",
+            items: panels,
+            value: model.tab,
+            onChange: (tab) => Access.Tab({ tab }),
           }),
-        ConfirmDialog(h, {
-          id: "access-dialog",
-          open: model.open,
-          trigger: action,
-          confirmLabel: action,
-          title: model.enabled ? "Remove Rae’s access?" : "Restore Rae’s access?",
-          description: model.enabled
-            ? "Rae will lose payment approval rights."
-            : "Rae can approve payments again.",
-          intent: model.enabled ? "danger" : "primary",
-          onOpen: Access.Open(),
-          onCancel: Access.Cancel(),
-          onConfirm: Access.Confirm(),
-        }),
-        Divider(h),
-        h.section
-          .id("team")
-          .attr("tabindex", "-1")
-          .children(
-            Stack(
-              h,
-              { gap: "md" },
-              Heading(h, { level: 2, text: "Team" }),
-              Cluster(
-                h,
-                { justify: "between" },
-                Text(h, { text: "Jules Chen" }),
-                Badge(h, { text: "Owner" }),
-              ),
-              Cluster(
-                h,
-                { justify: "between" },
-                Text(h, { text: "Rae Kim" }),
-                Badge(h, { text: model.enabled ? "Approver" : "No access" }),
-              ),
-            ),
-          ),
+          model.changes > 0 &&
+            model.tab === "access" &&
+            Notice(h, { title: latest, tone: model.enabled ? "positive" : "neutral" }),
+        ),
+        Section(
+          h,
+          { id: "team", labelledBy: "team-heading" },
+          Heading(h, { level: 2, id: "team-heading", text: "Team" }),
+          Identity(h, {
+            title: "Jules Chen",
+            leading: Avatar(h, { name: "Jules Chen", decorative: true, size: "sm" }),
+            trailing: Badge(h, { text: "Owner" }),
+          }),
+          Identity(h, {
+            title: "Rae Kim",
+            leading: Avatar(h, { name: "Rae Kim", decorative: true, size: "sm" }),
+            trailing: Badge(h, { text: model.enabled ? "Approver" : "No access" }),
+          }),
+        ).attr("tabindex", "-1"),
       ),
     )
   },

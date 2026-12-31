@@ -26,6 +26,10 @@
       "import": "./dist/button.js"
     },
     "./styles.css": "./dist/styles.css",
+    "./locale": {
+      "types": "./dist/locale.d.ts",
+      "import": "./dist/locale.js"
+    },
     "./theme": {
       "types": "./dist/theme.d.ts",
       "import": "./dist/theme.js"

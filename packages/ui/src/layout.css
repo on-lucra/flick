@@ -7,6 +7,7 @@
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
+  padding-inline: min(var(--fl-pad), 8%);
   overflow-wrap: anywhere;
 }
 
@@ -15,18 +16,30 @@
   max-inline-size: 100%;
 }
 
-.fl-screen {
-  font-size: 1rem;
-}
-
 main.fl-screen {
+  --fl-gutter: min(var(--fl-pad), 5%);
   min-block-size: 100vh;
   min-block-size: 100dvh;
   /* Hardware cutouts stay on the same physical edge in either reading direction. */
   padding: max(var(--fl-pad), env(safe-area-inset-top, 0px))
-    max(var(--fl-pad), env(safe-area-inset-right, 0px))
+    max(var(--fl-gutter), env(safe-area-inset-right, 0px))
     max(var(--fl-pad), env(safe-area-inset-bottom, 0px))
-    max(var(--fl-pad), env(safe-area-inset-left, 0px));
+    max(var(--fl-gutter), env(safe-area-inset-left, 0px));
+}
+
+.fl-screen--center {
+  align-items: center;
+  justify-content: center;
+  justify-content: safe center;
+}
+
+/* A single card already paints its own surface, including the rounded corners. */
+section.fl-screen.fl-pad-none:has(> .fl-card:only-child) {
+  background-color: transparent;
+}
+
+section.fl-screen.fl-pad-none:not(.fl-screen--center) > .fl-card:only-child {
+  flex-grow: 1;
 }
 
 .fl-container {
@@ -35,15 +48,15 @@ main.fl-screen {
 }
 
 .fl-container--sm {
-  inline-size: min(100%, 36rem);
+  inline-size: min(100%, 32rem);
 }
 
 .fl-container--md {
-  inline-size: min(100%, 56rem);
+  inline-size: min(100%, 48rem);
 }
 
 .fl-container--lg {
-  inline-size: min(100%, 76rem);
+  inline-size: min(100%, 66rem);
 }
 
 .fl-inline,
@@ -69,11 +82,11 @@ main.fl-screen {
 }
 
 .fl-split > * {
-  flex: 1 1 16rem;
+  flex: 1 1 14rem;
 }
 
 .fl-split > :nth-child(2) {
-  flex: 2 1 32rem;
+  flex: 2 1 28rem;
 }
 
 /* Fit the requested number of tracks, including gaps, until a track would
@@ -242,26 +255,27 @@ main.fl-screen {
 }
 
 .fl-text--body {
-  font-size: 1rem;
+  font-size: var(--fl-type-body, 1rem);
   line-height: 1.5;
+  text-wrap: pretty;
 }
 
 .fl-text--label,
 .fl-label {
-  font-size: 0.875rem;
+  font-size: var(--fl-type-sm, 0.875rem);
   font-weight: 600;
   line-height: 1.4;
 }
 
 .fl-text--caption {
-  font-size: 0.8125rem;
+  font-size: var(--fl-type-xs, 0.8125rem);
   line-height: 1.5;
 }
 
 .fl-text--metric {
   unicode-bidi: isolate;
-  font-size: 1.5rem;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--fl-type-display, 1.75rem);
+  font-variant-numeric: lining-nums tabular-nums;
   font-weight: 650;
   letter-spacing: -0.02em;
   line-height: 1.25;
@@ -292,19 +306,23 @@ main.fl-screen {
 }
 
 .fl-heading {
-  font: 650 1rem/1.25 var(--fl-display);
+  font: 650 var(--fl-type-body, 1rem)/1.25 var(--fl-display, var(--fl-font, system-ui));
   margin: 0;
   letter-spacing: -0.015em;
   text-wrap: balance;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 3 3;
 }
 
 h1.fl-heading {
-  font-size: clamp(1.625rem, 1.25rem + 1.5vw, 2.25rem);
-  letter-spacing: -0.025em;
+  font-size: var(--fl-type-display, 1.75rem);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
 }
 
 h2.fl-heading {
-  font-size: clamp(1.25rem, 1.125rem + 0.5vw, 1.5rem);
+  font-size: var(--fl-type-title, 1.25rem);
+  letter-spacing: -0.025em;
 }
 
 h3.fl-heading {
@@ -316,11 +334,18 @@ h5.fl-heading {
 }
 
 h6.fl-heading {
-  font-size: 0.875rem;
+  font-size: var(--fl-type-sm, 0.875rem);
+}
+
+.fl-heading:dir(rtl),
+.fl-text--metric:dir(rtl) {
+  line-height: 1.4;
+  letter-spacing: normal;
 }
 
 .fl-link {
   color: var(--fl-accent);
+  font-weight: 550;
   text-decoration-line: underline;
   text-underline-offset: 0.18em;
 }
@@ -354,5 +379,5 @@ h6.fl-heading {
   inline-size: 100%;
   margin: 0;
   border: 0;
-  border-block-start: 1px solid var(--fl-line);
+  border-block-start: 1px solid var(--fl-edge, var(--fl-line));
 }

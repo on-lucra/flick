@@ -1,4 +1,4 @@
-import type { CopyRole, Diagnostic } from "../types.js"
+import type { CaptureResult, CopyRole, Diagnostic } from "../types.js"
 
 export type Finding = Pick<Diagnostic, "rule" | "severity" | "message" | "hint"> & {
   selector: string
@@ -8,12 +8,14 @@ export type Control = Omit<Phrase, "text"> & {
   index: number
   tag: string
   disabled: boolean
+  values: string[]
 }
 
 // This function crosses the private pipe as source. Keep it self-contained.
 // Nothing is injected into the rendered markup, including selector markers.
 export function inspectDom(root: HTMLElement) {
   const findings: Finding[] = []
+  const money: NonNullable<CaptureResult["money"]>[number][] = []
   const controls: Control[] = []
   const phrases: Phrase[] = []
   const ids = new Map<string, number>()
@@ -52,10 +54,38 @@ export function inspectDom(root: HTMLElement) {
     node.checkVisibility({ visibilityProperty: true, opacityProperty: true })
   const locale = (node: Element) =>
     node.closest("[lang]")?.getAttribute("lang") || document.documentElement.lang
+  const screen =
+    nodes.find((node) => node.hasAttribute("data-flick") && visible(node)) ??
+    document.documentElement
+  const data = 'data[value]:not([value=""]),time'
+  function recordAmount(node: Element) {
+    // The value is currency + an exact decimal. Never parse localized text
+    // or round a large amount through a JavaScript number.
+    const match =
+      node instanceof HTMLDataElement &&
+      /^([A-Z]{3}) (-?(?:0|[1-9]\d*)(?:\.(\d+))?)$/.exec(node.value)
+    const formatted = node.textContent
+    if (!match || !match[1] || !match[2] || !formatted?.trim()) {
+      report(
+        node,
+        "invalid-structure",
+        "Missing currency or exact decimal.",
+        "Render the amount with Money.",
+      )
+      return
+    }
+    money.push({
+      currency: match[1],
+      decimal: match[2],
+      digits: match[3]?.length ?? 0,
+      formatted,
+    })
+  }
   const action =
     "button,input:is([type=submit],[type=reset],[type=button],[type=image]),[role=button],[role=menuitem],summary"
   const link = "a[href],[role=link],[role=tab],.fl-breadcrumbs [aria-current]"
-  const heading = "h1,h2,h3,h4,h5,h6,[role=heading],.fl-settings > legend"
+  const heading =
+    "h1,h2,h3,h4,h5,h6,[role=heading],.fl-settings > legend,.fl-identity-name > strong"
   const target =
     action +
     ",a[href],input:not([type=hidden]),select,textarea,[role=tab],[role=link],[role=checkbox],[role=radio],[role=switch],[role=combobox],[role=textbox],[role=slider]"
@@ -63,13 +93,13 @@ export function inspectDom(root: HTMLElement) {
     target +
     ',[role=radiogroup],[role=tablist],[role=tabpanel],[role=dialog],[role=alertdialog],dialog,[role=region],[role=progressbar],progress,[role=img]:not([aria-hidden=true]),img:not([alt=""],[aria-hidden=true],[role=presentation],[role=none])'
   const label =
-    "label,legend,th,.fl-label,.fl-text--label,.fl-metric > dt,.fl-loading > [role=status]"
+    "label,legend,th,.fl-label,.fl-select-value,.fl-text--label,.fl-metric > dt,.fl-facts > div > dt,.fl-loading > [role=status]"
   const sentence = [
     action,
     link,
     heading,
     label,
-    ".fl-badge,.fl-hint,.fl-metric-detail,span.fl-error,.fl-dialog-description",
+    ".fl-badge,.fl-hint,.fl-metric-detail,span.fl-error,.fl-dialog-description,.fl-identity-name > small,.fl-action-status",
   ].join(",")
   const refs = [
     "aria-labelledby",
@@ -89,7 +119,8 @@ export function inspectDom(root: HTMLElement) {
   function copyRole(node: Element): CopyRole {
     if (node.matches(link)) return "navigation"
     if (node.matches(action)) return "action"
-    if (node.matches(heading + ",dialog,[role=dialog],[role=alertdialog]")) return "heading"
+    if (node.matches(heading + ",dialog,[role=dialog],[role=alertdialog],.fl-card-header"))
+      return "heading"
     if (node.matches("img,[role=img],.fl-dialog-description")) return "description"
     if (node.matches(".fl-badge")) return "badge"
     if (node.matches(label)) return "label"
@@ -97,7 +128,7 @@ export function inspectDom(root: HTMLElement) {
     if (node.matches("span.fl-error")) return "error"
     if (node.matches(".fl-state--empty p")) return "body"
     if (node.matches(".fl-state--error p,.fl-description")) return "description"
-    if (node.closest(".fl-notice,[role=status],[role=alert]")) return "notice"
+    if (node.closest(".fl-action-status,.fl-notice,[role=status],[role=alert]")) return "notice"
     return "body"
   }
   function phrase(node: Element, role: CopyRole, text: string | null) {
@@ -105,15 +136,20 @@ export function inspectDom(root: HTMLElement) {
       phrases.push({ selector: selector(node), role, text: text.trim(), locale: locale(node) })
   }
   function collectText(node: Element, words: string) {
+    // Exclude the datum itself. A parent, sibling, title or accessible label
+    // can still contain copy, even when the same control displays an amount.
+    if (node.matches(data)) return
+    if (node.matches(".fl-progress > [aria-hidden=true]") && /^\d{1,3}%$/.test(words.trim())) return
+    if (node.matches(".fl-label > [aria-hidden=true]") && words.trim() === "*") return
     if (
       node.closest(
-        "script,style,template,textarea,select,code,pre,[contenteditable]:not([contenteditable=false]),.fl-table-label,.fl-progress > [aria-hidden=true],.fl-label > [aria-hidden=true]",
+        "script,style,template,textarea,select,code,pre,[contenteditable]:not([contenteditable=false]),.fl-table-label",
       )
     )
       return
     let owner = node.closest(sentence)
     if (!owner) {
-      if (node.closest(".fl-metric-value,.fl-text--metric,.fl-data-table td,.fl-avatar")) return
+      if (node.matches(".fl-avatar")) return
       owner = node
       // Keep inline emphasis with its sentence. Never join adjacent flex or grid cells.
       while (
@@ -239,6 +275,13 @@ export function inspectDom(root: HTMLElement) {
       tag: node.localName,
       selector: selector(node),
       disabled,
+      values: Array.from(node.querySelectorAll(data))
+        .filter(
+          (item) =>
+            visible(item) && Array.from(item.children).every((child) => child.localName === "wbr"),
+        )
+        .map((item) => item.textContent?.trim() ?? "")
+        .filter(Boolean),
       role: role === "body" ? "label" : role,
       locale: locale(node),
     })
@@ -298,6 +341,7 @@ export function inspectDom(root: HTMLElement) {
     }
     associations(node)
     if (!visible(node)) continue
+    if (node.matches(".fl-money")) recordAmount(node)
     clipped(node)
     if (node.matches(named) && !node.closest("[inert]") && (!modal || modal.contains(node)))
       control(node, index)
@@ -332,5 +376,10 @@ export function inspectDom(root: HTMLElement) {
         "warning",
       )
   }
-  return { findings, controls, phrases, count: nodes.length, source: window.__flickSource }
+  const display = {
+    locale: locale(screen),
+    dir: getComputedStyle(screen).direction,
+    ...(money.length ? { money } : {}),
+  }
+  return { findings, controls, phrases, count: nodes.length, source: window.__flickSource, display }
 }

@@ -218,7 +218,14 @@ export async function frame(
     }
     delete chrome.onEvent
     await chrome.send("Target.disposeBrowserContext", { browserContextId })
-    return { cases: page.cases, width: page.width, height: page.height, png, diagnostics }
+    return {
+      cases: page.cases,
+      width: page.width,
+      height: page.height,
+      display: page.evidence?.display,
+      png,
+      diagnostics,
+    }
   } finally {
     clearTimeout(deadline)
     delete chrome.onEvent

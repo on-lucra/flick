@@ -57,7 +57,7 @@ function channel(severity: Severity) {
           if (!matchesSource(project, file)) return
           const seen = new Set<string>()
           function add(node: ESTree.Node | ESTree.Comment, diagnostic: Diagnostic) {
-            const key = [node.start, diagnostic.rule, diagnostic.role].join("/")
+            const key = [node.start, diagnostic.rule, diagnostic.role, diagnostic.message].join("/")
             if (seen.has(key)) return
             seen.add(key)
             const message =
@@ -105,6 +105,15 @@ function channel(severity: Severity) {
         },
         CallExpression(node) {
           visitor?.call(node)
+        },
+        VariableDeclarator(node) {
+          visitor?.destructure(node)
+        },
+        ArrowFunctionExpression(node) {
+          visitor?.arrow(node)
+        },
+        ReturnStatement(node) {
+          visitor?.returnStatement(node)
         },
         AssignmentExpression(node) {
           visitor?.assignment(node)

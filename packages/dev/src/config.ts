@@ -1,6 +1,8 @@
 import { lstatSync, readFileSync, realpathSync } from "node:fs"
 import { join } from "node:path"
 import { assertComponentNames } from "./registry.js"
+import { matchesSource } from "./policy.js"
+import { localFile } from "./files.js"
 import { compileTheme, defaultTheme, type Theme } from "@flick/ui/theme"
 import {
   copyRoles,
@@ -15,6 +17,7 @@ import {
 export const defaultSources = [
   "src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,css}",
   "mocks/**/*.{ts,tsx,css}",
+  "mocks/locales/**/*.json",
   "{locales,i18n,translations,messages,copy}/**/*.json",
   "src/{locales,i18n,translations,messages,copy}/**/*.json",
   "{messages,copy}.json",
@@ -119,8 +122,12 @@ function entry(value: unknown, i: number): Entry {
     "related",
     "platforms",
     "preview",
+    "replaces",
+    "file",
   ])
   for (const key of ["name", "purpose", "from", "example"]) required(obj[key], path + "." + key)
+  if (obj.replaces !== undefined) required(obj.replaces, path + ".replaces")
+  if (obj.file !== undefined) sourcePath(required(obj.file, path + ".file"), path + ".file", true)
   if (obj.preview !== undefined) required(obj.preview, path + ".preview")
   if (obj.props !== undefined) required(obj.props, path + ".props")
   for (const key of ["keywords", "constraints", "related", "platforms"]) {
@@ -141,6 +148,39 @@ function exception(value: unknown, i: number): Exception {
     file,
     reason,
     ...(obj.key !== undefined ? { key: required(obj.key, path + ".key") } : {}),
+  }
+}
+
+export function currency(value: unknown): string {
+  const raw = required(value, "locale.currency")
+  const code = raw.toUpperCase()
+  if (!/^[A-Za-z]{3}$/u.test(raw) || !Intl.supportedValuesOf("currency").includes(code))
+    throw new Error("Use a supported currency code such as USD, EUR or JPY.")
+  return code
+}
+
+function settings(value: unknown, copy: CopyPolicy): Project["locale"] {
+  const locale =
+    value === undefined ? {} : object(value, "locale", ["default", "supported", "currency"])
+  const tag =
+    locale.default === undefined
+      ? (copy.locale ?? "en-US")
+      : language(locale.default, "locale.default")
+  if (copy.locale && copy.locale !== tag)
+    throw new Error("copy.locale conflicts with locale.default. Set the default once in locale.")
+  const supported =
+    locale.supported === undefined
+      ? [tag]
+      : strings(locale.supported, "locale.supported").map((item, i) =>
+          language(item, "locale.supported[" + i + "]"),
+        )
+  if (!supported.includes(tag)) throw new Error("Include " + tag + " in locale.supported.")
+  if (new Set(supported).size !== supported.length)
+    throw new Error("Remove duplicate languages from locale.supported.")
+  return {
+    default: tag,
+    supported,
+    currency: locale.currency === undefined ? "USD" : currency(locale.currency),
   }
 }
 
@@ -170,6 +210,7 @@ export function loadProject(directory: string): Project {
     "rules",
     "exceptions",
     "copy",
+    "locale",
   ])
   if (config.$schema !== undefined) required(config.$schema, "$schema")
   const theme = config.theme === undefined ? { name: defaultTheme.name } : (config.theme as Theme)
@@ -186,7 +227,9 @@ export function loadProject(directory: string): Project {
   if (components.length) assertComponentNames(components)
   const sources = patterns(config.sources, "sources", defaultSources)
   if (!sources.length) throw new Error("Set at least one source pattern.")
-  return {
+  const copy = config.copy === undefined ? {} : policy(config.copy)
+  const locale = settings(config.locale, copy)
+  const project: Project = {
     root,
     theme,
     sources,
@@ -196,6 +239,19 @@ export function loadProject(directory: string): Project {
     allowStyles: patterns(config.allowStyles, "allowStyles", []),
     exceptions:
       config.exceptions === undefined ? [] : list(config.exceptions, "exceptions").map(exception),
-    copy: config.copy === undefined ? {} : policy(config.copy),
+    copy: { ...copy, locale: locale.default },
+    locale,
   }
+  for (const { name, file } of components) {
+    if (!file) continue
+    const owner = localFile(root, file)
+    if (
+      !/\.[cm]?[jt]sx?$/iu.test(file) ||
+      !matchesSource(project, file) ||
+      !lstatSync(owner, { throwIfNoEntry: false })?.isFile()
+    ) {
+      throw new Error(name + " needs an existing, governed source file. Check " + file + ".")
+    }
+  }
+  return project
 }

@@ -1,0 +1,20 @@
+{
+  "heading": "Balances",
+  "language.label": "Language",
+  "currency.label": "Account",
+  "badge": "Active",
+  "account.label": "Checking ·· {ending}",
+  "available.label": "Available",
+  "incoming.label": "Received",
+  "outgoing.label": "Spent",
+  "updated.label": "Updated",
+  "action.details": "View activity",
+  "action.close": "Hide activity",
+  "activity.one": "{count} transaction",
+  "activity.other": "{count} transactions",
+  "precision.heading": "Account totals",
+  "deposit.label": "Deposit",
+  "refund.label": "Refund",
+  "adjustment.label": "Adjustment",
+  "balance.label": "Balance"
+}

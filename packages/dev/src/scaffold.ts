@@ -1,14 +1,61 @@
 import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs"
 import { dirname, join, matchesGlob, relative, sep } from "node:path"
-import { loadProject, sourcePath } from "./config.js"
-import { localFile, themeFile } from "./files.js"
+import { currency, language, loadProject, sourcePath } from "./config.js"
+import { localFile } from "./files.js"
+import { themeFile } from "./generate.js"
 import { matchesSource } from "./policy.js"
 import type { Project } from "./types.js"
 
-function starter(name: string, themePath: string) {
-  return readFileSync(new URL("./templates/Starter.preview.ts.txt", import.meta.url), "utf8")
+const template = (name: string) =>
+  readFileSync(new URL("./templates/" + name, import.meta.url), "utf8")
+const catalogs = ["en", "fr", "ar"]
+const styles = "flick.theme.css"
+const defaults = "flick.locale.ts"
+
+function specifier(file: string, target: string) {
+  const path = relative(dirname(file), target).split(sep).join("/")
+  return path.startsWith(".") ? path : "./" + path
+}
+
+// A scaffold should pass its project's guard on the first run, even when the
+// project's preferred implementation lives next to the app, not the mock.
+function imports(project: Project, file: string, names: string) {
+  const builtins: string[] = []
+  const local: string[] = []
+  for (const role of names
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean)) {
+    const entry = project.components.find((item) => item.replaces === role)
+    if (!entry?.file) {
+      builtins.push(role)
+      continue
+    }
+    const from = entry.from.startsWith(".")
+      ? specifier(file, join(project.root, entry.file)).replace(/\.([cm]?)tsx?$/iu, ".$1js")
+      : entry.from
+    const alias = entry.name === role ? role : entry.name + " as " + role
+    local.push("import { " + alias + " } from " + JSON.stringify(from))
+  }
+  if (builtins.length) {
+    const list =
+      builtins.length > 5
+        ? "\n  " + builtins.join(",\n  ") + ",\n"
+        : " " + builtins.join(", ") + " "
+    local.unshift("import {" + list + '} from "@flick/ui"')
+  }
+  return local.join("\n")
+}
+
+function view(project: Project, file: string, name: string, starter = false) {
+  const path = (name: string) => JSON.stringify(specifier(file, join(project.root, name)))
+  return template((starter ? "Starter" : "Mock") + ".preview.ts.txt")
     .replace('"__NAME__"', () => JSON.stringify(name))
-    .replace('"__THEME__"', () => JSON.stringify(themePath))
+    .replace('"__THEME__"', () => path(styles))
+    .replace('"__LOCALE__"', () => path(defaults).replace(/\.ts"$/u, '.js"'))
+    .replace(/^import \{([^}]+)\} from "@flick\/ui"$/mu, (_, names: string) =>
+      imports(project, file, names),
+    )
 }
 
 function destination(project: Project, name: string, dir?: string) {
@@ -32,7 +79,7 @@ function destination(project: Project, name: string, dir?: string) {
               .join("/"),
           ),
         ]
-      : [sourcePath(dir, "--dir")]
+      : [sourcePath(dir, "--dir", true)]
   for (const prefix of new Set(prefixes)) {
     const path = (prefix ? prefix + "/" : "") + name + ".preview.ts"
     if (
@@ -49,43 +96,66 @@ export function createMock(project: Project, name: string, dir?: string) {
   const { file, path } = destination(project, name, dir)
   if (lstatSync(file, { throwIfNoEntry: false }))
     throw new Error(path + " already exists. Choose a new name.")
-  const target = dirname(file)
-  const styles = localFile(project.root, "flick.theme.css")
-  if (!lstatSync(styles, { throwIfNoEntry: false })?.isFile())
+  if (!lstatSync(localFile(project.root, styles), { throwIfNoEntry: false })?.isFile())
     throw new Error("Run flick theme before creating a mock.")
-  const themePath = relative(target, styles).split(sep).join("/")
-  mkdirSync(target, { recursive: true })
-  writeFileSync(file, starter(name, themePath.startsWith(".") ? themePath : "./" + themePath), {
-    flag: "wx",
-  })
+  const code = view(project, file, name)
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, code, { flag: "wx" })
   return { file: path, id: name + "/default" }
 }
 
-export function initialize(directory: string) {
+export function initialize(
+  directory: string,
+  options: { locale?: string; currency?: string } = {},
+) {
   const root = realpathSync(directory)
   const config = localFile(root, "flick.config.json")
   const created: string[] = []
-  const existing = lstatSync(config, { throwIfNoEntry: false })
-  if (!existing) {
-    const defaults = {
+  const fresh = !lstatSync(config, { throwIfNoEntry: false })
+  const starter = "mocks/Starter.preview.ts"
+  const messages = catalogs.map((tag) => "mocks/locales/" + tag + ".json")
+  const write = (path: string, content: string) => {
+    const file = localFile(root, path)
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, content, { flag: "wx" })
+    created.push(path)
+  }
+  if (fresh) {
+    const tag = language(options.locale ?? "en-US", "--locale")
+    const selected = currency(options.currency ?? "USD")
+    const preferred = new Intl.Locale(tag).maximize()
+    const supported = [
+      tag,
+      ...["en-US", "fr-FR", "ar-KW"].filter((item) => {
+        const other = new Intl.Locale(item).maximize()
+        return preferred.language !== other.language || preferred.script !== other.script
+      }),
+    ]
+    const initial = {
       $schema: "./node_modules/@flick/dev/dist/schema.json",
-      theme: { name: "project", radius: 8, density: "regular" },
-      copy: { locale: "en" },
+      theme: { name: "project", radius: 10, density: "regular" },
+      locale: { default: tag, supported, currency: selected },
     }
-    // Check destinations before writing anything into an existing project.
-    localFile(root, "mocks/Starter.preview.ts")
-    localFile(root, "flick.theme.css")
-    writeFileSync(config, JSON.stringify(defaults, null, 2) + "\n", { flag: "wx" })
-    created.push("flick.config.json")
+    for (const path of [styles, defaults, starter, ...messages]) {
+      if (lstatSync(localFile(root, path), { throwIfNoEntry: false }))
+        throw new Error(path + " already exists. Move it or add flick.config.json manually.")
+    }
+    write("flick.config.json", JSON.stringify(initial, null, 2) + "\n")
   }
   const project = loadProject(root)
-  const styles = localFile(root, "flick.theme.css")
-  const styleStat = lstatSync(styles, { throwIfNoEntry: false })
-  if (!styleStat) created.push(themeFile(project).file)
-  else if (!styleStat.isFile()) throw new Error("Expected a file at flick.theme.css.")
-  // Once configured, rerunning init never resurrects a discarded starter preview.
-  if (!existing && !lstatSync(join(root, "mocks/Starter.preview.ts"), { throwIfNoEntry: false })) {
-    created.push(createMock(project, "Starter").file)
+  if (
+    !fresh &&
+    ((options.locale !== undefined &&
+      language(options.locale, "--locale") !== project.locale.default) ||
+      (options.currency !== undefined && currency(options.currency) !== project.locale.currency))
+  ) {
+    throw new Error("Already configured. Edit locale in flick.config.json, then run flick theme.")
+  }
+  created.push(...themeFile(project, false, false, true).written)
+  // Repeat init preserves user edits and does not resurrect a deleted starter.
+  if (fresh) {
+    for (const path of messages) write(path, template(path.slice("mocks/".length)))
+    write(starter, view(project, join(root, starter), "Starter", true))
   }
   return { created }
 }

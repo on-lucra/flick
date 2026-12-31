@@ -5,16 +5,32 @@ import { Heading, ScrollArea } from "./layout.js"
 import { nonblank } from "./required.js"
 import type { Space, Tone } from "./theme.js"
 
-/** A passive surface. Put links and buttons inside it for actions. */
-export function Card<M, const C extends readonly View.Input<NoInfer<M>, unknown>[]>(
+/** A passive surface. Give the header context and the footer the next action. */
+export function Card<
+  M,
+  const C extends readonly View.Input<NoInfer<M>, unknown>[],
+  Header = never,
+  Footer = never,
+>(
   h: Html.H<M>,
-  props: { readonly id?: string; readonly padding?: Space; readonly gap?: Space },
+  props: {
+    readonly id?: string
+    readonly as?: "div" | "section" | "article"
+    readonly header?: View.Content<NoInfer<M>, Header>
+    readonly footer?: View.Content<NoInfer<M>, Footer>
+    readonly padding?: Space
+    readonly gap?: Space
+  },
   ...children: C
 ) {
-  return h.div
+  return h[props.as ?? "div"]
     .attr("id", props.id)
-    .class("fl-card", `fl-pad-${props.padding ?? "md"}`, `fl-gap-${props.gap ?? "md"}`)
-    .children(...children)
+    .class("fl-card", `fl-pad-${props.padding ?? "lg"}`, `fl-gap-${props.gap ?? "md"}`)
+    .children(
+      props.header && h.div.class("fl-card-header").children(props.header),
+      children.length > 0 && h.div.class("fl-card-body").children(...children),
+      props.footer && h.div.class("fl-card-footer").children(props.footer),
+    )
 }
 
 export function Badge<M>(h: Html.H<M>, props: { readonly text: string; readonly tone?: Tone }) {
@@ -59,12 +75,12 @@ export function Avatar<M>(
   })
 }
 
-/** Value formatting, including units and locale, belongs to the app. */
-export function Metric<M>(
+/** Keep semantic data, including Money, inside the metric. */
+export function Metric<M, R = never>(
   h: Html.H<M>,
   props: {
     readonly label: string
-    readonly value: string
+    readonly value: string | View.Content<NoInfer<M>, R>
     readonly detail?: string
     readonly tone?: Tone
   },
@@ -75,7 +91,7 @@ export function Metric<M>(
       h.dt(nonblank(props.label, "Metric.label")),
       h.dd
         .class("fl-metric-value", `fl-tone-${props.tone ?? "neutral"}`)
-        .children(h.bdi(props.value)),
+        .children(typeof props.value === "string" ? h.bdi(props.value) : props.value),
       props.detail && h.dd.class("fl-metric-detail").children(props.detail),
     )
 }

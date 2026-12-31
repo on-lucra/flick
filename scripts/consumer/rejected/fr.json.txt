@@ -1,0 +1,8 @@
+{
+  "title": "Commande du dîner",
+  "heading": "Dîner pour {total}",
+  "subtotal": "Sous-total du repas",
+  "gift": "Solde cadeau",
+  "addAction": "Ajouter un invité",
+  "action": "Réinitialiser"
+}

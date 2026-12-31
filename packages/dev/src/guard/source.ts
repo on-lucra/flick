@@ -2,8 +2,9 @@ import { matchesGlob } from "node:path"
 import type { Context, ESTree } from "@oxlint/plugins"
 import { excerpt, inspectCopy } from "../copy.js"
 import type { CopyRole, Project } from "../types.js"
-import { component, definition, literal, nameOf, properties, resolve, tagOf } from "./ast.js"
+import { definition, literal, nameOf, properties, resolve, tagOf } from "./ast.js"
 import { attributeRole, builder, domTag, inputControl } from "./html.js"
+import { ownership, suggestion } from "./ownership.js"
 import { containers, controls, propRole, requiredLabel, roleFor } from "./roles.js"
 import { redundant, structure, type Report } from "./structure.js"
 import { designValue } from "./style.js"
@@ -31,11 +32,8 @@ function validLink(href: string) {
 export function source(context: Context, project: Project, file: string, report: Report) {
   const frame = structure(report)
   const allowed = project.allowStyles.some((pattern) => matchesGlob(file, pattern))
-  const imports = context.sourceCode.ast.body.some(
-    (node) => node.type === "ImportDeclaration" && node.source.value.startsWith("@flick/ui"),
-  )
+  const policy = ownership(context, project, file, report)
   const text = (node: Arg | undefined) => literal(context, node)
-  const imported = (callee: ESTree.Expression) => (imports ? component(context, callee) : undefined)
 
   function absent(node: Arg) {
     const value = resolve(context, node)
@@ -137,7 +135,7 @@ export function source(context: Context, project: Project, file: string, report:
     if (
       builderStyle &&
       input?.type === "CallExpression" &&
-      imported(input.callee) === "Unsafe.style"
+      policy.imported(input.callee) === "Unsafe.style"
     )
       return
     report(value, {
@@ -155,7 +153,8 @@ export function source(context: Context, project: Project, file: string, report:
     const navigation = (name === "Tabs" || name === "Breadcrumbs") && key === "items"
     const options = (name === "RadioGroup" || name === "Select") && key === "options"
     const columns = name === "DataTable" && key === "columns"
-    if (!navigation && !options && !columns) return
+    const facts = name === "Facts" && key === "items"
+    if (!navigation && !options && !columns && !facts) return
     const items = resolve(context, value)
     if (items?.type !== "ArrayExpression") return
     for (const item of items.elements) {
@@ -169,6 +168,8 @@ export function source(context: Context, project: Project, file: string, report:
       )
         missing(label ?? item, "item label")
       if (label) copy(label, navigation ? "navigation" : "label")
+      const detail = fields.get("value")
+      if (facts && detail) copy(detail, "body")
       const href = fields.get("href")
       if (name === "Breadcrumbs" && href) link(href)
     }
@@ -239,10 +240,12 @@ export function source(context: Context, project: Project, file: string, report:
         hint: "Use the matching Flick control.",
       })
     const role = frame(node, tag, view.role, id, items.length === 1 ? text(items[0]) : undefined)
-    if (!/^(?:code|pre|style|script|template|svg|path)$/.test(tag)) children(items, role)
+    if (!view.data && !/^(?:code|pre|style|script|template|svg|path)$/.test(tag))
+      children(items, role)
     for (const [name, value] of current) {
       const copyRole = attributeRole(name, role)
       if (copyRole) copy(value, copyRole)
+      else if (name === "class") policy.surface(tag, method === "class" ? node.arguments : [value])
       else if (name === "style") inline(value, method === "style")
       else if (name === "href" && tag === "a") link(value)
       else if (/^(?:for|aria-labelledby|aria-describedby|aria-controls)$/.test(name))
@@ -253,7 +256,11 @@ export function source(context: Context, project: Project, file: string, report:
   }
 
   return {
+    arrow: policy.arrow,
+    returnStatement: policy.returnStatement,
+    destructure: policy.destructure,
     member(node: ESTree.MemberExpression) {
+      policy.member(node)
       const tag = tagOf(context, node)
       const replacement = tag === "input" ? inputControl(context, node) : tag && controls.get(tag)
       if (replacement)
@@ -261,11 +268,11 @@ export function source(context: Context, project: Project, file: string, report:
           severity: "error",
           rule: "raw-control",
           message: "Raw <" + tag + ">.",
-          hint: "Use " + replacement + " from @flick/ui.",
+          hint: suggestion(project, file, replacement),
         })
     },
     call(node: Call) {
-      const name = imported(node.callee)
+      const name = policy.imported(node.callee)
       if (name) return flick(node, name)
       if (
         node.callee.type === "MemberExpression" &&

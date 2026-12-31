@@ -33,23 +33,36 @@ For development tools, add the second archive. The following command uses the co
 
 ```sh
 pnpm add --save-dev --save-exact ./vendor/flick-dev-0.1.0.tgz vite@8.3.7 typescript@5.9.3 @types/node@24.19.5
-pnpm exec flick init
+pnpm exec flick init --locale en --currency KWD
 pnpm exec flick check --strict
 pnpm exec flick dev
 ```
 
-Open the local URL and select `Starter/default`. Edit `mocks/Starter.preview.ts` to explore the component. Repeating `init` preserves local edits.
+Open the local URL and select `Starter/default`. Edit `mocks/Starter.preview.ts` and the English, French or Arabic dictionaries in `mocks/locales/`. Repeating `init` preserves local edits.
 
-For a [custom theme](theming.md), import `../flick.theme.css` after the base styles in `src/main.ts`. Set the theme name on `Screen` and run `pnpm exec flick theme` after editing `flick.config.json`. See [Guard](guard.md) for editor setup.
+Use ESM with TypeScript's `moduleResolution: "Bundler"` and `resolveJsonModule: true` for the starter's JSON imports. See the [consumer configuration](../scripts/consumer/tsconfig.json).
+
+Run `pnpm exec flick theme` after editing `flick.config.json`. It generates both `flick.theme.css` and `flick.locale.ts`. Import the [theme](theming.md) after the base styles and pass the [locale defaults](locale.md) to `createLocale`.
+
+The [dinner app](../scripts/consumer/order.ts.txt) uses the document language or the browser preference. The KWD meal subtotal and JPY gift balance keep their currencies in each language.
 
 ## What the full run verifies
 
 The [release script](../scripts/release.mjs) installs both archives in a fresh directory outside the checkout. It disables install scripts and automatic peers. Public dependencies can use the pnpm store or the network.
 
-1. Run the installed CLI, check the generated theme, edit the starter and repeat setup.
-2. Check the complete [dinner app](../scripts/consumer/main.ts.txt). The [original controls](../scripts/consumer/rejected/controls.ts.txt) must trigger `raw-control` and `copy-length`. An [English translation](../scripts/consumer/rejected/en.json.txt) must also trigger `copy-length`. The CLI must exit 1.
-3. Install the corrected controls and translation. Require a clean strict check of the same four files.
-4. Compile the app, starter and public declaration imports. Build with Vite 8.3.7 and inspect the emitted modules, JS and CSS. Development tools and previews must stay out of production.
+The installed CLI initializes the project twice and checks the generated files. The app registers `OrderActions` as the preferred `Inline` implementation. Running `flick inspect Inline` must identify its local import.
+
+The first [Guard](guard.md) pass must exit 1 and report each of these findings.
+
+| Source                                                                  | Required findings                                                                            |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [Hand-built payment card](../scripts/consumer/rejected/controls.ts.txt) | `duplicate-component`, `raw-surface`, `noncanonical-import`, `raw-control` and `copy-length` |
+| [English reset label](../scripts/consumer/rejected/en.json.txt)         | `copy-length`                                                                                |
+| [French heading](../scripts/consumer/rejected/fr.json.txt)              | `copy-placeholder` for the incorrect substitution                                            |
+
+The [corrected view](../scripts/consumer/corrected/controls.ts.txt) composes `Card` and `OrderActions`. Both dictionaries get corrected too. A strict check must clear the same ten files.
+
+The compilers process the app, starter and public declarations. Vite 8.3.7 must bundle the app's three dictionaries and both generated files. The script inspects module identities and output sizes, excluding previews and development tools.
 
 ### TypeScript 5.9 limitation
 

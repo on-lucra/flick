@@ -1,3 +1,17 @@
+/* Rebind dependencies at each boundary, including a mode-only nested Screen. */
+:where(:root, [data-flick], [data-flick-theme], [data-flick-mode]) {
+  --fl-type-xs: 0.8125rem;
+  --fl-type-sm: 0.875rem;
+  --fl-type-body: 1rem;
+  --fl-type-title: 1.25rem;
+  --fl-type-display: 1.75rem;
+  --fl-radius-inset: calc(var(--fl-radius) * 0.75);
+  --fl-radius-control: var(--fl-radius);
+  --fl-radius-card: min(var(--fl-radius) * 2, var(--fl-radius) + 0.5rem);
+  --fl-shadow-control: inset 0 1px 0 var(--fl-sheen), 0 1px 2px var(--fl-shadow-ink);
+  --fl-shadow-card: var(--fl-shadow-control), 0 0.625rem 1.75rem -0.75rem var(--fl-shadow-ink);
+}
+
 /* Keep the mode independent of the palette, including inside a nested Screen. */
 :where([data-flick-mode="light"]) {
   --fl-scheme: light;
@@ -25,6 +39,7 @@
   background-color: var(--fl-canvas);
   color: var(--fl-text);
   font-family: var(--fl-font);
+  font-size: var(--fl-type-body);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -60,11 +75,15 @@
   [data-flick-theme] {
     --fl-muted: var(--fl-text);
     --fl-line: var(--fl-text);
+    --fl-field-line: var(--fl-text);
+    --fl-edge: var(--fl-text);
   }
 }
 
 @media (forced-colors: active) {
   :root,
+  [data-flick],
+  [data-flick-mode],
   [data-flick-theme] {
     --fl-canvas: Canvas;
     --fl-surface: Canvas;
@@ -72,6 +91,10 @@
     --fl-text: CanvasText;
     --fl-muted: CanvasText;
     --fl-line: ButtonText;
+    --fl-field-line: ButtonText;
+    --fl-edge: ButtonText;
+    --fl-shadow-card: none;
+    --fl-shadow-control: none;
     --fl-accent: Highlight;
     --fl-on-accent: HighlightText;
     --fl-danger: CanvasText;

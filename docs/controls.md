@@ -95,11 +95,13 @@ Give every field a unique, stable `id` without spaces and a short `label`. Suppl
 
 Text controls accept `autoComplete` and `placeholder`. A date value uses `YYYY-MM-DD` or an empty string. The browser chooses its presentation.
 
-Text controls and `Select` accept `hideLabel` when nearby content already identifies the field. The native label remains available to assistive technology.
+Text controls, `Select` and `RadioGroup` accept `hideLabel` when nearby content already identifies the field. The native label or legend remains available to assistive technology.
 
 ## Type the choices
 
 Supply distinct option values and a matching model value. Inline options or an array declared `as const` preserve the literal union in `onChange`.
+
+A closed `Select` wraps the selected label at narrow widths. The browser provides the menu, keyboard navigation and form value. Single-line text fields scroll horizontally during editing.
 
 ```ts
 Select(h, {
@@ -115,3 +117,25 @@ Select(h, {
 ```
 
 Here `cadence` is `"daily" | "weekly"`. The same options work with `RadioGroup`. Set `disabled` on individual options to make them unavailable.
+
+## Show a compact choice
+
+Use `presentation: "segmented"` for short, mutually exclusive options. The default `"list"` leaves more room for longer explanations. Use [Tabs](interactions.md) when a selection opens a panel.
+
+```ts
+RadioGroup(h, {
+  id: "delivery",
+  label: "Channel",
+  presentation: "segmented",
+  value: model.delivery,
+  options: [
+    { value: "email", label: "Email" },
+    { value: "inbox", label: "Inbox" },
+  ],
+  onChange: (value) => Edit.Delivery({ value }),
+})
+```
+
+Each segment is a native radio inside a label. The selected segment rises from the track. Tab enters the group, and arrow keys change the choice.
+
+The row wraps as space shrinks. Labels can wrap too. The browser preserves the original option order, including in right-to-left layouts.

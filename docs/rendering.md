@@ -9,18 +9,31 @@ pnpm exec flick render Ledger/empty Ledger/failed --output .flick/states
 pnpm exec flick verify --strict --json
 ```
 
-**Render** audits the mounted view and saves a viewport PNG. **Verify** runs the same checks without writing an image. Omit case names to include every preview.
+**Render** saves a viewport PNG. **Verify** skips image output. Both inspect the mounted view, including content below the fold. Omit case names to include every preview.
 
 | Option                | Default                                                                  |
 | --------------------- | ------------------------------------------------------------------------ |
 | `--output`            | One case uses `.flick/Ledger-default.png`. Batches use `.flick/renders/` |
 | `--width`, `--height` | 1200 × 760 CSS pixels at 1×                                              |
 | `--mode`, `--locale`  | Light and the project language, falling back to English                  |
+| `--text-scale`        | 1×. Use 2 for 200% root text size without changing viewport width        |
 | `--motion`            | Motion stays reduced unless enabled                                      |
 | `--timeout`           | 15,000 ms per frame                                                      |
 | `--browser`           | Discover Chrome or Chromium locally                                      |
 
 Choose a project-relative PNG path for one case or a directory for several. Replacing images outside `.flick/` requires `--force`. Symlinks, dependency folders and version-control directories are rejected.
+
+## Language and money
+
+After `flick init`, inspect the [starter](locale.md) at a narrow width.
+
+```sh
+pnpm exec flick verify Starter/default --locale ar --width 320 --text-scale 2 --json
+```
+
+The first visible Screen determines `locale` and `dir`. It inherits document defaults unless the case overrides them. Changing the language only translates views that use the locale.
+
+JSON lists rendered amounts in document order. Each entry preserves `currency`, exact `decimal` text, `digits` and the `formatted` display with its spacing and direction marks. For −15 KWD minor units, expect `"-0.015"` and three digits.
 
 ## Read a finding
 
@@ -28,7 +41,7 @@ Locate issues by preview file, case key and DOM selector. JSON uses zero for lin
 
 - Layout checks flag page overflow and clipped text or controls. Scoped scrolling, ellipses and line clamps are intentional.
 - Chrome supplies accessible names and disabled state. Flick checks duplicate IDs, broken references, placeholder-only fields and conflicting states. Small standalone targets below 24 × 24 px earn a warning.
-- [Copy limits](copy.md) apply to rendered phrases, including dynamic labels. JSON length errors include the role, count, budget and a short excerpt.
+- [Copy limits](copy.md) apply to rendered phrases, including dynamic and accessible labels. Amounts and dates in semantic data and time elements are excluded. JSON length errors include the role, count, budget and a short excerpt.
 
 Exit **1** means findings blocked the command. Warnings block with `--strict`. Exit **2** means capture or setup failed. Review keyboard behavior, motion, reading order and assistive technology separately.
 

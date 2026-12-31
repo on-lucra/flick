@@ -10,7 +10,8 @@ declare global {
     __flickSource?: string
     __flickBrowse?: {
       errors: string[]
-      select(id: string): void
+      languages: string[]
+      select(id: string, locale: string): void
     }
   }
 }
@@ -88,7 +89,7 @@ async function ready(entry: Entry, signal: AbortSignal) {
   publish({ state: "ready", id: entry.item.name })
 }
 
-function select(entry: Entry) {
+function select(entry: Entry, lang: string, dir: string) {
   active.abort()
   active = new AbortController()
   const { signal } = active
@@ -104,6 +105,8 @@ function select(entry: Entry) {
     .then(async () => {
       if (signal.aborted) return
       root.replaceChildren()
+      document.documentElement.lang = lang
+      document.documentElement.dir = dir
       await Effect.runPromise(
         Effect.scoped(
           Effect.gen(function* () {
@@ -120,11 +123,17 @@ function select(entry: Entry) {
 
 async function start() {
   deadline("Could not load previews. Check the local modules.")
-  const config: { theme: string; locale: string; files: string[] } = JSON.parse(
-    required("flick-config").textContent ?? "",
-  )
+  const config: {
+    theme: string
+    languages: Record<string, "ltr" | "rtl"> | null
+    files: string[]
+  } = JSON.parse(required("flick-config").textContent ?? "")
+  const languages = config.languages
+  if (!languages) throw new Error("Choose a language tag such as en-US.")
   const html = document.documentElement
-  html.lang = params.get("locale") || config.locale
+  const scale = Number(params.get("textScale") ?? 1)
+  if (!(scale >= 1 && scale <= 3)) throw new Error("Choose a text scale from 1 to 3.")
+  if (scale !== 1) html.style.fontSize = scale * 100 + "%"
   html.dataset.flickTheme = config.theme
   const mode = params.get("mode")
   html.dataset.flickMode = mode === "light" || mode === "dark" ? mode : "system"
@@ -135,9 +144,11 @@ async function start() {
   if (browsing) {
     window.__flickBrowse = {
       errors,
-      select(id) {
+      languages: Object.keys(languages),
+      select(id, locale) {
         const entry = entries.get(id)
-        if (entry) select(entry)
+        const dir = languages[locale]
+        if (entry && dir) select(entry, locale, dir)
       },
     }
     publish({ state: "ready", id: "" })
@@ -154,7 +165,7 @@ async function start() {
     const available = window.__flickCases.slice(0, 5).join(", ")
     throw new Error("Unknown case " + id + ". " + (errors.join("\n") || "Available: " + available))
   }
-  select(entry)
+  select(entry, html.lang, html.dir)
 }
 
 void start().catch(fail)

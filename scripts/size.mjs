@@ -12,7 +12,12 @@ if (selected.some((name) => !examples.includes(name))) {
 }
 const root = resolve(import.meta.dirname, "..")
 const output = join(root, ".flick", "size.json")
-const limits = { addedJsGzipExclusive: 5 * 1024, cssGzipInclusive: 12 * 1024 }
+const limits = {
+  addedJsGzipExclusive: 5 * 1024,
+  cssGzipInclusive: 12 * 1024,
+  moneyGzipInclusive: 1536,
+  localeGzipInclusive: 3072,
+}
 const failures = []
 process.env.NODE_ENV = "production"
 rmSync(output, { force: true })
@@ -85,6 +90,46 @@ async function measure(app, specifier) {
   return bundle
 }
 
+// Retain each public export in a standalone ES module. A host supplies the
+// HTML builder to Money. Neither entry needs to bring its own runtime.
+async function languageEntry(app, name, code, exports) {
+  const appRoot = join(root, "examples", app)
+  const entry = normalizePath(join(appRoot, name + "-size.mjs"))
+  const result = await build({
+    root: appRoot,
+    configFile: false,
+    envDir: false,
+    logLevel: "warn",
+    build: {
+      write: false,
+      minify: true,
+      reportCompressedSize: false,
+      lib: { entry, formats: ["es"], fileName: name },
+    },
+    plugins: [
+      {
+        name: "flick-" + name + "-size",
+        resolveId: (id) => (id === entry ? entry : null),
+        load: (id) => (id === entry ? code : null),
+      },
+    ],
+  })
+  const bundle = inspectBundle(result, appRoot, { requireRuntime: false })
+  const retained = [result]
+    .flat()
+    .flatMap(({ output }) =>
+      output.flatMap((file) => (file.type === "chunk" && file.isEntry ? file.exports : [])),
+    )
+  for (const symbol of exports)
+    if (!retained.includes(symbol)) failures.push(name + " dropped " + symbol)
+  for (const id of bundle.violations) failures.push(name + " includes " + id)
+  if (bundle.modules.some((id) => id.startsWith("effect/")) || bundle.css.bytes)
+    failures.push(name + " bundles an unnecessary runtime or stylesheet")
+  if (bundle.js.gzip > limits[name + "GzipInclusive"])
+    failures.push(name + " exceeds its gzip budget at " + bundle.js.gzip + " B")
+  return bundle
+}
+
 const consumer = selected[0] ?? examples[0]
 const kit = await measure(consumer, "effect/ui/kit/Button")
 const main = await measure(consumer, "@flick/ui")
@@ -108,6 +153,14 @@ console.log(
 )
 console.log(`Library CSS · ${main.css.bytes} B minified · ${main.css.gzip} B gzip`)
 
+const money = await languageEntry(consumer, "money", 'export { Money } from "@flick/ui"', ["Money"])
+const locale = await languageEntry(consumer, "locale", 'export * from "@flick/ui/locale"', [
+  "createLocale",
+  "direction",
+  "formatMoney",
+  "messages",
+])
+console.log("Standalone gzip JS · Money " + money.js.gzip + " B · locale " + locale.js.gzip + " B")
 const apps = {}
 for (const app of selected.length ? selected : examples) {
   const bundle = await measure(app)
@@ -127,6 +180,8 @@ const report = {
   versions: { node: process.version, zlib: process.versions.zlib, vite, effect: effect.version },
   limits,
   button: { consumer, kit, main, subpath },
+  money,
+  locale,
   apps,
   failures,
 }

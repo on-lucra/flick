@@ -52,7 +52,7 @@ function identify(appRoot, violations) {
 }
 
 /** Sum each response separately and inspect the modules retained after tree shaking. */
-export function inspectBundle(result, appRoot) {
+export function inspectBundle(result, appRoot, { requireRuntime = true } = {}) {
   const output = [result].flat().flatMap((bundle) => bundle.output)
   const emitted = new Set(output.map((file) => file.fileName))
   const violations = new Set()
@@ -78,8 +78,8 @@ export function inspectBundle(result, appRoot) {
     }
     return { name: file.fileName, bytes, gzip }
   })
-  if (!js.bytes || ![...modules].some((id) => id.startsWith("effect/dist/"))) {
+  if (!js.bytes) violations.add("Empty JavaScript bundle")
+  if (requireRuntime && ![...modules].some((id) => id.startsWith("effect/dist/")))
     violations.add("Missing bundled Effect runtime")
-  }
   return { js, css, files, modules: [...modules].sort(), violations: [...violations].sort() }
 }

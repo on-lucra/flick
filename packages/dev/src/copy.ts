@@ -20,6 +20,7 @@ export const copyDefaults: Readonly<Record<CopyRole, CopyBudget>> = Object.freez
 interface Language {
   tag: string
   language: string
+  base: string
   supported?: string
   words?: Intl.Segmenter
   graphemes?: Intl.Segmenter
@@ -37,7 +38,15 @@ function languageFor(locale = "en"): Language {
   } catch {
     // A preview can supply an unknown language tag. Use deterministic English defaults.
   }
-  const result: Language = { tag, language: tag.split("-")[0] ?? tag }
+  const parsed =
+    typeof Intl !== "undefined" && typeof Intl.Locale === "function"
+      ? new Intl.Locale(tag)
+      : undefined
+  const result: Language = {
+    tag,
+    language: parsed?.language ?? tag.split("-")[0] ?? tag,
+    base: parsed?.baseName ?? tag,
+  }
   if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
     result.supported = Intl.Segmenter.supportedLocalesOf(tag)[0] ?? "en"
   }
@@ -96,6 +105,7 @@ function measure(value: string, locale: Language) {
 export function inspectCopy(text: string, role: CopyRole, policy: CopyPolicy = {}): CopyIssue[] {
   const value = text
     .replace(webAddress, " ")
+    .replace(/\p{Bidi_Control}/gu, "")
     .replace(/[\s\u200B]+/gu, " ")
     .trim()
     .replace(substitution, "X")
@@ -105,6 +115,7 @@ export function inspectCopy(text: string, role: CopyRole, policy: CopyPolicy = {
     ...copyDefaults[role],
     ...policy.limits?.[role],
     ...policy.locales?.[locale.language]?.[role],
+    ...(locale.base !== locale.tag ? policy.locales?.[locale.base]?.[role] : undefined),
     ...policy.locales?.[locale.tag]?.[role],
     ...(policy.locale && policy.locale !== locale.tag
       ? policy.locales?.[policy.locale]?.[role]

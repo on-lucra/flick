@@ -5,6 +5,7 @@ import { createServer as createHttpServer } from "node:http"
 import { createRequire } from "node:module"
 import { dirname, isAbsolute, join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
+import { direction } from "@flick/ui/locale"
 import { glob } from "tinyglobby"
 import { createServer, normalizePath, type Plugin } from "vite"
 import type { FrameOptions, PreviewServer, Project } from "./types.js"
@@ -37,6 +38,7 @@ async function discover(root: string, patterns: readonly string[]) {
 }
 
 function routes(project: Project, entries: string[]): Plugin {
+  const supported = Object.fromEntries(project.locale.supported.map((tag) => [tag, direction(tag)]))
   return {
     name: "flick:preview",
     enforce: "pre",
@@ -122,13 +124,24 @@ function routes(project: Project, entries: string[]): Plugin {
           void readFile(join(assets, "shell.html")).then((html) => res.end(html), next)
           return
         }
+        // Send only the language tags and their direction. A direct request
+        // can inspect an undeclared locale without changing the app catalog.
+        const raw =
+          new URL(req.url ?? "", origin).searchParams.get("locale") || project.locale.default
+        let lang: string | undefined
+        try {
+          lang = new Intl.Locale(raw.replaceAll("_", "-")).toString()
+        } catch {
+          // The client reports an invalid tag via the same readiness protocol.
+        }
+        const dir = lang ? direction(lang) : "ltr"
         const config = JSON.stringify({
           theme: project.theme.name,
-          locale: project.copy.locale ?? "en",
+          languages: lang ? { ...supported, [lang]: dir } : null,
           files: entries,
         }).replaceAll("<", "\\u003c")
         res.end(`<!doctype html>
-<html lang="en">
+<html lang="${lang ?? "en"}" dir="${dir}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <title>Flick</title><style>body{margin:0}#flick-error{padding:2rem;font:1rem/1.6 system-ui;white-space:pre-wrap}</style></head>
@@ -159,12 +172,12 @@ export async function serve(
   if (!entries.length)
     throw new Error("No previews found. Add a *.preview.ts file or run flick mock.")
   const consumer = createRequire(join(root, "package.json"))
-  const allow = [root, assets, dirname(consumer.resolve("effect/package.json"))]
-  try {
-    allow.push(dirname(consumer.resolve("@flick/ui/package.json")))
-  } catch {
-    // A standalone Effect Case does not require the optional UI peer.
-  }
+  const allow = [
+    root,
+    assets,
+    dirname(consumer.resolve("effect/package.json")),
+    dirname(consumer.resolve("@flick/ui/package.json")),
+  ]
   // Owning the listener prevents Vite's process-wide SIGTERM handler from
   // exiting before the CLI closes Chrome and removes its temporary profile.
   const http = createHttpServer()
@@ -222,6 +235,8 @@ export async function serve(
         if (id !== undefined) frame.searchParams.set("case", id)
         frame.searchParams.set("mode", options.mode)
         frame.searchParams.set("locale", options.locale)
+        if (options.textScale !== undefined)
+          frame.searchParams.set("textScale", String(options.textScale))
         if (options.timeout !== undefined)
           frame.searchParams.set("timeout", String(options.timeout))
         if (options.reducedMotion) frame.searchParams.set("motion", "reduced")

@@ -85,8 +85,21 @@ async function names(evidence: Evidence, send: Send) {
       })
     // Visible labels are inspected at their own node. Also cover names supplied
     // through ARIA and names assembled from multiple fragments or image alt text.
-    if (!source?.nativeSource?.startsWith("label"))
-      evidence.phrases.push({ selector, role, locale, text: name })
+    if (!source?.nativeSource?.startsWith("label")) {
+      // Chrome includes inline amounts and dates in names computed from
+      // contents. Explicit ARIA names always keep their full authored text.
+      let text = name
+      if (source?.type === "contents" && control.values.length) {
+        const plain = (s: string) =>
+          s
+            .replace(/\p{Bidi_Control}/gu, "")
+            .replace(/\s+/gu, " ")
+            .trim()
+        text = plain(name)
+        for (const amount of control.values) text = text.replace(plain(amount), " ")
+      }
+      if (text.trim()) evidence.phrases.push({ selector, role, locale, text })
+    }
   }
 }
 

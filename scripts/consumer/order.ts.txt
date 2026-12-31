@@ -1,0 +1,29 @@
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
+import { Facts, Inline, Money } from "@flick/ui"
+import { createLocale, messages } from "@flick/ui/locale"
+import { locale } from "../flick.locale.js"
+import en from "../locales/en.json"
+import fr from "../locales/fr.json"
+import ar from "../locales/ar.json"
+
+export const region = createLocale(locale, document.documentElement.lang || navigator.language)
+export const { t } = messages(en, { fr, ar }, region.lang)
+
+export function OrderActions<M, const C extends readonly View.Input<NoInfer<M>, unknown>[]>(
+  h: Html.H<M>,
+  ...children: C
+) {
+  return Inline(h, { gap: "sm", justify: "end" }, ...children)
+}
+
+export function amounts<M>(h: Html.H<M>, guests: number) {
+  const price = (minor: bigint, currency: string) =>
+    Money(h, { minor, currency, locale: region.lang, display: "code" })
+  return Facts(h, {
+    items: [
+      { label: t("subtotal"), value: price(7250n * BigInt(guests), region.currency) },
+      { label: t("gift"), value: price(4200n, "JPY") },
+    ],
+  })
+}

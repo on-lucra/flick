@@ -31,3 +31,7 @@ No unit tests, browser test framework, automated journey suite or public package
 ## Amendment review
 
 Claude Fable 5.2 gave a conditional go after reviewing the initial gallery images and [the extension](EXTENSION.md). It found five issues. The amended contract adds visual acceptance criteria, removes fuzzy panel matching, fixes the supported catalog and plural grammar, defines exact currency scaling and resolves conflicting locale sources. The starter itself is the international example. Its captures, the gallery and the size report are evidence for the owner, who retains final aesthetic judgment.
+
+## Visual reference review
+
+Claude Fable 5.2 asked for structural optical safeguards and a font distribution check. The [decisions](EXPRESSION.md#review-decisions) add both, along with a labeled alignment case, source checks, typed icons and production asset budgets. The additional scale and swatches stay project-scoped.

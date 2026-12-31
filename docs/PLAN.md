@@ -284,12 +284,16 @@ Budget what a user waits for. Separate cold processes, warm updates and remote s
 | --- | --- | --- |
 | A | Confirm project root, organization, exact runtime APIs and dependency cost. Write this plan | A reviewer can trace the design to the brief and references |
 | B | Independent Claude Fable cross-check | Findings resolved in writing before implementation |
-| C | Establish workspace and a vertical slice with a stack, field, button, theme, copy rule, a real Ledger case and captured render | A hosted green run verifies the thin path before expansion |
+| C | Establish workspace and a vertical slice with a stack, field, button, theme, copy rule, a real Ledger case and captured render | A hosted green run verifies the thin path before expansion. See the runner contingency below |
 | D | Parallel expansion of layout, themes, controls, higher compositions, guard, copy, CLI, rendering and native slice | Packages build and examples consume the real exports |
 | E | Compose the two projects and exercise the complete experience | Real actions, states and distinct visual systems verified |
 | F | Verify distribution, performance, copy and affected CI, inspect pictures, fix issues | Real measurements and limitations recorded |
 | G | Finish short README, visual assets, guides and source links | Fresh checkout can reproduce the workflow |
 | H | Push the complete implementation to `on-lucra/flick` and follow the hosted workflow | Repository and default branch confirmed, CI status reported honestly |
+
+### Runner contingency · 31 December 2026
+
+[The first hosted run](https://github.com/on-lucra/flick/actions/runs/53038791863) was denied before GitHub allocated a runner. The organization reported an account payment or spending limit. No project runner was available. For this external block only, a fresh clone of the pushed revision with the pinned lockfile must pass the same build, lint, copy check and real Chrome render on Node 24 before work proceeds. Validate the workflow with actionlint. Keep hosted verification outstanding and retry with the completed push. Leave billing, runner registration and visibility to the owner.
 
 A cross-cutting issue returns to its owning layer. Examples must not work around a broken contract with casts, one-off styles or rule suppression. Keep changes local to this repository. Changes to the agreed design need a clear rationale and resolution. Track evidence and constraints in a separate delivery note so this document remains the plan.
 

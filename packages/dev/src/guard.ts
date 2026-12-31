@@ -1,8 +1,9 @@
 import { execFile } from "node:child_process"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
+import { applyPolicy } from "./policy.js"
 import type { Diagnostic, Project } from "./types.js"
 
 const bin = fileURLToPath(new URL("./bin/oxlint", import.meta.resolve("oxlint/package.json")))
@@ -51,9 +52,16 @@ function finding(project: Project, record: unknown): Diagnostic {
     throw new Error("Invalid Oxlint diagnostic.")
   }
   const file = relative(project.root, resolve(project.root, record.filename)).split(sep).join("/")
-  if (record.code === "flick(error)" || record.code === "flick(warning)") {
-    if (!record.message.startsWith("{")) throw new Error(record.message)
-    const issue: unknown = JSON.parse(record.message)
+  const pluginError = record.message.startsWith("Error running JS plugin.")
+  const policy = pluginError
+    ? /\nError: FLICK_POLICY ([^\n]+)/.exec(record.message)?.[1]
+    : undefined
+  if (pluginError && !policy)
+    throw new Error("Flick could not analyze " + file + ". Check the Oxlint plugin.")
+  if (policy || record.code === "flick(error)" || record.code === "flick(warning)") {
+    const message = policy ?? record.message
+    if (!message.startsWith("{")) throw new Error(message)
+    const issue: unknown = JSON.parse(message)
     if (
       !object(issue) ||
       typeof issue.rule !== "string" ||
@@ -97,27 +105,86 @@ async function code(project: Project, files: string[]): Promise<Diagnostic[]> {
         settings: { flickFormat: "json" },
       }),
     )
-    const { output, failed } = await lint(project.root, config, files)
-    const result: unknown = JSON.parse(output)
-    if (
-      !object(result) ||
-      !Array.isArray(result.diagnostics) ||
-      result.number_of_files !== files.length ||
-      result.number_of_rules !== 2
-    )
-      throw new Error("Oxlint did not check all selected files with Flick.")
-    const issues = result.diagnostics.map((item: unknown) => finding(project, item))
-    if (failed && !issues.some((issue) => issue.severity === "error"))
-      throw new Error("Oxlint exited without an error diagnostic.")
-    return issues
+    const findings: Diagnostic[] = []
+    for (const batch of batches(files)) {
+      const { output, failed } = await lint(project.root, config, batch)
+      const result: unknown = JSON.parse(output)
+      if (
+        !object(result) ||
+        !Array.isArray(result.diagnostics) ||
+        result.number_of_files !== batch.length ||
+        result.number_of_rules !== 2
+      ) {
+        throw new Error("Oxlint did not check all selected files with Flick.")
+      }
+      const issues = result.diagnostics.map((item: unknown) => finding(project, item))
+      if (failed && !issues.some((issue) => issue.severity === "error"))
+        throw new Error("Oxlint exited without an error diagnostic.")
+      for (const issue of issues) findings.push(issue)
+    }
+    return findings
   } finally {
     rmSync(temp, { recursive: true, force: true })
   }
 }
 
+// Leave room for Node, the config and environment under platform argv limits.
+function* batches(files: string[]) {
+  const max = process.platform === "win32" ? 24_000 : 96_000
+  let size = 0
+  let batch: string[] = []
+  for (const file of files) {
+    const length = Buffer.byteLength(file) + 4
+    if (batch.length && size + length > max) {
+      yield batch
+      batch = []
+      size = 0
+    }
+    size += length
+    batch.push(file)
+  }
+  if (batch.length) yield batch
+}
+
+async function documents(project: Project, files: readonly string[]): Promise<Diagnostic[]> {
+  const issues: Diagnostic[] = []
+  const css = files.some((file) => /\.css$/i.test(file))
+    ? (await import("./guard/css.js")).inspectCSS
+    : undefined
+  const copy = files.some((file) => /\.(?:json|md|markdown)$/i.test(file))
+    ? (await import("./copy-files.js")).inspectFile
+    : undefined
+  for (const path of files) {
+    const inspect = /\.css$/i.test(path)
+      ? css
+      : /\.(?:md|markdown|json)$/i.test(path)
+        ? copy
+        : undefined
+    if (!inspect) continue
+    const file = relative(project.root, path).split(sep).join("/")
+    for (const issue of inspect(file, readFileSync(path, "utf8"), project)) {
+      const result = applyPolicy(project, issue)
+      if (result) issues.push(result)
+    }
+  }
+  return issues
+}
+
 export async function check(project: Project, files: readonly string[]): Promise<Diagnostic[]> {
-  return code(
-    project,
-    files.filter((file) => /\.[cm]?[jt]sx?$/i.test(file)),
-  )
+  const [source, other] = await Promise.all([
+    code(
+      project,
+      files.filter((file) => /\.[cm]?[jt]sx?$/i.test(file)),
+    ),
+    documents(project, files),
+  ])
+  return source
+    .concat(other)
+    .sort(
+      (a, b) =>
+        a.file.localeCompare(b.file) ||
+        a.line - b.line ||
+        a.column - b.column ||
+        a.rule.localeCompare(b.rule),
+    )
 }

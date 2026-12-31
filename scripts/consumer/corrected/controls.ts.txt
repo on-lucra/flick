@@ -1,0 +1,13 @@
+import type { Html } from "effect/ui/html"
+import { Inline } from "@flick/ui"
+import { Button } from "@flick/ui/button"
+import labels from "../locales/en.json"
+
+export function controls<M>(h: Html.H<M>, add: M, reset: M) {
+  return Inline(
+    h,
+    { gap: "sm" },
+    Button(h, { label: "Add serving", onPress: add }),
+    Button(h, { label: labels.action, onPress: reset, intent: "secondary" }),
+  )
+}

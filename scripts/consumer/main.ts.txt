@@ -1,0 +1,36 @@
+import "@flick/ui/styles.css"
+import "../flick.theme.css"
+import { Heading, Screen, Stack } from "@flick/ui"
+import { Effect, Layer, Schema } from "effect"
+import { UiSchema } from "effect/ui"
+import { BrowserHost, Html } from "effect/ui/html"
+import { controls } from "./controls"
+
+const Message = UiSchema.TaggedEnum({ Add: {}, Reset: {} })
+const Dinner = Html.component({
+  name: "Dinner",
+  model: Schema.Struct({ servings: Schema.Number }),
+  message: Message,
+}).make({
+  init: () => ({ servings: 1 }),
+  update: {
+    Add: ($) => ({ servings: $.model.servings + 1 }),
+    Reset: () => ({ servings: 1 }),
+  },
+  view: (h, { servings }) =>
+    Screen(
+      h,
+      { theme: "dinner", padding: "xl", align: "center" },
+      Stack(
+        h,
+        { gap: "md" },
+        Heading(h, { level: 1, text: "Dinner order" }),
+        h.output(servings === 1 ? "1 serving" : servings + " servings"),
+        controls(h, Message.Add(), Message.Reset()),
+      ),
+    ),
+})
+
+const root = document.getElementById("app")
+if (!root) throw new Error("Missing app root.")
+Effect.runFork(Layer.launch(BrowserHost.mount(Dinner, {}, root)))

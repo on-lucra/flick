@@ -1,5 +1,6 @@
 import { lstatSync, readFileSync, realpathSync } from "node:fs"
 import { join } from "node:path"
+import { assertComponentNames } from "./registry.js"
 import { compileTheme, defaultTheme, type Theme } from "@flick/ui/theme"
 import {
   copyRoles,
@@ -14,7 +15,9 @@ import {
 export const defaultSources = [
   "src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,css}",
   "mocks/**/*.{ts,tsx,css}",
-  "locales/**/*.json",
+  "{locales,i18n,translations,messages,copy}/**/*.json",
+  "src/{locales,i18n,translations,messages,copy}/**/*.json",
+  "{messages,copy}.json",
   "README.md",
 ]
 export const defaultPreviews = ["src/**/*.preview.ts", "mocks/**/*.preview.ts"]
@@ -115,8 +118,10 @@ function entry(value: unknown, i: number): Entry {
     "constraints",
     "related",
     "platforms",
+    "preview",
   ])
   for (const key of ["name", "purpose", "from", "example"]) required(obj[key], path + "." + key)
+  if (obj.preview !== undefined) required(obj.preview, path + ".preview")
   if (obj.props !== undefined) required(obj.props, path + ".props")
   for (const key of ["keywords", "constraints", "related", "platforms"]) {
     if (key === "keywords" || obj[key] !== undefined) strings(obj[key], path + "." + key)
@@ -178,12 +183,7 @@ export function loadProject(directory: string): Project {
     }
   const components =
     config.components === undefined ? [] : list(config.components, "components").map(entry)
-  const names = new Set<string>()
-  for (const component of components) {
-    const name = component.name.toLowerCase()
-    if (names.has(name)) throw new Error("Duplicate component " + component.name + ".")
-    names.add(name)
-  }
+  if (components.length) assertComponentNames(components)
   const sources = patterns(config.sources, "sources", defaultSources)
   if (!sources.length) throw new Error("Set at least one source pattern.")
   return {

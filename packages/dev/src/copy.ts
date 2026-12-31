@@ -47,6 +47,22 @@ function languageFor(locale = "en"): Language {
 }
 
 const webAddress = /\b(?:https?:\/\/|www\.)[^\s<>]+/giu
+const credential =
+  /\b(?:bearer\s+\S+|(?:password|passcode|(?:access[ _-]?)?token|secret|api[ _-]?key)\s*[:=]|(?:gh[pousr]_|github_pat_|sk[-_]|xox[baprs]-|eyJ)[\w.-]{10,})/iu
+
+/** A diagnostic sample only. Never pass user-entered values to the copy checker. */
+export function excerpt(text: string): string {
+  const clean = text.replace(/[\p{Cc}\p{Cf}\s]+/gu, " ").trim()
+  if (credential.test(clean)) return "[redacted]"
+  const safe = clean
+    .replace(webAddress, "[link]")
+    .replace(/(?<!\S)[^\s@]+@[^\s@]+\.[^\s@]+/gu, "[email]")
+  if (safe.length <= 48) return safe
+  // Leave room for 48 surrogate pairs and one extra to detect overflow.
+  const sample = Array.from(safe.slice(0, 98))
+  return sample.length > 48 ? sample.slice(0, 47).join("") + "…" : safe
+}
+
 // Count a named substitution as one token. Never swallow the prose in ICU plural branches.
 const substitution =
   /\{\{\s*-?\s*[\p{L}\p{N}_.-]+\s*\}\}|[$%]?\{\s*[\p{L}\p{N}_.-]+(?:\s*,\s*(?:number|date|time)(?:\s*,\s*[\w.-]+)?)?\s*\}|%(?:\d+\$)?(?:\.\d+)?[sdfiu]\b/gu
@@ -90,9 +106,14 @@ export function inspectCopy(text: string, role: CopyRole, policy: CopyPolicy = {
     ...policy.limits?.[role],
     ...policy.locales?.[locale.language]?.[role],
     ...policy.locales?.[locale.tag]?.[role],
-    ...policy.locales?.[policy.locale ?? locale.tag]?.[role],
+    ...(policy.locale && policy.locale !== locale.tag
+      ? policy.locales?.[policy.locale]?.[role]
+      : undefined),
   }
   const { words, characters } = measure(value, locale)
+  const leadIn = locale.language === "en" && filler.test(value)
+  if (!leadIn && words <= limit.words && characters <= limit.characters) return []
+  const label = role.charAt(0).toUpperCase() + role.slice(1)
   const issues: CopyIssue[] = []
   const excess: string[] = []
   if (words > limit.words) excess.push(words + "/" + limit.words + " words")
@@ -105,20 +126,21 @@ export function inspectCopy(text: string, role: CopyRole, policy: CopyPolicy = {
       words,
       characters,
       limit,
-      message: role + " too long (" + excess.join(", ") + ").",
+      message: label + " too long (" + excess.join(", ") + ").",
       hint:
         role === "action"
-          ? "Name the action with a verb and its object."
+          ? "Use a verb and its object."
           : "Keep one idea. Preserve essential details.",
     })
   }
-  if (locale.language === "en" && filler.test(value)) {
+  if (leadIn) {
     issues.push({
       rule: "copy-filler",
       role,
       words,
       characters,
-      message: role + " starts with filler.",
+      limit,
+      message: label + " starts with filler.",
       hint: "Lead with the action or result.",
     })
   }

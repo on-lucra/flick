@@ -52,18 +52,92 @@ export function resolve(
 }
 
 export function literal(context: Context, node: ESTree.Argument | undefined): string | undefined {
-  const value = resolve(context, node)
-  if (value?.type === "Literal" && typeof value.value === "string") return value.value
-  if (value?.type === "TemplateLiteral" && !value.expressions.length)
-    return value.quasis[0]?.value.cooked ?? undefined
+  let remaining = 48
+  function read(input: ESTree.Argument | undefined): string | undefined {
+    if (!input || --remaining < 0) return
+    const value = resolve(context, input)
+    if (value?.type === "Literal" && typeof value.value === "string") return value.value
+    if (value?.type === "BinaryExpression" && value.operator === "+") {
+      const left = read(value.left)
+      const right = read(value.right)
+      if (left !== undefined && right !== undefined) return left + right
+    }
+    if (value?.type === "TemplateLiteral") {
+      let result = value.quasis[0]?.value.cooked
+      if (result == null) return
+      for (const [i, part] of value.expressions.entries()) {
+        const text = read(part)
+        const next = value.quasis[i + 1]?.value.cooked
+        if (text === undefined || next == null) return
+        result += text + next
+      }
+      return result
+    }
+  }
+  return read(node)
 }
 
-export function component(context: Context, expression: ESTree.Expression): string | undefined {
+/** A later unknown spread may replace every field seen before it. */
+export function properties(context: Context, node: ESTree.Argument | undefined) {
+  const fields = new Map<string, ESTree.Expression>()
+  let unknown = false
+  let remaining = 24
+  function visit(input: ESTree.Argument | undefined) {
+    const object = resolve(context, input)
+    if (--remaining < 0 || object?.type !== "ObjectExpression") {
+      fields.clear()
+      unknown = true
+      return
+    }
+    for (const property of object.properties) {
+      if (property.type === "SpreadElement") {
+        visit(property.argument)
+        continue
+      }
+      const key = nameOf(property.key, property.computed)
+      if (key === undefined) {
+        fields.clear()
+        unknown = true
+      } else fields.set(key, property.value)
+    }
+  }
+  visit(node)
+  return { fields, unknown }
+}
+
+/** Resolve imported bindings, including a renamed or destructured namespace member. */
+export function component(
+  context: Context,
+  expression: ESTree.Expression,
+  depth = 0,
+): string | undefined {
+  if (depth > 5) return
   const callee = resolve(context, expression)
-  const namespace = callee?.type === "MemberExpression"
-  const identifier = namespace ? resolve(context, callee.object) : callee
-  if (identifier?.type !== "Identifier") return
-  const binding = definition(context, identifier)?.node
+  function property(base: ESTree.Expression, key: string | undefined) {
+    if (!key) return
+    const path = component(context, base, depth + 1)
+    if (path !== undefined) return path ? path + "." + key : key
+  }
+  if (callee?.type === "MemberExpression")
+    return property(callee.object, nameOf(callee.property, callee.computed))
+  if (callee?.type !== "Identifier") return
+  const binding = definition(context, callee)?.node
+  if (
+    binding?.type === "VariableDeclarator" &&
+    binding.id.type === "ObjectPattern" &&
+    binding.init &&
+    binding.parent.type === "VariableDeclaration" &&
+    binding.parent.kind === "const"
+  ) {
+    for (const entry of binding.id.properties) {
+      if (
+        entry.type === "Property" &&
+        entry.value.type === "Identifier" &&
+        entry.value.name === callee.name
+      )
+        return property(binding.init, nameOf(entry.key, entry.computed))
+    }
+  }
   if (binding?.type !== "ImportSpecifier" && binding?.type !== "ImportNamespaceSpecifier") return
   const source = binding.parent
   if (
@@ -72,10 +146,8 @@ export function component(context: Context, expression: ESTree.Expression): stri
     !/^@flick\/ui(?:\/|$)/.test(source.source.value)
   )
     return
-  if (namespace && binding.type === "ImportNamespaceSpecifier")
-    return nameOf(callee.property, callee.computed)
-  if (!namespace && binding.type === "ImportSpecifier" && binding.importKind !== "type")
-    return nameOf(binding.imported)
+  if (binding.type === "ImportNamespaceSpecifier") return ""
+  if (binding.importKind !== "type") return nameOf(binding.imported)
 }
 
 function isBuilder(context: Context, node: ESTree.Expression): boolean {
@@ -86,7 +158,9 @@ function isBuilder(context: Context, node: ESTree.Expression): boolean {
   const annotation = binding.name.typeAnnotation?.typeAnnotation
   if (annotation?.type === "TSTypeReference") {
     const type = annotation.typeName
-    return (type.type === "TSQualifiedName" ? type.right.name : nameOf(type)) === "H"
+    return /^(?:H|Tags)$/.test(
+      (type.type === "TSQualifiedName" ? type.right.name : nameOf(type)) ?? "",
+    )
   }
   if (annotation && annotation.type !== "TSAnyKeyword") return false
   if (binding.type !== "Parameter") {
@@ -114,17 +188,4 @@ function isBuilder(context: Context, node: ESTree.Expression): boolean {
 
 export function tagOf(context: Context, member: ESTree.MemberExpression): string | undefined {
   if (isBuilder(context, member.object)) return nameOf(member.property, member.computed)
-}
-
-/** Trace h.p.class(...).attr(...).children(...) back to the visible element. */
-export function builderTag(context: Context, base: ESTree.Expression): string | undefined {
-  for (let depth = 0; depth < 32; depth++) {
-    const node = resolve(context, base)
-    if (node?.type === "CallExpression") base = node.callee
-    else if (node?.type === "MemberExpression") {
-      const tag = tagOf(context, node)
-      if (tag) return tag
-      base = node.object
-    } else return
-  }
 }

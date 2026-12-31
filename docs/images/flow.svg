@@ -15,11 +15,7 @@
   </g>
   <circle cx="543" cy="184" r="9" fill="#ff6026"/>
   <rect x="80" y="100" width="392" height="168" rx="22" fill="#fff4e5"/>
-  <g stroke="#151310" stroke-width="2.2">
-    <rect x="115" y="160" width="52" height="52" rx="9" fill="#ff6b30" transform="rotate(-18 141 186)"/>
-    <rect x="126" y="157" width="52" height="52" rx="9" fill="#ff6b30" transform="rotate(-6 152 183)"/>
-    <rect x="138" y="154" width="52" height="52" rx="9" fill="#ff5517" transform="rotate(6 164 180)"/>
-  </g>
+  <path d="M136 167l-18 17 18 17m20-42-12 50m21-42 18 17-18 17" fill="none" stroke="#ed4410" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
   <g stroke="#5e5650" stroke-width="2" fill="url(#shade)">
     <rect x="767" y="51" width="277" height="104" rx="18"/>
     <rect x="767" y="214" width="277" height="104" rx="18"/>

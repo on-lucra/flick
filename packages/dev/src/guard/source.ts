@@ -1,63 +1,261 @@
+import { matchesGlob } from "node:path"
 import type { Context, ESTree } from "@oxlint/plugins"
-import { inspectCopy } from "../copy.js"
-import type { CopyRole, Diagnostic, Project } from "../types.js"
-import { builderTag, component, literal, nameOf, resolve, tagOf } from "./ast.js"
+import { excerpt, inspectCopy } from "../copy.js"
+import type { CopyRole, Project } from "../types.js"
+import { component, definition, literal, nameOf, properties, resolve, tagOf } from "./ast.js"
+import { attributeRole, builder, domTag, inputControl } from "./html.js"
+import { containers, controls, propRole, requiredLabel, roleFor } from "./roles.js"
+import { redundant, structure, type Report } from "./structure.js"
+import { designValue } from "./style.js"
 
-const controls = new Map(
-  Object.entries({
-    button: "Button",
-    input: "TextField",
-    textarea: "TextArea",
-    select: "Select",
-    a: "Link",
-  }),
-)
-const field = { label: "label", placeholder: "placeholder", hint: "hint", error: "error" } as const
-const props = new Map<string, Record<string, CopyRole>>([
-  ["Button", { label: "action" }],
-  ["IconButton", { label: "action" }],
-  ["TextField", field],
-  ["TextArea", field],
-  ["SearchField", field],
-  ["Heading", { text: "heading" }],
-  ["Link", { label: "navigation" }],
-  ["Text", { text: "body" }],
-  ["Label", { text: "label" }],
-  ["Badge", { text: "badge" }],
-])
+type Arg = ESTree.Argument
+type Call = ESTree.CallExpression
 
-function roleFor(tag: string): CopyRole {
-  if (/^h[1-6]$/.test(tag)) return "heading"
-  if (tag === "button") return "action"
-  if (tag === "a") return "navigation"
-  if (tag === "label" || tag === "option" || tag === "legend") return "label"
-  return "body"
+function blank(text: string) {
+  return !text.replace(/[\p{Cc}\p{Cf}\s]+/gu, "")
 }
 
-export type Report = (
-  node: ESTree.Node,
-  issue: Omit<Diagnostic, "file" | "line" | "column">,
-) => void
+function validLink(href: string) {
+  const value = href.trim()
+  const url = URL.parse(value, "https://example.invalid/")
+  return (
+    value &&
+    value !== "#" &&
+    url &&
+    (url.protocol === "https:" ||
+      url.protocol === "http:" ||
+      ((url.protocol === "mailto:" || url.protocol === "tel:") && url.pathname.trim()))
+  )
+}
 
-export function source(context: Context, project: Project, report: Report) {
-  function copy(node: ESTree.Argument, role: CopyRole) {
-    const text = literal(context, node)
-    if (!text) return
-    for (const issue of inspectCopy(text, role, project.copy)) {
+export function source(context: Context, project: Project, file: string, report: Report) {
+  const frame = structure(report)
+  const allowed = project.allowStyles.some((pattern) => matchesGlob(file, pattern))
+  const imports = context.sourceCode.ast.body.some(
+    (node) => node.type === "ImportDeclaration" && node.source.value.startsWith("@flick/ui"),
+  )
+  const text = (node: Arg | undefined) => literal(context, node)
+  const imported = (callee: ESTree.Expression) => (imports ? component(context, callee) : undefined)
+
+  function absent(node: Arg) {
+    const value = resolve(context, node)
+    return (
+      (value?.type === "Literal" && value.value === null) ||
+      (value?.type === "Identifier" && value.name === "undefined" && !definition(context, value))
+    )
+  }
+
+  function copy(node: Arg, role: CopyRole, value = text(node), branch = true) {
+    if (value === undefined && branch) {
+      const expression = resolve(context, node)
+      if (expression?.type === "ConditionalExpression") {
+        copy(expression.consequent, role, undefined, false)
+        copy(expression.alternate, role, undefined, false)
+      } else if (expression?.type === "LogicalExpression")
+        copy(expression.right, role, undefined, false)
+    }
+    if (!value) return
+    for (const issue of inspectCopy(value, role, project.copy)) {
       report(node, {
         ...issue,
         severity: issue.rule === "copy-length" ? "error" : "warning",
-        excerpt: Array.from(text.replace(/[\p{Cc}\p{Cf}\s]+/gu, " ").trim())
-          .slice(0, 48)
-          .join(""),
+        excerpt: excerpt(value),
       })
+    }
+  }
+
+  function children(nodes: Arg[], role: CopyRole) {
+    if (nodes.length > 1 && nodes[0]) {
+      const parts = nodes.map(text)
+      if (parts.every((part) => part !== undefined)) return copy(nodes[0], role, parts.join(""))
+    }
+    for (const child of nodes) {
+      const value = resolve(context, child)
+      if (value?.type === "ArrayExpression") {
+        for (const item of value.elements) if (item) copy(item, role)
+      } else copy(child, role)
+    }
+  }
+
+  function missing(node: ESTree.Node, key: string) {
+    report(node, {
+      severity: "error",
+      rule: "missing-label",
+      message: "Missing " + key + ".",
+      hint: "Provide a short, meaningful name.",
+    })
+  }
+
+  function link(value: Arg) {
+    const href = text(value)
+    if (absent(value) || (href !== undefined && !validLink(href)))
+      report(value, {
+        severity: "error",
+        rule: "unsafe-link",
+        message: "Invalid link destination.",
+        hint: "Use a path, #fragment, HTTP(S), mailto or tel link.",
+      })
+  }
+
+  function reference(value: Arg) {
+    const id = text(value)
+    if (id !== undefined && blank(id))
+      report(value, {
+        rule: "broken-reference",
+        severity: "error",
+        message: "Empty element reference.",
+        hint: "Point to an existing id.",
+      })
+  }
+
+  function escape(node: Call) {
+    const reason = properties(context, node.arguments[0]).fields.get("reason")
+    if (allowed && reason && !blank(text(reason) ?? "")) return
+    report(node, {
+      rule: "unsafe-style",
+      severity: "error",
+      message: allowed ? "Missing style reason." : "Style escape outside allowStyles.",
+      hint: allowed
+        ? "Explain the integration with a literal reason."
+        : "Move this integration into an approved file.",
+    })
+  }
+
+  function design(key: string, node: Arg, isProp = false) {
+    const value = resolve(context, node)
+    const raw =
+      value?.type === "Literal" && typeof value.value === "number"
+        ? String(value.value)
+        : text(node)
+    if (raw === undefined) return
+    const issue = designValue(key, raw, isProp)
+    if (issue) report(node, issue)
+  }
+
+  function inline(value: Arg, builderStyle: boolean) {
+    const input = resolve(context, value)
+    if (
+      builderStyle &&
+      input?.type === "CallExpression" &&
+      imported(input.callee) === "Unsafe.style"
+    )
+      return
+    report(value, {
+      severity: "error",
+      rule: "inline-style",
+      message: "Inline style.",
+      hint: "Use a layout prop or a project stylesheet.",
+    })
+    if (input?.type === "ObjectExpression") {
+      for (const [property, item] of properties(context, input).fields) design(property, item)
+    }
+  }
+
+  function entries(name: string, key: string, value: Arg) {
+    const navigation = (name === "Tabs" || name === "Breadcrumbs") && key === "items"
+    const options = (name === "RadioGroup" || name === "Select") && key === "options"
+    const columns = name === "DataTable" && key === "columns"
+    if (!navigation && !options && !columns) return
+    const items = resolve(context, value)
+    if (items?.type !== "ArrayExpression") return
+    for (const item of items.elements) {
+      if (!item) continue
+      const { fields, unknown } = properties(context, item)
+      const label = fields.get(columns ? "heading" : "label")
+      const content = text(label)
+      if (
+        (!label && !unknown) ||
+        (label && (absent(label) || (content !== undefined && blank(content))))
+      )
+        missing(label ?? item, "item label")
+      if (label) copy(label, navigation ? "navigation" : "label")
+      const href = fields.get("href")
+      if (name === "Breadcrumbs" && href) link(href)
+    }
+  }
+
+  function flick(node: Call, name: string) {
+    if (name === "Unsafe.style") return escape(node)
+    const { fields, unknown } = properties(context, node.arguments[1])
+    const get = (key: string) => text(fields.get(key))
+    const state = get("state")
+    const labelRequired = requiredLabel.has(name) || (name === "DataView" && state === "loading")
+    if (labelRequired && (!unknown || !node.arguments[1]) && !fields.has("label"))
+      missing(node, name + " label")
+    const title = get("title")
+    const main =
+      name === "Screen" && (fields.has("as") ? get("as") !== "main" : unknown) ? "section" : name
+    const role = name === "Heading" || name === "PageHeader" ? "heading" : "body"
+    const effective = frame(node, main, role, get("id"), title ?? get("text"))
+    if (containers.has(name)) children(node.arguments.slice(2), "body")
+
+    for (const [key, value] of fields) {
+      let copyRole = propRole(name, key)
+      if (name === "Text" && key === "text")
+        copyRole = get("role") === "label" ? "label" : effective
+      if (name === "DataView" && key === "description" && state === "empty") copyRole = "body"
+      if (copyRole) {
+        const content = text(value)
+        if (
+          ((content !== undefined && blank(content)) || (absent(value) && labelRequired)) &&
+          (key === "label" ||
+            copyRole === "action" ||
+            key === "title" ||
+            name === "Label" ||
+            name === "Heading")
+        )
+          missing(value, name + " " + key)
+        if (
+          key === "description" &&
+          title &&
+          content &&
+          title.trim().toLowerCase() === content.trim().toLowerCase()
+        )
+          redundant(report, value, content, copyRole)
+        copy(value, copyRole, content)
+      } else if (key === "href" && name === "Link") link(value)
+      else if (key === "htmlFor" || key === "labelledBy") reference(value)
+      else if (key === "style") inline(value, false)
+      else if (key === "items" || key === "columns" || key === "options") entries(name, key, value)
+      else if (
+        /^(?:padding|gap|color|background|backgroundColor|borderColor|tone|margin|fill|stroke)$/.test(
+          key,
+        ) ||
+        (name === "Spacer" && key === "size")
+      )
+        design(key === "size" ? "gap" : key, value, true)
+    }
+  }
+
+  function html(node: Call) {
+    const view = builder(context, node)
+    if (!view) return
+    const { tag, method, id, current, children: items } = view
+    if (view.custom && !controls.has(tag))
+      report(view.custom, {
+        severity: "error",
+        rule: "raw-control",
+        message: "Custom control on <" + tag + ">.",
+        hint: "Use the matching Flick control.",
+      })
+    const role = frame(node, tag, view.role, id, items.length === 1 ? text(items[0]) : undefined)
+    if (!/^(?:code|pre|style|script|template|svg|path)$/.test(tag)) children(items, role)
+    for (const [name, value] of current) {
+      const copyRole = attributeRole(name, role)
+      if (copyRole) copy(value, copyRole)
+      else if (name === "style") inline(value, method === "style")
+      else if (name === "href" && tag === "a") link(value)
+      else if (/^(?:for|aria-labelledby|aria-describedby|aria-controls)$/.test(name))
+        reference(value)
+      else if (/^(?:fill|stroke|color|bgcolor)$/.test(name))
+        design(name === "bgcolor" ? "background" : name, value)
     }
   }
 
   return {
     member(node: ESTree.MemberExpression) {
       const tag = tagOf(context, node)
-      const replacement = tag && controls.get(tag)
+      const replacement = tag === "input" ? inputControl(context, node) : tag && controls.get(tag)
       if (replacement)
         report(node.property, {
           severity: "error",
@@ -66,26 +264,24 @@ export function source(context: Context, project: Project, report: Report) {
           hint: "Use " + replacement + " from @flick/ui.",
         })
     },
-    call(node: ESTree.CallExpression) {
-      const name = component(context, node.callee)
-      if (name) {
-        const roles = props.get(name)
-        const object = resolve(context, node.arguments[1])
-        if (!roles || object?.type !== "ObjectExpression") return
-        for (const property of object.properties) {
-          if (property.type !== "Property" || property.kind !== "init") continue
-          const key = nameOf(property.key, property.computed)
-          if (key && Object.hasOwn(roles, key) && roles[key]) copy(property.value, roles[key])
-        }
-        return
-      }
-      const callee = node.callee
-      if (callee.type !== "MemberExpression" || !node.arguments.length) return
-      const method = nameOf(callee.property, callee.computed)
-      const tag =
-        method === "children" ? builderTag(context, callee.object) : tagOf(context, callee)
-      if (!tag || /^(?:code|pre|style|script|template|svg|path)$/.test(tag)) return
-      for (const child of node.arguments) copy(child, roleFor(tag))
+    call(node: Call) {
+      const name = imported(node.callee)
+      if (name) return flick(node, name)
+      if (
+        node.callee.type === "MemberExpression" &&
+        nameOf(node.callee.property, node.callee.computed) === "setAttribute"
+      ) {
+        const tag = domTag(context, node.callee.object)
+        const role = attributeRole(text(node.arguments[0]) ?? "", roleFor(tag ?? ""))
+        if (tag !== undefined && role && node.arguments[1]) copy(node.arguments[1], role)
+      } else html(node)
+    },
+    assignment(node: ESTree.AssignmentExpression) {
+      if (node.operator !== "=" || node.left.type !== "MemberExpression") return
+      const key = nameOf(node.left.property, node.left.computed)
+      if (!key || !/^(?:textContent|innerText|placeholder|title)$/.test(key)) return
+      const tag = domTag(context, node.left.object)
+      if (tag !== undefined) copy(node.right, attributeRole(key, roleFor(tag)) ?? roleFor(tag))
     },
   }
 }

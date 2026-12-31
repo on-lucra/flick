@@ -1,0 +1,46 @@
+{
+  "theme": {
+    "name": "fieldnotes",
+    "font": "Helvetica Neue, Arial, sans-serif",
+    "display": "Times New Roman, Times, serif",
+    "radius": 6,
+    "light": {
+      "canvas": "#faf8ef",
+      "surface": "#fffdf7",
+      "inset": "#efeee0",
+      "text": "#17382e",
+      "muted": "#556253",
+      "line": "#c9cbbd",
+      "accent": "#1d4d39",
+      "onAccent": "#fffcf0",
+      "warning": "#a04013",
+      "focus": "#c7521e"
+    },
+    "dark": {
+      "canvas": "#10211d",
+      "surface": "#182e27",
+      "inset": "#1f352d",
+      "text": "#f7f3df",
+      "muted": "#bfccba",
+      "line": "#486357",
+      "accent": "#b7e0c2",
+      "onAccent": "#11291e",
+      "warning": "#ffa371",
+      "focus": "#ff975d"
+    }
+  },
+  "copy": { "locale": "en-US", "limits": { "heading": { "words": 6 } } },
+  "components": [
+    {
+      "name": "FieldStamp",
+      "purpose": "Pair a field site with its coordinates and compass rose.",
+      "from": "./stamp.js",
+      "example": "FieldStamp(h, { site: 'Diablo Lake', coordinates: '48°42′ N · 121°08′ W' })",
+      "keywords": ["location", "coordinates", "compass", "map", "geography"],
+      "props": "{ site: string, coordinates: string }",
+      "preview": "Fieldnotes/default",
+      "related": ["Heading", "Inline"],
+      "platforms": ["web"]
+    }
+  ]
+}

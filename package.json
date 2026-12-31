@@ -9,13 +9,20 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "pnpm run build && pnpm run lint && pnpm run guard",
+    "check": "node scripts/quality.mjs",
+    "check:changed": "node scripts/quality.mjs --changed",
     "lint": "oxlint packages examples scripts && oxfmt --check packages examples scripts",
     "format": "oxfmt --write packages examples scripts",
     "flick": "node packages/dev/dist/cli.js",
-    "guard": "node packages/dev/dist/cli.js check --root examples/ledger --strict",
+    "guard": "node scripts/quality.mjs --guard",
     "dev": "node packages/dev/dist/cli.js dev --root examples/ledger",
-    "render": "node packages/dev/dist/cli.js render Ledger/default --root examples/ledger --output .flick/ledger.png"
+    "render": "node packages/dev/dist/cli.js render Ledger/default --root examples/ledger --output .flick/ledger.png",
+    "previews": "node scripts/quality.mjs --render",
+    "size": "node scripts/build.mjs --packages && node scripts/size.mjs",
+    "artifacts": "node scripts/build.mjs --packages && node scripts/release.mjs --pack-only",
+    "distribution": "node scripts/build.mjs --packages && node scripts/release.mjs",
+    "check:native": "pnpm --dir examples/native --ignore-workspace install --frozen-lockfile --ignore-scripts && pnpm --dir examples/native --ignore-workspace run build",
+    "bench": "node scripts/bench.mjs"
   },
   "devDependencies": {
     "@types/node": "24.19.5",

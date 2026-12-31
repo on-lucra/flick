@@ -1,0 +1,140 @@
+import { mkdirSync, rmSync, writeFileSync } from "node:fs"
+import { cpus, release } from "node:os"
+import { join, resolve } from "node:path"
+import effect from "effect/package.json" with { type: "json" }
+import { build, normalizePath, version as vite } from "vite"
+import { inspectBundle } from "./size/inspect.mjs"
+
+const examples = ["ledger", "fieldnotes"]
+const selected = [...new Set(process.argv.slice(2))]
+if (selected.some((name) => !examples.includes(name))) {
+  throw new Error("Use node scripts/size.mjs [ledger] [fieldnotes]")
+}
+const root = resolve(import.meta.dirname, "..")
+const output = join(root, ".flick", "size.json")
+const limits = { addedJsGzipExclusive: 5 * 1024, cssGzipInclusive: 12 * 1024 }
+const failures = []
+process.env.NODE_ENV = "production"
+rmSync(output, { force: true })
+
+// Resolve an in-memory entry from a real consumer, through the public export map.
+function buttonEntry(appRoot, specifier) {
+  const entry = normalizePath(join(appRoot, "button-size.mjs"))
+  const kit = specifier === "effect/ui/kit/Button"
+  const action = kit
+    ? 'Button(h, { props: { type: "button", disabled }, onPress }).children(label)'
+    : "Button(h, { label, disabled, onPress })"
+  const code = `
+    import { Effect, Layer, Schema } from "effect"
+    import { UiSchema } from "effect/ui"
+    import { BrowserHost, Html } from "effect/ui/html"
+    import { Button } from "${specifier}"
+    ${kit ? "" : 'import "@flick/ui/styles.css"'}
+
+    const Message = UiSchema.TaggedEnum({ Save: {} })
+    const Page = Html.component({
+      name: "Save",
+      model: Schema.Struct({ saved: Schema.Boolean }),
+      message: Message,
+    }).make({
+      init: () => ({ saved: false }),
+      update: { Save: () => ({ saved: true }) },
+      view: (h, { saved }) => {
+        const label = saved ? "Saved" : "Save"
+        const disabled = saved
+        const onPress = Message.Save()
+        return h.main.attr("data-flick", "").children(${action})
+      },
+    })
+    Effect.runFork(Layer.launch(BrowserHost.mount(Page, {}, document.body)))
+  `
+  return {
+    name: "flick-button-size",
+    resolveId: (id) => (id === entry ? entry : null),
+    load: (id) => (id === entry ? code : null),
+    config: () => ({ build: { rolldownOptions: { input: entry } } }),
+  }
+}
+
+async function measure(app, specifier) {
+  const appRoot = join(root, "examples", app)
+  const result = await build({
+    root: appRoot,
+    configFile: false,
+    envDir: false,
+    mode: "production",
+    logLevel: "warn",
+    build: { write: false, minify: true, cssMinify: true, reportCompressedSize: false },
+    plugins: specifier ? [buttonEntry(appRoot, specifier)] : [],
+  })
+  const bundle = inspectBundle(result, appRoot)
+  const name = specifier ?? app
+  for (const id of bundle.violations) failures.push(`${name} includes ${id}`)
+  const required = ["effect/dist/ui/html/BrowserHost.js", "effect/dist/ui/kit/Button.js"]
+  if (specifier === "effect/ui/kit/Button") {
+    if (bundle.modules.some((id) => id.startsWith("@flick/ui/"))) {
+      failures.push("The kit baseline includes Flick")
+    }
+  } else {
+    required.push("@flick/ui/dist/button.js", "@flick/ui/dist/styles.css")
+    if (!bundle.css.bytes) failures.push(`${name} emitted no styles`)
+  }
+  for (const id of required) {
+    if (!bundle.modules.includes(id)) failures.push(`${name} is missing ${id}`)
+  }
+  return bundle
+}
+
+const consumer = selected[0] ?? examples[0]
+const kit = await measure(consumer, "effect/ui/kit/Button")
+const main = await measure(consumer, "@flick/ui")
+const subpath = await measure(consumer, "@flick/ui/button")
+for (const [name, bundle] of Object.entries({ main, subpath })) {
+  bundle.addedJsGzip = bundle.js.gzip - kit.js.gzip
+  if (bundle.addedJsGzip >= limits.addedJsGzipExclusive) {
+    failures.push(`Button (${name}) adds ${bundle.addedJsGzip} B gzip. Keep it below 5 KiB.`)
+  }
+}
+const styleGzip = Math.max(main.css.gzip, subpath.css.gzip)
+if (styleGzip > limits.cssGzipInclusive) {
+  failures.push(`Library CSS is ${styleGzip} B gzip. Limit to 12 KiB.`)
+}
+const narrowModules = new Set(subpath.modules)
+for (const id of main.modules) {
+  if (!narrowModules.has(id)) failures.push(`Named Button import also bundles ${id}`)
+}
+console.log(
+  `Button gzip JS · kit ${kit.js.gzip} B · main ${main.js.gzip} B (+${main.addedJsGzip}) · subpath ${subpath.js.gzip} B (+${subpath.addedJsGzip})`,
+)
+console.log(`Library CSS · ${main.css.bytes} B minified · ${main.css.gzip} B gzip`)
+
+const apps = {}
+for (const app of selected.length ? selected : examples) {
+  const bundle = await measure(app)
+  apps[app] = bundle
+  console.log(
+    `${app} gzip · JS ${bundle.js.gzip} B · CSS ${bundle.css.gzip} B · ${bundle.modules.length} modules`,
+  )
+}
+
+const report = {
+  system: {
+    cpu: cpus()[0]?.model,
+    arch: process.arch,
+    platform: process.platform,
+    release: release(),
+  },
+  versions: { node: process.version, zlib: process.versions.zlib, vite, effect: effect.version },
+  limits,
+  button: { consumer, kit, main, subpath },
+  apps,
+  failures,
+}
+mkdirSync(join(root, ".flick"), { recursive: true })
+writeFileSync(output, JSON.stringify(report, null, 2) + "\n")
+if (failures.length) {
+  console.error(failures.join("\n"))
+  process.exitCode = 1
+} else {
+  console.log("No development modules · .flick/size.json")
+}

@@ -6,11 +6,15 @@ import type { CaptureOptions, Diagnostic, Project } from "./types.js"
 
 const help = `Flick · Effect UI 4.2.1
 
+  init            Add a project theme and a starter preview.
+  find <intent>   Find a component by task.
+  inspect <name>  Show the import, props and example.
+  mock <name>     Add a local case. Set --dir to choose a preview folder.
   check [paths]   Check UI and copy. Add --changed or --strict.
   theme           Generate flick.theme.css. Use --check for freshness.
   dev             Browse local previews. Set --port to choose a port.
-  render [case]   Save one PNG or all previews. Set --output to choose a path.
-  verify [case]   Inspect previews without writing images.
+  render [cases]  Save PNGs to .flick or --output. Omit cases for all.
+  verify [cases]  Inspect previews without writing images.
 
   --root <dir>    Project directory. Paths are relative to this directory.
   --json          Machine-readable output.
@@ -48,16 +52,15 @@ function report(diagnostics: Diagnostic[], strict: boolean) {
   return diagnostics.map(
     (d) =>
       d.file +
-      ":" +
-      d.line +
-      ":" +
-      d.column +
+      (d.selector ? " · " + d.selector : ":" + d.line + ":" + d.column) +
+      (d.key ? " · " + d.key : "") +
       "  " +
       d.severity +
       "  " +
       d.rule +
       "  " +
       d.message +
+      (d.excerpt ? " “" + d.excerpt + "”" : "") +
       " " +
       d.hint,
   )
@@ -75,6 +78,10 @@ function overrides(project: Project) {
 const bool = { type: "boolean" } as const
 const str = { type: "string" } as const
 const flags = {
+  init: [],
+  find: [],
+  inspect: [],
+  mock: ["dir"],
   check: ["changed", "strict"],
   theme: ["check", "force"],
   dev: ["port"],
@@ -108,6 +115,7 @@ async function main() {
       strict: bool,
       check: bool,
       force: bool,
+      dir: str,
       output: str,
       width: str,
       height: str,
@@ -123,15 +131,58 @@ async function main() {
   if (!command || v.help || command === "help") return print({ help }, help)
   if (!Object.hasOwn(flags, command))
     throw new Error("Unknown command " + command + ". Run flick --help.")
-  const allowed = flags[command as keyof typeof flags]
+  const allowed: readonly string[] = flags[command as keyof typeof flags]
   for (const key of Object.keys(v)) {
     if (!["root", "json", "help"].includes(key) && !allowed.includes(key))
       throw new Error("Remove --" + key + " from flick " + command + ".")
   }
-  if (command !== "check" && paths.length > (command === "render" || command === "verify" ? 1 : 0))
+  const [name] = paths
+  if (["init", "dev", "theme"].includes(command) && paths.length)
     throw new Error("Unexpected argument for flick " + command + ".")
+  if ((command === "inspect" || command === "mock") && (!name || paths.length !== 1))
+    throw new Error("Use flick " + command + " <name>.")
   const root = resolve(v.root ?? ".")
+  if (command === "init") {
+    const { initialize } = await import("./scaffold.js")
+    const result = initialize(root)
+    return print(
+      result,
+      result.created.length ? "Created " + result.created.join(", ") : "Already configured.",
+    )
+  }
   const project = loadProject(root)
+  if (command === "mock" && name) {
+    const { createMock } = await import("./scaffold.js")
+    const result = createMock(project, name, v.dir)
+    return print(result, result.id + " · " + result.file)
+  }
+  if (command === "find" || command === "inspect") {
+    const registry = await import("./registry.js")
+    if (command === "inspect" && name) {
+      const entry = registry.inspect(project, name)
+      const lines = [
+        entry.name + " · " + entry.purpose,
+        "import { " + entry.name + ' } from "' + entry.from + '"',
+        entry.props,
+        entry.example,
+        ...(entry.constraints ?? []),
+        entry.preview && "Preview · " + entry.preview,
+        entry.platforms?.length && "Platforms · " + entry.platforms.join(", "),
+        entry.related?.length && "Related · " + entry.related.join(", "),
+      ]
+      return print(entry, lines.filter(Boolean).join("\n"))
+    }
+    const query = paths.join(" ").trim()
+    if (!query) throw new Error("Use flick find <intent>.")
+    const entries = registry.find(project, query)
+    return print(
+      { entries },
+      entries
+        .slice(0, 6)
+        .map((item) => item.name + " · " + item.purpose)
+        .join("\n") || "No matches.",
+    )
+  }
   if (command === "theme") {
     const result = themeFile(project, v.check, v.force)
     return print(result, (result.changed ? "Wrote " : "Current ") + result.file)
@@ -157,8 +208,9 @@ async function main() {
   const mode = v.mode ?? "light"
   if (mode !== "light" && mode !== "dark" && mode !== "system")
     throw new Error("Use --mode light, dark or system.")
-  const id = paths[0]
-  if (id !== undefined && !id.trim()) throw new Error("Choose a named case.")
+  const id = paths.length === 1 ? paths[0] : undefined
+  if (paths.some((path) => !path.trim()) || new Set(paths).size !== paths.length)
+    throw new Error("Choose distinct, named cases.")
   const output =
     v.output ?? (id ? ".flick/" + id.replace(/[^a-zA-Z0-9._-]+/gu, "-") + ".png" : ".flick/renders")
   const abort = new AbortController()
@@ -172,12 +224,13 @@ async function main() {
     signal: abort.signal,
     force: !!v.force,
     ...(v.browser ? { browser: v.browser } : {}),
-    ...(id ? { id } : {}),
+    ...(id ? { id } : paths.length ? { ids: paths } : {}),
     ...(command === "render" ? { output } : {}),
   }
   const port = integer("port", v.port, 0, 1, 65535)
   const { serve } = await import("./preview.js")
-  const server = await serve(project, { port })
+  const serverOptions = { port, hmr: command === "dev" }
+  const server = await serve(project, serverOptions)
   const stop = () => abort.abort()
   process.once("SIGINT", stop)
   process.once("SIGTERM", stop)

@@ -49,6 +49,7 @@ export interface Diagnostic {
   characters?: number
   limit?: CopyBudget
   excerpt?: string
+  selector?: string
 }
 export const ruleIds = [
   "raw-control",
@@ -67,6 +68,8 @@ export const ruleIds = [
   "duplicate-id",
   "broken-reference",
   "small-target",
+  "disabled-state",
+  "invalid-structure",
 ] as const
 export interface Exception {
   rule: string
@@ -81,6 +84,7 @@ export interface Entry {
   example: string
   keywords: readonly string[]
   props?: string
+  preview?: string
   constraints?: readonly string[]
   related?: readonly string[]
   platforms?: readonly string[]
@@ -110,6 +114,7 @@ export interface PreviewServer {
 }
 export interface CaptureOptions extends FrameOptions {
   id?: string
+  ids?: readonly string[]
   output?: string
   force?: boolean
   timeout: number

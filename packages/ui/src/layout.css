@@ -1,38 +1,358 @@
-.fl-screen {
+.fl-layout,
+.fl-scroll {
   box-sizing: border-box;
-  min-block-size: 100vh;
-  min-block-size: 100dvh;
-  background: var(--fl-canvas);
-  color: var(--fl-text);
-  font: 1rem/1.5 var(--fl-font);
-  overflow-wrap: anywhere;
 }
-.fl-stack {
+
+.fl-layout {
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
-.fl-stack > * {
+
+:where(.fl-layout) > * {
   min-inline-size: 0;
+  max-inline-size: 100%;
 }
+
+.fl-screen {
+  font-size: 1rem;
+}
+
+main.fl-screen {
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  /* Hardware cutouts stay on the same physical edge in either reading direction. */
+  padding: max(var(--fl-pad), env(safe-area-inset-top, 0px))
+    max(var(--fl-pad), env(safe-area-inset-right, 0px))
+    max(var(--fl-pad), env(safe-area-inset-bottom, 0px))
+    max(var(--fl-pad), env(safe-area-inset-left, 0px));
+}
+
+.fl-container {
+  inline-size: 100%;
+  margin-inline: auto;
+}
+
+.fl-container--sm {
+  inline-size: min(100%, 36rem);
+}
+
+.fl-container--md {
+  inline-size: min(100%, 56rem);
+}
+
+.fl-container--lg {
+  inline-size: min(100%, 76rem);
+}
+
+.fl-inline,
+.fl-cluster,
+.fl-split {
+  flex-flow: row wrap;
+}
+
+.fl-inline,
+.fl-cluster {
+  align-items: center;
+}
+
+.fl-inline {
+  display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  vertical-align: middle;
+}
+
+.fl-cluster {
+  inline-size: 100%;
+}
+
+.fl-split > * {
+  flex: 1 1 16rem;
+}
+
+.fl-split > :nth-child(2) {
+  flex: 2 1 32rem;
+}
+
+/* Fit the requested number of tracks, including gaps, until a track would
+   get narrower than 14rem. A single track may shrink to the parent width. */
+.fl-grid {
+  --fl-track: 0px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(14rem, var(--fl-track))), 1fr));
+}
+
+.fl-grid--1 {
+  --fl-track: 100%;
+}
+
+.fl-grid--2 {
+  --fl-track: calc((100% - var(--fl-gap)) / 2);
+}
+
+.fl-grid--3 {
+  --fl-track: calc((100% - 2 * var(--fl-gap)) / 3);
+}
+
+.fl-grid--4 {
+  --fl-track: calc((100% - 3 * var(--fl-gap)) / 4);
+}
+
+.fl-align-start {
+  align-items: start;
+}
+
+.fl-align-center {
+  align-items: center;
+}
+
+.fl-align-end {
+  align-items: end;
+}
+
+.fl-align-stretch {
+  align-items: stretch;
+}
+
+.fl-align-baseline {
+  align-items: baseline;
+}
+
+.fl-justify-start {
+  justify-content: start;
+  justify-items: start;
+}
+
+.fl-justify-center {
+  justify-content: center;
+  justify-items: center;
+}
+
+.fl-justify-end {
+  justify-content: end;
+  justify-items: end;
+}
+
+.fl-justify-between {
+  justify-content: space-between;
+}
+
 .fl-gap-none {
-  gap: 0;
+  --fl-gap: var(--fl-space-none);
 }
+
 .fl-gap-xs {
-  gap: var(--fl-space-xs);
+  --fl-gap: var(--fl-space-xs);
 }
+
 .fl-gap-sm {
-  gap: var(--fl-space-sm);
+  --fl-gap: var(--fl-space-sm);
 }
+
 .fl-gap-md {
-  gap: var(--fl-space-md);
+  --fl-gap: var(--fl-space-md);
 }
+
 .fl-gap-lg {
-  gap: var(--fl-space-lg);
+  --fl-gap: var(--fl-space-lg);
 }
+
 .fl-gap-xl {
-  gap: var(--fl-space-xl);
+  --fl-gap: var(--fl-space-xl);
 }
+
 .fl-gap-2xl {
-  gap: var(--fl-space-2xl);
+  --fl-gap: var(--fl-space-2xl);
+}
+
+:where(.fl-gap-none, .fl-gap-xs, .fl-gap-sm, .fl-gap-md, .fl-gap-lg, .fl-gap-xl, .fl-gap-2xl) {
+  gap: var(--fl-gap);
+}
+
+.fl-pad-none {
+  --fl-pad: var(--fl-space-none);
+}
+
+.fl-pad-xs {
+  --fl-pad: var(--fl-space-xs);
+}
+
+.fl-pad-sm {
+  --fl-pad: var(--fl-space-sm);
+}
+
+.fl-pad-md {
+  --fl-pad: var(--fl-space-md);
+}
+
+.fl-pad-lg {
+  --fl-pad: var(--fl-space-lg);
+}
+
+.fl-pad-xl {
+  --fl-pad: var(--fl-space-xl);
+}
+
+.fl-pad-2xl {
+  --fl-pad: var(--fl-space-2xl);
+}
+
+:where(.fl-pad-none, .fl-pad-xs, .fl-pad-sm, .fl-pad-md, .fl-pad-lg, .fl-pad-xl, .fl-pad-2xl) {
+  padding: var(--fl-pad);
+}
+
+.fl-scroll {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 0;
+  overflow: auto;
+  padding: var(--fl-space-sm);
+  scroll-padding: var(--fl-space-sm);
+}
+
+.fl-scroll--block,
+.fl-scroll--both {
+  max-block-size: min(32rem, 60vh);
+  max-block-size: min(32rem, 60dvh);
+}
+
+.fl-scroll--block > * {
+  max-inline-size: 100%;
+}
+
+.fl-spacer {
+  display: inline-block;
+  flex: none;
+  inline-size: var(--fl-gap);
+  block-size: var(--fl-gap);
+}
+
+.fl-spacer--grow {
+  --fl-gap: 0px;
+  flex: 1 1 0;
+}
+
+.fl-text,
+.fl-heading,
+.fl-label,
+.fl-link {
+  overflow-wrap: anywhere;
+}
+
+.fl-text--body {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.fl-text--label,
+.fl-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.fl-text--caption {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.fl-text--metric {
+  unicode-bidi: isolate;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.fl-tone-neutral {
+  color: var(--fl-text);
+}
+
+.fl-tone-muted {
+  color: var(--fl-muted);
+}
+
+.fl-tone-accent {
+  color: var(--fl-accent);
+}
+
+.fl-tone-positive {
+  color: var(--fl-positive);
+}
+
+.fl-tone-warning {
+  color: var(--fl-warning);
+}
+
+.fl-tone-danger {
+  color: var(--fl-danger);
+}
+
+.fl-heading {
+  font: 650 1rem/1.25 var(--fl-display);
+  margin: 0;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+h1.fl-heading {
+  font-size: clamp(1.625rem, 1.25rem + 1.5vw, 2.25rem);
+  letter-spacing: -0.025em;
+}
+
+h2.fl-heading {
+  font-size: clamp(1.25rem, 1.125rem + 0.5vw, 1.5rem);
+}
+
+h3.fl-heading {
+  font-size: 1.125rem;
+}
+
+h5.fl-heading {
+  font-size: 0.9375rem;
+}
+
+h6.fl-heading {
+  font-size: 0.875rem;
+}
+
+.fl-link {
+  color: var(--fl-accent);
+  text-decoration-line: underline;
+  text-underline-offset: 0.18em;
+}
+
+:where(.fl-layout) > .fl-link {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: min(100%, var(--fl-target-min, 0px));
+  min-block-size: var(--fl-target-min, 1.5rem);
+}
+
+.fl-link[aria-current] {
+  font-weight: 650;
+  text-decoration-thickness: 0.14em;
+}
+
+@media (hover: hover) {
+  .fl-link:hover {
+    text-decoration-thickness: 0.14em;
+  }
+}
+
+@media (forced-colors: active) {
+  .fl-link {
+    color: LinkText;
+  }
+}
+
+.fl-divider {
+  flex: none;
+  inline-size: 100%;
+  margin: 0;
+  border: 0;
+  border-block-start: 1px solid var(--fl-line);
 }

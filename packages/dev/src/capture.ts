@@ -8,22 +8,28 @@ export async function capture(
   server: PreviewServer,
   options: CaptureOptions,
 ): Promise<CaptureResult[]> {
-  return withChrome(options, async (chrome) => {
-    const ids =
-      options.id === undefined
-        ? (await frame(chrome, server, undefined, options)).cases
-        : [options.id]
+  if (options.id !== undefined && options.ids !== undefined)
+    throw new Error("Choose one case or a list of cases.")
+  function batch(ids: readonly string[] | undefined) {
     if (
       !Array.isArray(ids) ||
       !ids.length ||
       ids.some((id) => typeof id !== "string" || !id.trim())
     )
       throw new Error("No named previews found.")
-    const files = destinations(project.root, ids, options)
+    if (new Set(ids).size !== ids.length) throw new Error("List each preview only once.")
+    return { ids, files: destinations(project.root, ids, options) }
+  }
+  const request = options.id === undefined ? options.ids : [options.id]
+  const selected = request && batch(request)
+  return withChrome(options, async (chrome) => {
+    const { ids, files } =
+      selected ?? batch((await frame(chrome, project, server, undefined, options)).cases)
     const reports: CaptureResult[] = []
     for (const id of ids) {
       const start = performance.now()
-      const { width, height, png } = await frame(chrome, server, id, options)
+      const { width, height, png, diagnostics } = await frame(chrome, project, server, id, options)
+      options.signal?.throwIfAborted()
       const output = files.get(id)
       if (output && png) save(project.root, output, png, options)
       reports.push({
@@ -33,7 +39,7 @@ export async function capture(
         mode: options.mode,
         ...(output ? { output } : {}),
         elapsedMs: Math.round(performance.now() - start),
-        diagnostics: [],
+        diagnostics,
       })
     }
     return reports

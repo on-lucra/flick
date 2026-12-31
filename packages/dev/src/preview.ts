@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto"
-import { realpath } from "node:fs/promises"
+import { once } from "node:events"
+import { readFile, realpath } from "node:fs/promises"
+import { createServer as createHttpServer } from "node:http"
 import { createRequire } from "node:module"
 import { dirname, isAbsolute, join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -18,9 +20,6 @@ async function discover(root: string, patterns: readonly string[]) {
     followSymbolicLinks: false,
     ignore: ["**/node_modules/**", "**/.git/**", "**/dist/**"],
   })
-  if (paths.length === 0) {
-    throw new Error("No previews found. Add a *.preview.ts file or run flick mock.")
-  }
   return Promise.all(
     paths.sort().map(async (path) => {
       const local = relative(root, await realpath(join(root, path)))
@@ -43,9 +42,28 @@ function routes(project: Project, entries: string[]): Plugin {
     enforce: "pre",
     resolveId(id) {
       if (id === "/__flick/client.js") return join(assets, "client.js")
+      if (id === "/__flick/shell.js") return join(assets, "shell.js")
       return null
     },
     configureServer(server) {
+      let generation = 0
+      function refresh(file: string) {
+        if (!file.endsWith(".preview.ts")) return
+        const request = ++generation
+        void discover(server.config.root, project.previews)
+          .then((files) => {
+            if (request !== generation || files.join("\n") === entries.join("\n")) return
+            entries = files
+            server.ws.send({ type: "full-reload", path: "*" })
+          })
+          .catch(() => {
+            if (request !== generation) return
+            entries = []
+            server.ws.send({ type: "full-reload", path: "*" })
+          })
+      }
+      if (server.config.server.hmr !== false)
+        server.watcher.on("add", refresh).on("unlink", refresh)
       server.middlewares.use((req, res, next) => {
         const authority = host + ":" + req.socket.localPort
         const origin = "http://" + authority
@@ -59,7 +77,15 @@ function routes(project: Project, entries: string[]): Plugin {
         }
         const path = req.url?.split("?")[0]
         const isPage = path === "/" || path === framePath
-        const nonce = isPage ? randomBytes(16).toString("base64") : ""
+        const dest = req.headers["sec-fetch-dest"]
+        if (
+          path === "/__open-in-editor" ||
+          (!isPage && (dest === "document" || dest === "iframe"))
+        ) {
+          res.writeHead(403).end()
+          return
+        }
+        const nonce = path === framePath ? randomBytes(16).toString("base64") : ""
         const policy = [
           "default-src 'none'",
           nonce ? "script-src 'self' 'nonce-" + nonce + "'" : "script-src 'self'",
@@ -68,27 +94,43 @@ function routes(project: Project, entries: string[]): Plugin {
           "font-src 'self' data:",
           "media-src 'self' blob:",
           "connect-src 'self' ws://" + authority,
-          "frame-src 'self'",
+          path === "/" ? "frame-src 'self'" : "frame-src 'none'",
+          "worker-src 'none'",
           "frame-ancestors 'self'",
           "base-uri 'none'",
           "form-action 'none'",
+          ...(nonce ? ["sandbox allow-scripts allow-same-origin"] : []),
         ].join("; ")
         res.setHeader("Content-Security-Policy", policy)
         res.setHeader("Referrer-Policy", "no-referrer")
         res.setHeader("Cross-Origin-Resource-Policy", "same-origin")
+        res.setHeader("X-Content-Type-Options", "nosniff")
+        res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+        if (path === "/__flick/shell.css" || path === "/__flick/wordmark.svg") {
+          const css = path.endsWith(".css")
+          res.setHeader("Content-Type", css ? "text/css; charset=utf-8" : "image/svg+xml")
+          void readFile(join(assets, css ? "shell.css" : "wordmark.svg")).then(
+            (data) => res.end(data),
+            next,
+          )
+          return
+        }
         if (!isPage) return next()
+        res.setHeader("Content-Type", "text/html; charset=utf-8")
+        res.setHeader("Cache-Control", "no-store")
+        if (path === "/") {
+          void readFile(join(assets, "shell.html")).then((html) => res.end(html), next)
+          return
+        }
         const config = JSON.stringify({
           theme: project.theme.name,
           locale: project.copy.locale ?? "en",
-          files: entries.map((entry) => "/" + entry.split("/").map(encodeURIComponent).join("/")),
+          files: entries,
         }).replaceAll("<", "\\u003c")
-        res.writeHead(200, {
-          "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": "no-store",
-        })
         res.end(`<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>Flick</title><style>body{margin:0}#flick-error{padding:2rem;font:1rem/1.6 system-ui;white-space:pre-wrap}</style></head>
 <body><div id="flick-root"></div><div id="flick-error" role="alert" hidden></div>
 <script type="application/json" id="flick-config">${config}</script>
@@ -100,6 +142,7 @@ import("/__flick/client.js").catch(error => {
   box.textContent = message
   box.hidden = false
   window.__flickReady = { state: "error", message }
+  window.dispatchEvent(new Event("flickchange"))
 })
 </script></body></html>`)
       })
@@ -109,10 +152,12 @@ import("/__flick/client.js").catch(error => {
 
 export async function serve(
   project: Project,
-  options: { port?: number } = {},
+  options: { port?: number; hmr?: boolean } = {},
 ): Promise<PreviewServer> {
   const root = await realpath(project.root)
   const entries = await discover(root, project.previews)
+  if (!entries.length)
+    throw new Error("No previews found. Add a *.preview.ts file or run flick mock.")
   const consumer = createRequire(join(root, "package.json"))
   const allow = [root, assets, dirname(consumer.resolve("effect/package.json"))]
   try {
@@ -120,12 +165,24 @@ export async function serve(
   } catch {
     // A standalone Effect Case does not require the optional UI peer.
   }
+  // Owning the listener prevents Vite's process-wide SIGTERM handler from
+  // exiting before the CLI closes Chrome and removes its temporary profile.
+  const http = createHttpServer()
+  const live = options.hmr !== false
+  // Vite's CSS client opens a socket even with hot updates disabled. Keep
+  // the socket on the HTTP listener and check upgrades before they reach Vite.
+  http.on("upgrade", (req, socket) => {
+    const authority = host + ":" + req.socket.localPort
+    if (req.headers.host !== authority || req.headers.origin !== "http://" + authority)
+      socket.destroy()
+  })
   const server = await createServer({
     root,
     appType: "custom",
     configFile: false,
     cacheDir: "node_modules/.vite-flick",
     publicDir: false,
+    envFile: false,
     envDir: false,
     envPrefix: [],
     css: { postcss: { plugins: [] } },
@@ -139,32 +196,41 @@ export async function serve(
     },
     server: {
       host,
-      port: options.port ?? 0,
-      strictPort: true,
+      middlewareMode: true,
       cors: false,
       fs: { strict: "extended", allow },
-      hmr: { overlay: false },
+      ws: { server: http },
+      hmr: live ? { overlay: false } : false,
+      ...(live ? {} : { watch: null }),
     },
   })
+  http.on("request", server.middlewares)
+  async function close() {
+    const stopped = new Promise<void>((resolve) => http.close(() => resolve()))
+    http.closeAllConnections()
+    await Promise.all([stopped, server.close()])
+  }
   try {
-    await server.listen()
-    const address = server.httpServer?.address()
+    await once(http.listen(options.port ?? 0, host), "listening")
+    const address = http.address()
     if (!address || typeof address === "string") throw new Error("Flick needs a local HTTP port.")
     const url = "http://" + host + ":" + address.port + "/"
     return {
       url,
-      frame(id: string | undefined, options: FrameOptions) {
+      frame(id: string | undefined, options: FrameOptions & { timeout?: number }) {
         const frame = new URL(framePath, url)
         if (id !== undefined) frame.searchParams.set("case", id)
         frame.searchParams.set("mode", options.mode)
         frame.searchParams.set("locale", options.locale)
+        if (options.timeout !== undefined)
+          frame.searchParams.set("timeout", String(options.timeout))
         if (options.reducedMotion) frame.searchParams.set("motion", "reduced")
         return frame.href
       },
-      close: () => server.close(),
+      close,
     }
   } catch (error) {
-    await server.close()
+    await close()
     throw error
   }
 }

@@ -1,4 +1,7 @@
-![Flick](./docs/images/flick.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/brand/flick-light.svg">
+  <img src="./docs/brand/flick.svg" width="190" alt="flick">
+</picture>
 
 **Build consistent interfaces with Effect UI.** Bring your theme. Catch rough edges and wordy copy before review.
 

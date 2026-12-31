@@ -1,0 +1,117 @@
+# Actions and fields
+
+Import controls from `@flick/ui` and load `@flick/ui/styles.css` once. The narrower `@flick/ui/button` entry exports the three action helpers.
+
+## Save a draft
+
+The model owns the current text. Each edit sends a message. Handling the form’s submit event lets Enter and the button follow the same path.
+
+```ts
+import { Schema } from "effect"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
+import { Button, ButtonGroup, Stack, TextField } from "@flick/ui"
+
+const Message = UiSchema.TaggedEnum({
+  Edit: { value: Schema.String },
+  Save: {},
+  Revert: {},
+})
+
+export const Title = Html.component({
+  name: "Title",
+  model: Schema.Struct({ draft: Schema.String, saved: Schema.String, error: Schema.String }),
+  message: Message,
+}).make({
+  init: () => ({ draft: "", saved: "", error: "" }),
+  update: {
+    Edit: ($, { value }) => $.evolve({ draft: value, error: "" }),
+    Save: ($) => {
+      const title = $.model.draft.trim()
+      return title
+        ? $.evolve({ draft: title, saved: title, error: "" })
+        : $.evolve({ error: "Enter a title." })
+    },
+    Revert: ($) => $.evolve({ draft: $.model.saved, error: "" }),
+  },
+  view: (h, model) =>
+    h.form.on("submit", Message.Save()).children(
+      Stack(
+        h,
+        {},
+        TextField(h, {
+          id: "title",
+          label: "Title",
+          value: model.draft,
+          error: model.error,
+          required: true,
+          onInput: (value) => Message.Edit({ value }),
+        }),
+        ButtonGroup(
+          h,
+          { label: "Draft actions" },
+          Button(h, { label: "Save", type: "submit" }),
+          Button(h, {
+            label: "Revert",
+            intent: "secondary",
+            disabled: model.draft === model.saved,
+            onPress: Message.Revert(),
+          }),
+        ),
+        h.span
+          .attr("role", "status")
+          .children(model.saved && model.saved === model.draft ? "Saved" : ""),
+      ),
+    ),
+})
+```
+
+## Choose an action
+
+- `Button` takes a visible `label` and a message in `onPress`. Native `type: "submit"` or `type: "reset"` replaces `onPress`. Update controlled values in the form handler.
+- `IconButton` requires both `icon` and `label`. Pass a decorative view such as `h.svg` with no interactive children. A regular button can also take an icon.
+- For a toggle, supply `pressed` and keep the same name in both states. Put related actions in a labeled `ButtonGroup`. Each keeps its own tab stop.
+- Both buttons accept `id`, `size` (`sm` or default `md`) and `intent` (default `primary`, `secondary`, `quiet` or `danger`). Confirm destructive choices with [ConfirmDialog](interactions.md).
+
+`disabled` removes a button from the tab order. `loading` alone keeps focus, shows progress and blocks repeat presses after mount. Keep a status region mounted to announce progress.
+
+Guard pending work in the update too. Other submitters, programmatic submission and a submit button before hydration can bypass click cancellation.
+
+## Choose a field
+
+| Control       | Model and event                        | Options                                                                               |
+| ------------- | -------------------------------------- | ------------------------------------------------------------------------------------- |
+| `TextField`   | String `value`, `onInput(value)`       | `type` defaults to `text`. Also accepts `email`, `password`, `tel`, `url` and `date`. |
+| `TextArea`    | String `value`, `onInput(value)`       | `rows` defaults to four.                                                              |
+| `SearchField` | String `value`, `onInput(value)`       | Native search behavior and a decorative magnifier.                                    |
+| `Select`      | String `value`, `onChange(value)`      | Native menu of `options`.                                                             |
+| `RadioGroup`  | String `value`, `onChange(value)`      | Arrow keys move between available options. The group’s `name` defaults to its `id`.   |
+| `Checkbox`    | Boolean `checked`, `onChange(checked)` | Space checks or clears the box.                                                       |
+| `Switch`      | Boolean `checked`, `onChange(checked)` | Space toggles a setting. The thumb follows text direction.                            |
+
+Give every field a unique, stable `id` without spaces and a short `label`. Supply `name` to include the control in form data. Disabled fields skip validation and submission.
+
+`required` invokes browser validation. Both `hint` and `error` remain associated with the input. A nonempty error marks the field invalid and adds an alert. Enforce custom validation in the update.
+
+Text controls accept `autoComplete` and `placeholder`. A date value uses `YYYY-MM-DD` or an empty string. The browser chooses its presentation.
+
+Text controls and `Select` accept `hideLabel` when nearby content already identifies the field. The native label remains available to assistive technology.
+
+## Type the choices
+
+Supply distinct option values and a matching model value. Inline options or an array declared `as const` preserve the literal union in `onChange`.
+
+```ts
+Select(h, {
+  id: "cadence",
+  label: "Delivery",
+  value: model.cadence,
+  options: [
+    { value: "daily", label: "Daily" },
+    { value: "weekly", label: "Weekly" },
+  ],
+  onChange: (cadence) => Message.Schedule({ cadence }),
+})
+```
+
+Here `cadence` is `"daily" | "weekly"`. The same options work with `RadioGroup`. Set `disabled` on individual options to make them unavailable.

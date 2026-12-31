@@ -1,0 +1,296 @@
+.fl-card,
+.fl-settings-fields,
+.fl-metric,
+.fl-state,
+.fl-loading,
+.fl-skeleton {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.fl-card {
+  background: var(--fl-surface);
+  color: var(--fl-text);
+  border: 1px solid var(--fl-line);
+  border-radius: calc(1.5 * var(--fl-radius));
+}
+
+.fl-card > *,
+.fl-settings-fields > *,
+.fl-page-header > *,
+.fl-page-actions > *,
+.fl-state > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.fl-badge {
+  display: inline-block;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: calc(var(--fl-space-xs) / 2) var(--fl-space-sm);
+  border-radius: var(--fl-radius);
+  background: var(--fl-inset);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.fl-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  overflow: hidden;
+  vertical-align: middle;
+  background: var(--fl-inset);
+  color: var(--fl-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.fl-avatar--sm {
+  inline-size: 2rem;
+  block-size: 2rem;
+  font-size: 0.75rem;
+}
+
+.fl-avatar--lg {
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  font-size: 1.125rem;
+}
+
+.fl-avatar > img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.fl-metric {
+  margin: 0;
+  gap: var(--fl-space-xs);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.fl-metric > dd {
+  margin: 0;
+}
+
+.fl-metric > dt,
+.fl-metric-detail,
+.fl-table-label,
+.fl-data-table > thead {
+  color: var(--fl-muted);
+  font-size: 0.875rem;
+}
+
+.fl-metric > dt,
+.fl-progress {
+  font-weight: 500;
+}
+
+.fl-metric-value {
+  font-family: var(--fl-display);
+  font-weight: 600;
+  font-size: clamp(1.125rem, 0.875rem + 2.75vw, 2rem);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.fl-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fl-space-xs) var(--fl-space-sm);
+  min-inline-size: 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fl-progress > span:first-child {
+  flex: 1 1 7em;
+  min-inline-size: 0;
+}
+
+.fl-progress > progress {
+  flex: none;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 1em;
+  accent-color: var(--fl-accent);
+}
+
+.fl-skeleton {
+  gap: var(--fl-space-sm);
+  inline-size: 100%;
+}
+
+.fl-skeleton > span {
+  block-size: 0.875em;
+  background: var(--fl-line);
+  border-radius: var(--fl-radius);
+}
+
+.fl-skeleton > span:last-child:not(:only-child) {
+  inline-size: 62%;
+}
+
+.fl-page-header,
+.fl-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fl-space-sm);
+}
+
+.fl-page-header {
+  justify-content: space-between;
+  column-gap: var(--fl-space-lg);
+  min-inline-size: 0;
+}
+
+.fl-settings {
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+  border: 0;
+}
+
+.fl-settings > legend,
+.fl-state > div:first-child > h2 {
+  margin: 0;
+  padding: 0;
+  max-inline-size: 100%;
+  font: 600 1.125rem/1.35 var(--fl-display);
+}
+
+.fl-settings-fields {
+  gap: var(--fl-space-md);
+  padding-block-start: var(--fl-space-md);
+}
+
+.fl-state,
+.fl-loading {
+  gap: var(--fl-space-md);
+  padding: var(--fl-space-lg) var(--fl-space-md);
+}
+
+.fl-state {
+  align-items: start;
+}
+
+.fl-state--error > div:first-child > h2 {
+  color: var(--fl-danger);
+}
+
+.fl-state > div:first-child > p {
+  max-inline-size: 50ch;
+  margin: 0;
+  margin-block-start: var(--fl-space-xs);
+  color: var(--fl-muted);
+}
+
+.fl-table {
+  padding: 0;
+  border-radius: inherit;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fl-table--stack {
+  container: fl-table / inline-size;
+}
+
+.fl-data-table {
+  inline-size: 100%;
+  border-spacing: 0;
+  text-align: start;
+}
+
+.fl-data-table > caption {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.fl-data-table > :is(thead, tbody) > tr > :is(th, td) {
+  min-inline-size: 10ch;
+  padding: var(--fl-space-md);
+  border-block-end: 1px solid var(--fl-line);
+  vertical-align: middle;
+  text-align: start;
+}
+
+.fl-data-table > thead > tr > th {
+  font-weight: 600;
+  padding-block: var(--fl-space-sm);
+  background: var(--fl-inset);
+}
+
+.fl-data-table > tbody > tr:last-child > td {
+  border-block-end: none;
+}
+
+.fl-data-table .fl-table-end {
+  text-align: end;
+}
+
+.fl-table-label {
+  display: none;
+}
+
+@container fl-table (inline-size < 36rem) {
+  .fl-table--stack > .fl-data-table,
+  .fl-table--stack > .fl-data-table > tbody {
+    display: block;
+  }
+
+  .fl-table--stack > .fl-data-table > thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .fl-table--stack > .fl-data-table > tbody > tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fl-space-sm);
+    padding: var(--fl-space-md);
+  }
+
+  .fl-table--stack > .fl-data-table > tbody > tr + tr {
+    border-block-start: 1px solid var(--fl-line);
+  }
+
+  .fl-table--stack > .fl-data-table > tbody > tr > td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fl-space-xs) var(--fl-space-md);
+    min-inline-size: 0;
+    border: 0;
+    padding: 0;
+  }
+
+  .fl-table-label {
+    display: block;
+    flex: 0 1 7em;
+    text-align: start;
+  }
+
+  .fl-table-value {
+    flex: 1 1 8em;
+    min-inline-size: 0;
+  }
+}

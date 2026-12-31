@@ -3,7 +3,48 @@
     "name": "ledger",
     "density": "compact",
     "radius": 7,
-    "light": { "accent": "#005d48", "focus": "#1b725e", "canvas": "#f4f6f5" },
-    "dark": { "accent": "#81dfc6", "focus": "#72d8bb" }
-  }
+    "font": "system-ui, sans-serif",
+    "display": "Helvetica Neue, Helvetica, Arial, sans-serif",
+    "light": {
+      "canvas": "#f5f7f7",
+      "surface": "#ffffff",
+      "inset": "#edf2f1",
+      "text": "#192d30",
+      "muted": "#53666a",
+      "line": "#dce5e4",
+      "accent": "#00685f",
+      "focus": "#00796e",
+      "positive": "#146740",
+      "warning": "#8c4c0a"
+    },
+    "dark": {
+      "canvas": "#0e191c",
+      "surface": "#152327",
+      "inset": "#203234",
+      "text": "#f4faf9",
+      "muted": "#afc3c4",
+      "line": "#354749",
+      "accent": "#75dfcc",
+      "onAccent": "#10302d",
+      "focus": "#79e2d7"
+    }
+  },
+  "copy": {
+    "locale": "en-US",
+    "limits": { "heading": { "words": 5 } }
+  },
+  "components": [
+    {
+      "name": "TransferAmount",
+      "from": "./src/transfer.js",
+      "purpose": "Display a transfer in US dollars with aligned digits.",
+      "keywords": ["money", "currency", "USD", "amount", "cents"],
+      "props": "{ cents: number }",
+      "constraints": ["Pass integer cents."],
+      "example": "TransferAmount(h, { cents: 128000 })",
+      "related": ["Metric", "Text"],
+      "platforms": ["web"],
+      "preview": "Ledger/default"
+    }
+  ]
 }

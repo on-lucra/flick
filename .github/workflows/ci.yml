@@ -4,37 +4,92 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: flick-${{ github.event.pull_request.number || github.sha }}
+  group: flick-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
+  verify:
+    name: ${{ matrix.lane }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [source, previews]
+    env:
+      FLICK_BASE: ${{ github.event.pull_request.base.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: pnpm
-      - run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Compile, lint and check copy
-        run: pnpm check
-      - name: Render the themed Effect case
-        run: pnpm render
+      - id: scope
+        name: Select affected projects
+        run: node scripts/scope.mjs >> "$GITHUB_OUTPUT"
+      - name: Install locked tools
+        if: matrix.lane == 'source' || steps.scope.outputs.web == 'true'
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Check source, copy, declarations and package size
+        if: matrix.lane == 'source'
+        run: node scripts/quality.mjs --hosted
+      - name: Capture and inspect Effect views
+        if: matrix.lane == 'previews' && steps.scope.outputs.web == 'true'
+        run: node scripts/quality.mjs --hosted --render
+      - name: Record a skipped capture
+        if: matrix.lane == 'previews' && steps.scope.outputs.web == 'false'
+        run: echo "No web views affected." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.scope.outputs.web == 'true' && matrix.lane == 'previews'
         with:
-          name: ledger
-          path: examples/ledger/.flick/ledger.png
+          name: previews
+          path: examples/*/.flick/evidence/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.scope.outputs.web == 'true' && matrix.lane == 'source'
+        with:
+          name: package-report
+          path: |
+            .flick/size.json
+            .flick/packages/preflight.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success() && matrix.lane == 'source' && steps.scope.outputs.full == 'true' && github.event_name != 'pull_request'
+        with:
+          name: flick-packages
+          path: .flick/packages/*.tgz
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+  ready:
+    name: Flick ready
+    if: always()
+    needs: verify
+    permissions: {}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require both lanes
+        env:
+          RESULT: ${{ needs.verify.result }}
+        run: |
+          if [ "$RESULT" != "success" ]; then
+            echo "::error::Verification ended with $RESULT"
+            exit 1
+          fi

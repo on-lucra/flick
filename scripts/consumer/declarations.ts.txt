@@ -1,0 +1,6 @@
+// Resolve public declarations through the installed export maps, including development tools.
+export type * as UI from "@flick/ui"
+export type * as Button from "@flick/ui/button"
+export type * as Theme from "@flick/ui/theme"
+export type * as Tools from "@flick/dev"
+export type { default as Plugin } from "@flick/dev/plugin"

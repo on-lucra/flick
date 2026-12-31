@@ -1,17 +1,18 @@
 import * as Effect from "effect/Effect"
 import * as BrowserCase from "effect/ui/html/testing/BrowserCase"
-import * as Case from "effect/ui/testing/Case"
+import { discover, type Entry } from "./cases.js"
 
 type Status = { state: "ready"; id: string } | { state: "error"; message: string }
 declare global {
   interface Window {
     __flickReady?: Status
     __flickCases?: string[]
+    __flickSource?: string
+    __flickBrowse?: {
+      errors: string[]
+      select(id: string): void
+    }
   }
-}
-interface Entry {
-  item: Case.Case<Case.AnyComponent, never>
-  selector?: string
 }
 
 function required(id: string) {
@@ -22,28 +23,35 @@ function required(id: string) {
 
 const root = required("flick-root")
 const errorBox = required("flick-error")
-const controller = new AbortController()
-const timeout = window.setTimeout(
-  () => fail(new Error("The preview did not become ready. Check the case and its ready selector.")),
-  15_000,
-)
+const params = new URL(location.href).searchParams
+const timeout = Number(params.get("timeout"))
+const limit = Number.isInteger(timeout) && timeout >= 100 && timeout <= 120_000 ? timeout : 15_000
+const browsing = window.parent !== window && params.has("browse")
+let active = new AbortController()
+let closed = Promise.resolve()
+let timer: number
 
 function publish(status: Status) {
-  if (status.state === "ready" && controller.signal.aborted) return
-  window.clearTimeout(timeout)
+  window.clearTimeout(timer)
   window.__flickReady = status
+  if (browsing) window.dispatchEvent(new Event("flickchange"))
 }
 
-function fail(error: unknown) {
-  if (controller.signal.aborted) return
-  controller.abort()
+function fail(error: unknown, signal = active.signal) {
+  if (signal.aborted) return
+  active.abort()
   const message = error instanceof Error ? error.message : String(error)
   errorBox.textContent = message
   errorBox.hidden = false
   publish({ state: "error", message })
 }
 
-addEventListener("pagehide", () => controller.abort(), { once: true })
+function deadline(message: string) {
+  window.clearTimeout(timer)
+  timer = window.setTimeout(() => fail(new Error(message)), limit)
+}
+
+addEventListener("pagehide", () => active.abort(), { once: true })
 addEventListener("error", (event) => fail(event.error ?? event.message))
 addEventListener("unhandledrejection", (event) => fail(event.reason))
 document.addEventListener(
@@ -55,46 +63,13 @@ document.addEventListener(
   true,
 )
 
-// BrowserCase supplies the HTML host and the case's Layer supplies the rest.
-// A missing service is reported by the actual mount at this dynamic boundary.
-function isPreview(value: unknown): value is Entry["item"] {
-  return Case.isCase(value) && typeof value.name === "string" && !!value.component
-}
-
-async function cases(files: string[]) {
-  const result = new Map<string, Entry>()
-  const modules = await Promise.all(
-    files.map(async (file) => {
-      const module: { previews?: Record<string, unknown>; ready?: Record<string, unknown> } =
-        await import(/* @vite-ignore */ file)
-      if (!module.previews) throw new Error("Export previews from " + file)
-      return module
-    }),
-  )
-  for (const module of modules) {
-    for (const [key, item] of Object.entries(module.previews ?? {})) {
-      if (!isPreview(item)) throw new Error("Expected an Effect Case for " + key)
-      if (result.has(item.name)) throw new Error("Duplicate case: " + item.name)
-      const selector = module.ready?.[key]
-      if (selector !== undefined && (typeof selector !== "string" || !selector.trim())) {
-        throw new Error("Expected a readiness selector for " + item.name)
-      }
-      result.set(item.name, selector === undefined ? { item } : { item, selector })
-    }
-  }
-  if (!result.size) throw new Error("Export a named case using Case.make.")
-  return result
-}
-
 function paint() {
   return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 }
 
 async function ready(entry: Entry, signal: AbortSignal) {
-  const target = () =>
-    entry.selector ? root.querySelector(entry.selector) : root.firstElementChild
   const visible = () => {
-    const node = target()
+    const node = entry.selector ? root.querySelector(entry.selector) : root.firstElementChild
     if (!node || !node.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }))
       return false
     const { width, height } = node.getBoundingClientRect()
@@ -113,38 +88,73 @@ async function ready(entry: Entry, signal: AbortSignal) {
   publish({ state: "ready", id: entry.item.name })
 }
 
+function select(entry: Entry) {
+  active.abort()
+  active = new AbortController()
+  const { signal } = active
+  delete window.__flickReady
+  window.__flickSource = entry.source
+  errorBox.hidden = true
+  document.title = entry.item.name + " · Flick"
+  deadline("Timed out waiting for " + (entry.selector ?? "visible content") + ".")
+
+  // Each switch waits for the previous scope's finalizers. Skip any queued
+  // selection superseded while those services were shutting down.
+  closed = closed
+    .then(async () => {
+      if (signal.aborted) return
+      root.replaceChildren()
+      await Effect.runPromise(
+        Effect.scoped(
+          Effect.gen(function* () {
+            yield* BrowserCase.mount(entry.item, root)
+            yield* Effect.promise(() => ready(entry, signal))
+            yield* Effect.never
+          }),
+        ),
+        { signal },
+      )
+    })
+    .catch((error) => fail(error, signal))
+}
+
 async function start() {
-  const params = new URL(location.href).searchParams
+  deadline("Could not load previews. Check the local modules.")
   const config: { theme: string; locale: string; files: string[] } = JSON.parse(
     required("flick-config").textContent ?? "",
   )
   const html = document.documentElement
   html.lang = params.get("locale") || config.locale
   html.dataset.flickTheme = config.theme
-  html.dataset.flickMode = params.get("mode") ?? "system"
+  const mode = params.get("mode")
+  html.dataset.flickMode = mode === "light" || mode === "dark" ? mode : "system"
   if (params.get("motion") === "reduced") html.dataset.flickMotion = "reduced"
-  const collection = await cases(config.files)
-  controller.signal.throwIfAborted()
-  window.__flickCases = [...collection.keys()]
-  const id = params.get("case") ?? (location.pathname === "/" ? window.__flickCases[0] : undefined)
-  if (id === undefined) {
+  const { entries, errors } = await discover(config.files)
+  active.signal.throwIfAborted()
+  window.__flickCases = [...entries.keys()]
+  if (browsing) {
+    window.__flickBrowse = {
+      errors,
+      select(id) {
+        const entry = entries.get(id)
+        if (entry) select(entry)
+      },
+    }
     publish({ state: "ready", id: "" })
     return
   }
-  const entry = collection.get(id)
-  if (!entry)
-    throw new Error("Unknown case: " + id + ". Available: " + window.__flickCases.join(", "))
-  document.title = id + " · Flick"
-  await Effect.runPromise(
-    Effect.scoped(
-      Effect.gen(function* () {
-        yield* BrowserCase.mount(entry.item, root)
-        yield* Effect.promise((signal) => ready(entry, signal))
-        yield* Effect.never
-      }),
-    ),
-    { signal: controller.signal },
-  )
+  const id = params.get("case")
+  if (id === null) {
+    if (errors.length) throw new Error(errors.join("\n"))
+    publish({ state: "ready", id: "" })
+    return
+  }
+  const entry = entries.get(id)
+  if (!entry) {
+    const available = window.__flickCases.slice(0, 5).join(", ")
+    throw new Error("Unknown case " + id + ". " + (errors.join("\n") || "Available: " + available))
+  }
+  select(entry)
 }
 
 void start().catch(fail)

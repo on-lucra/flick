@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process"
-import { accessSync, constants } from "node:fs"
+import { accessSync, constants, statSync } from "node:fs"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { delimiter, isAbsolute, join } from "node:path"
@@ -27,7 +27,7 @@ function executable(explicit: string | undefined): string {
   for (const candidate of choices) {
     try {
       accessSync(candidate, constants.X_OK)
-      return candidate
+      if (statSync(candidate).isFile()) return candidate
     } catch {
       /* Try the next installed binary. */
     }
@@ -77,7 +77,20 @@ export async function withChrome<T>(
         "--lang=" + options.locale,
         "about:blank",
       ],
-      { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"], windowsHide: true },
+      {
+        stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"],
+        windowsHide: true,
+        // Pass only platform paths and locale. Keep shell credentials out of Chrome.
+        env: {
+          PATH: process.env.PATH,
+          HOME: process.env.HOME,
+          LANG: process.env.LANG,
+          TMPDIR: process.env.TMPDIR,
+          SystemRoot: process.env.SystemRoot,
+          TEMP: process.env.TEMP,
+          TMP: process.env.TMP,
+        },
+      },
     )
     let stderr = ""
     child.stderr?.setEncoding("utf8").on("data", (s: string) => {

@@ -1,13 +1,16 @@
-import type { CaptureOptions, PreviewServer } from "../types.js"
+import { audit } from "../audit.js"
+import { inspectDom } from "./dom.js"
+import type { CaptureOptions, PreviewServer, Project } from "../types.js"
 import type { Chrome } from "./chrome.js"
 
 // Runs in this project's frame. The preview host publishes readiness after
 // mounting the selected state, decoding its images, loading fonts and painting.
-async function readFrame() {
+async function readFrame(inspect: typeof inspectDom) {
   while (!window.__flickReady) await new Promise(requestAnimationFrame)
   const status = window.__flickReady
   if (status.state === "error") throw new Error(status.message)
   if (status.state !== "ready") throw new Error("The preview is not ready.")
+  let evidence: ReturnType<typeof inspectDom> | undefined
   if (status.id) {
     const root = document.getElementById("flick-root")
     const visible =
@@ -39,9 +42,11 @@ async function readFrame() {
             (css.backgroundColor !== "rgba(0, 0, 0, 0)" || css.borderStyle !== "none"))
         )
       })
-    if (!visible) throw new Error("The selected view is empty.")
+    if (!visible || !root) throw new Error("The selected view is empty.")
+    evidence = inspect(root)
   }
   return {
+    evidence,
     href: location.href,
     id: status.id,
     cases: window.__flickCases,
@@ -87,6 +92,7 @@ function checkPng(data: string, options: CaptureOptions) {
 
 export async function frame(
   chrome: Chrome,
+  project: Project,
   server: PreviewServer,
   id: string | undefined,
   options: CaptureOptions,
@@ -178,7 +184,7 @@ export async function frame(
     const { result, exceptionDetails } = await send<
       Evaluation<Awaited<ReturnType<typeof readFrame>>>
     >("Runtime.evaluate", {
-      expression: "(" + readFrame.toString() + ")()",
+      expression: "(" + readFrame.toString() + ")(" + inspectDom.toString() + ")",
       awaitPromise: true,
       returnByValue: true,
     })
@@ -188,6 +194,8 @@ export async function frame(
       throw new Error("Chrome returned a different preview than requested.")
     if (page.width !== options.width || page.height !== options.height)
       throw new Error("Chrome returned a different viewport than requested.")
+    if (id && !page.evidence) throw new Error("No rendered view to inspect.")
+    const diagnostics = id && page.evidence ? await audit(project, id, page.evidence, send) : []
     let png: Buffer | undefined
     if (id && options.output !== undefined) {
       const { data } = await send<{ data: string }>("Page.captureScreenshot", {
@@ -197,9 +205,20 @@ export async function frame(
       })
       png = checkPng(data, options)
     }
+    if (id) {
+      // A late host failure must invalidate the image even if capture succeeded.
+      const { result } = await send<Evaluation<typeof window.__flickReady>>("Runtime.evaluate", {
+        expression: "window.__flickReady",
+        returnByValue: true,
+      })
+      const status = result.value
+      if (status?.state === "error") throw new Error(status.message)
+      if (status?.state !== "ready" || status.id !== id)
+        throw new Error("The preview changed during capture.")
+    }
     delete chrome.onEvent
     await chrome.send("Target.disposeBrowserContext", { browserContextId })
-    return { ...page, png }
+    return { cases: page.cases, width: page.width, height: page.height, png, diagnostics }
   } finally {
     clearTimeout(deadline)
     delete chrome.onEvent

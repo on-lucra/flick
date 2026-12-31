@@ -1,80 +1,306 @@
+.fl-button-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fl-space-sm);
+  min-inline-size: 0;
+}
+
 .fl-button,
 .fl-input {
   box-sizing: border-box;
-  font: inherit;
   min-block-size: var(--fl-control);
+  max-inline-size: 100%;
+  border: 1px solid transparent;
   border-radius: var(--fl-radius);
   padding: var(--fl-space-sm) var(--fl-space-md);
+  font: inherit;
+  line-height: 1.35;
   transition:
     background-color var(--fl-fast),
+    border-color var(--fl-fast),
     transform var(--fl-fast);
 }
+
 .fl-button {
+  --fl-button-size: var(--fl-control);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  gap: var(--fl-space-sm);
+  min-inline-size: min(var(--fl-button-size), 100%);
+  min-block-size: var(--fl-button-size);
   font-weight: 600;
   font-size: 0.9375rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
   background: var(--fl-accent);
   color: var(--fl-on-accent);
   cursor: pointer;
-  border: 1px solid transparent;
 }
+
 .fl-button--secondary {
   background: var(--fl-surface);
-  border-color: var(--fl-line);
+  border-color: var(--fl-muted);
   color: var(--fl-text);
 }
+
 .fl-button--quiet {
   background: transparent;
   color: var(--fl-accent);
 }
+
 .fl-button--danger {
   background: var(--fl-danger);
   color: var(--fl-on-danger);
 }
+
 .fl-button--sm {
+  --fl-button-size: max(var(--fl-target-min, 1.75rem), calc(var(--fl-control) - 0.5rem));
   font-size: 0.875rem;
-  padding-block: var(--fl-space-xs);
+  padding: var(--fl-space-xs) var(--fl-space-sm);
 }
-.fl-button[data-disabled] {
-  cursor: not-allowed;
-  opacity: 0.62;
+
+.fl-icon-button {
+  inline-size: var(--fl-button-size);
+  padding: var(--fl-space-xs);
 }
+
+.fl-button-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 1.25em;
+  block-size: 1.25em;
+}
+
+.fl-button-icon > * {
+  max-inline-size: 100%;
+  max-block-size: 100%;
+}
+
+.fl-button-icon > svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.fl-button[aria-pressed="true"] {
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
 .fl-button[aria-busy="true"] {
   cursor: progress;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .fl-button:active:not([data-disabled]) {
-    transform: translateY(var(--fl-press, 1px));
+
+.fl-button[aria-busy="true"] .fl-button-icon {
+  display: none;
+}
+
+.fl-button[aria-busy="true"]::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  border: 0.15em solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+}
+
+@media (hover: hover) {
+  .fl-button:not([data-disabled]):hover {
+    border-color: currentColor;
+  }
+
+  .fl-button--quiet:not([data-disabled]):hover,
+  .fl-button--secondary:not([data-disabled]):hover {
+    background: var(--fl-inset);
   }
 }
+
+@keyframes fl-busy {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fl-button:active:not([data-disabled]) {
+    transform: translateY(var(--fl-press));
+  }
+
+  .fl-button[aria-busy="true"]::before {
+    animation: fl-busy calc(var(--fl-fast) * 6) linear infinite;
+  }
+}
+
 .fl-field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--fl-space-xs);
   min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
-.fl-label {
-  font-weight: 600;
-  font-size: 0.875rem;
+
+.fl-label--hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
+
 .fl-input {
   inline-size: 100%;
   min-inline-size: 0;
   background: var(--fl-surface);
   color: var(--fl-text);
-  border: 1px solid var(--fl-muted);
+  border-color: var(--fl-muted);
 }
+
+.fl-input::placeholder {
+  color: var(--fl-muted);
+  opacity: 1;
+}
+
+textarea.fl-input {
+  resize: vertical;
+  resize: block;
+}
+
+.fl-search {
+  display: flex;
+  position: relative;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.fl-search > svg {
+  position: absolute;
+  inset-inline-start: var(--fl-space-md);
+  inline-size: 1.125em;
+  block-size: 1.125em;
+  color: var(--fl-muted);
+  pointer-events: none;
+}
+
+.fl-search .fl-input {
+  padding-inline-start: calc(var(--fl-space-md) + 1.125em + var(--fl-space-sm));
+}
+
+.fl-radio-group,
+.fl-radio-group > legend {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  max-inline-size: 100%;
+}
+
+.fl-choice {
+  display: flex;
+  min-block-size: var(--fl-control);
+  align-items: center;
+  gap: var(--fl-space-sm);
+  cursor: pointer;
+}
+
+.fl-choice input {
+  box-sizing: border-box;
+  margin: 0;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  flex: none;
+  accent-color: var(--fl-accent);
+  cursor: inherit;
+}
+
+.fl-choice .fl-switch {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  inline-size: 2.625rem;
+  border: 1px solid var(--fl-muted);
+  border-radius: 2rem;
+  padding: 0.125rem;
+  background: var(--fl-surface);
+  color: var(--fl-muted);
+  transition: background-color var(--fl-fast);
+}
+
+.fl-switch::before {
+  content: "";
+  block-size: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+  transition: margin-inline-start var(--fl-fast);
+}
+
+.fl-switch:checked {
+  background: var(--fl-accent);
+  color: var(--fl-on-accent);
+  border-color: var(--fl-accent);
+}
+
+.fl-switch:checked::before {
+  margin-inline-start: 1.125rem;
+}
+
+.fl-input:disabled,
+.fl-button:disabled,
+.fl-button[aria-disabled="true"]:not([aria-busy="true"]) {
+  background: var(--fl-inset);
+  color: var(--fl-muted);
+  border: 1px dashed var(--fl-muted);
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.fl-choice:has(:disabled) {
+  cursor: not-allowed;
+  color: var(--fl-muted);
+}
+
+.fl-switch:disabled {
+  border-style: dashed;
+}
+
 .fl-input[aria-invalid="true"] {
   border-color: var(--fl-danger);
 }
+
 .fl-hint,
 .fl-error {
   font-size: 0.875rem;
   color: var(--fl-muted);
 }
+
 .fl-error {
+  font-weight: 600;
   color: var(--fl-danger);
 }
-.fl-input:focus-visible,
+
+.fl-field :focus-visible,
 .fl-button:focus-visible {
   outline: 2px solid var(--fl-focus);
   outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  .fl-choice .fl-switch {
+    appearance: auto;
+    inline-size: 1.5rem;
+  }
+
+  .fl-switch::before {
+    display: none;
+  }
+
+  .fl-button[aria-pressed="true"] {
+    border: 3px double ButtonText;
+  }
 }

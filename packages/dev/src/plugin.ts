@@ -4,7 +4,7 @@ import { definePlugin, defineRule, type ESTree } from "@oxlint/plugins"
 import { loadProject } from "./config.js"
 import { source } from "./guard/source.js"
 import { applyPolicy, matchesSource } from "./policy.js"
-import type { Project, Severity } from "./types.js"
+import type { Diagnostic, Project, Severity } from "./types.js"
 
 const configs = new Map<string, { modified: number; project: Project }>()
 
@@ -30,7 +30,7 @@ function nearest(file: string): { project: Project; file: string } | undefined {
 
 // Oxlint assigns severity to a rule, not a report. Analyze each program once,
 // then let each configured rule publish its own findings after project policy.
-type Finding = { node: ESTree.Node; message: string }
+type Finding = { node: ESTree.Node | ESTree.Comment; message: string }
 const results = new WeakMap<ESTree.Program, Record<Severity, Finding[]>>()
 
 function channel(severity: Severity) {
@@ -55,19 +55,49 @@ function channel(severity: Severity) {
           if (!selected) return
           const { project, file } = selected
           if (!matchesSource(project, file)) return
-          visitor = source(context, project, (node, issue) => {
+          const seen = new Set<string>()
+          function add(node: ESTree.Node | ESTree.Comment, diagnostic: Diagnostic) {
+            const key = [node.start, diagnostic.rule, diagnostic.role].join("/")
+            if (seen.has(key)) return
+            seen.add(key)
+            const message =
+              context.settings.flickFormat === "json"
+                ? JSON.stringify(diagnostic)
+                : "[" + diagnostic.rule + "] " + diagnostic.message + " " + diagnostic.hint
+            findings[diagnostic.severity].push({ node, message })
+          }
+          for (const { type, node: comment, value } of context.sourceCode.getDisableDirectives()
+            .directives) {
+            if (type === "enable") continue
+            const names = value.split(/[,\s]+/).filter(Boolean)
+            if (
+              names.length &&
+              !names.some((name) => name === "flick/error" || name === "flick/warning")
+            )
+              continue
+            const diagnostic: Diagnostic = {
+              file,
+              line: comment.loc.start.line,
+              column: comment.loc.start.column + 1,
+              rule: "suppression",
+              severity: "error",
+              message: "Inline directive suppresses Flick.",
+              hint: "Name only unrelated rules or add a scoped exception in flick.config.json.",
+            }
+            // Broad disables suppress even reports on the comment itself. Oxlint
+            // preserves a plugin error per file, which the CLI decodes from JSON.
+            if (context.settings.flickFormat === "json")
+              throw new Error("FLICK_POLICY " + JSON.stringify(diagnostic))
+            add(comment, diagnostic)
+          }
+          visitor = source(context, project, file, (node, issue) => {
             const diagnostic = applyPolicy(project, {
               ...issue,
               file,
               line: node.loc.start.line,
               column: node.loc.start.column + 1,
             })
-            if (!diagnostic) return
-            const message =
-              context.settings.flickFormat === "json"
-                ? JSON.stringify(diagnostic)
-                : "[" + diagnostic.rule + "] " + diagnostic.message + " " + diagnostic.hint
-            findings[diagnostic.severity].push({ node, message })
+            if (diagnostic) add(node, diagnostic)
           })
         },
         MemberExpression(node) {
@@ -75,6 +105,9 @@ function channel(severity: Severity) {
         },
         CallExpression(node) {
           visitor?.call(node)
+        },
+        AssignmentExpression(node) {
+          visitor?.assignment(node)
         },
         "Program:exit"(program) {
           for (const finding of results.get(program)?.[severity] ?? []) context.report(finding)

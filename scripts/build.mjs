@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process"
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
-import { dirname, join, resolve } from "node:path"
+import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
@@ -26,14 +26,17 @@ const dev = "packages/dev/src"
 for (const file of readdirSync(dev, { recursive: true, withFileTypes: true })) {
   if (!file.isFile() || file.name.endsWith(".ts")) continue
   const source = join(file.parentPath, file.name)
-  const target = source.replace("packages/dev/src/", "packages/dev/dist/")
+  const target = join("packages/dev/dist", relative(dev, source))
   mkdirSync(dirname(target), { recursive: true })
   copyFileSync(source, target)
 }
 
+const { schema } = await import("./schema.mjs")
+writeFileSync("packages/dev/dist/schema.json", JSON.stringify(schema, null, 2) + "\n")
+
 if (!process.argv.includes("--packages")) {
   const { loadProject, themeFile } = await import("../packages/dev/dist/index.js")
-  for (const app of ["examples/ledger"]) {
+  for (const app of ["examples/ledger", "examples/fieldnotes"]) {
     themeFile(loadProject(app), process.argv.includes("--check"))
     run("tsc", "-p", app, "--pretty", "false")
     run("vite", "build", app, "--logLevel", "warn")

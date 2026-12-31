@@ -1,10 +1,10 @@
 # Guard
 
-Run `flick check` from the app root. Add `--changed` for local edits or `--json` for diagnostic details. Use `--strict` to fail on warnings.
+Run `flick check` in your app. Add `--changed` for local edits, `--strict` to fail on warnings or `--json` for locations, budgets and excerpts.
 
 ## Editor
 
-Merge these entries into `.oxlintrc.json` and enable Oxlint in your editor.
+Enable Oxlint and merge these entries into `.oxlintrc.json`.
 
 ```json
 {
@@ -16,11 +16,26 @@ Merge these entries into `.oxlintrc.json` and enable Oxlint in your editor.
 }
 ```
 
-Keep both rules active. They route findings from a single scan. The nearest `flick.config.json` selects source files and sets each rule's severity.
+Keep both channels active. They share one code scan. The nearest `flick.config.json` selects sources, severity and exceptions.
 
-## Policy
+## Findings
 
-Use `error`, `warning` or `off` for individual rules. For one intentional exception, give the exact project path and a reason.
+| Default | Rules                                                   | What to change                                              |
+| ------- | ------------------------------------------------------- | ----------------------------------------------------------- |
+| Error   | `raw-control`, `missing-label`, `unsafe-link`           | Use a named control and a real destination.                 |
+| Error   | `raw-color`, `raw-spacing`                              | Use palette and space tokens.                               |
+| Error   | `inline-style`, `unsafe-style`                          | Prefer layout props or scoped CSS.                          |
+| Error   | `invalid-structure`, `duplicate-id`, `broken-reference` | Separate controls and main landmarks. Check ids.            |
+| Error   | `copy-length`                                           | Shorten the [visible copy](copy.md) without losing meaning. |
+| Warning | `copy-filler`, `redundant-copy`, `nested-surface`       | Remove repeated text or unnecessary framing.                |
+
+The plugin follows imported components, namespace aliases, simple constants and Effect HTML builders. It checks static labels, options, visible children and tooltips. File pickers and hidden inputs can stay native.
+
+The CLI also checks CSS declarations, Markdown and translation catalogs. [Render inspection](rendering.md) covers dynamic text, layout and relationships that need the mounted UI.
+
+## Exceptions
+
+Set individual rules to `error`, `warning` or `off`. For one exception, give an exact project path and a reason. Narrow a translation exception to one key.
 
 ```json
 {
@@ -32,12 +47,26 @@ Use `error`, `warning` or `off` for individual rules. For one intentional except
       "key": "billing.consent",
       "reason": "Required consent wording."
     }
-  ]
+  ],
+  "allowStyles": ["src/chart.ts"]
 }
 ```
 
-## Coverage
+Only approved files can use `Unsafe.style`. Explain the specific need in a static reason.
 
-The plugin follows Flick imports, aliases, simple constants and Effect HTML builders. It checks visible literals and leaves unresolved text to [render inspection](rendering.md). See [copy budgets](copy.md).
+```ts
+import { Unsafe } from "@flick/ui"
 
-`flick check` runs the same plugin with an isolated Oxlint configuration. Other editor rules and ignore patterns do not change the project's source list.
+h.canvas.style(
+  Unsafe.style({
+    reason: "Match the chart's backing pixels at this zoom.",
+    value: { width: chartWidth + "px" },
+  }),
+)
+```
+
+## CI
+
+Run `flick check --strict` even when the editor is clean. Oxlint can hide a warning about its own disable comment. The CLI rejects blanket or Flick-specific disable directives. Name unrelated rules explicitly.
+
+Syntax failures and blocked suppressions always fail the check. Other Oxlint settings and ignore files cannot narrow the CLI's configured scope.

@@ -1,39 +1,255 @@
+import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Input } from "effect/ui/kit/Input"
+import { nonblank } from "./required.js"
 
-export interface TextFieldProps<M> {
+interface FieldProps {
   readonly id: string
   readonly label: string
-  readonly value: string
-  readonly onInput: (value: string) => M
-  readonly placeholder?: string
+  readonly name?: string
   readonly hint?: string
   readonly error?: string
   readonly disabled?: boolean
   readonly required?: boolean
 }
 
-export function TextField<M>(h: Html.H<M>, props: TextFieldProps<NoInfer<M>>) {
-  const description = props.error || props.hint
-  const descriptionId = props.id + "-details"
+interface LabeledField extends FieldProps {
+  /** Keep the native label accessible when nearby content already identifies the field. */
+  readonly hideLabel?: boolean
+}
+
+interface TextEntryProps<M> extends LabeledField {
+  readonly value: string
+  readonly onInput: (value: string) => M
+  readonly placeholder?: string
+  readonly autoComplete?: string
+}
+
+export type SearchFieldProps<M> = TextEntryProps<M>
+
+export interface TextFieldProps<M> extends TextEntryProps<M> {
+  readonly type?: "text" | "email" | "password" | "tel" | "url" | "date"
+}
+
+export interface TextAreaProps<M> extends TextEntryProps<M> {
+  readonly rows?: number
+}
+
+export interface CheckboxProps<M> extends FieldProps {
+  readonly checked: boolean
+  readonly onChange: (checked: boolean) => M
+}
+
+export type SwitchProps<M> = CheckboxProps<M>
+
+export interface ChoiceOption<V extends string = string> {
+  readonly value: V
+  readonly label: string
+  readonly disabled?: boolean
+}
+
+interface ChoiceProps<M, V extends string> extends FieldProps {
+  readonly value: NoInfer<V>
+  readonly options: readonly ChoiceOption<V>[]
+  readonly onChange: (value: NoInfer<V>) => M
+}
+
+export type RadioGroupProps<M, V extends string = string> = ChoiceProps<M, V>
+
+export interface SelectProps<M, V extends string = string> extends ChoiceProps<M, V> {
+  readonly hideLabel?: boolean
+}
+
+function attributes(props: FieldProps) {
+  const id = nonblank(props.id, "Field id")
+  if (/\s/u.test(id)) throw new Error("Use a field id without spaces.")
+  const ids = [props.hint && `${props.id}-hint`, props.error && `${props.id}-error`]
+  return {
+    id,
+    name: props.name,
+    required: props.required ? "" : undefined,
+    "aria-invalid": props.error ? "true" : undefined,
+    "aria-describedby": ids.filter(Boolean).join(" ") || undefined,
+  } satisfies Html.Attributes
+}
+
+function label<M>(h: Html.H<M>, props: FieldProps) {
+  return [
+    nonblank(props.label, "Field label"),
+    props.required && h.span.attr("aria-hidden", "true").children(" *"),
+  ]
+}
+
+function details<M>(h: Html.H<M>, props: FieldProps) {
+  return [
+    props.hint && h.span.class("fl-hint").id(`${props.id}-hint`).children(props.hint),
+    props.error &&
+      h.span.class("fl-error").id(`${props.id}-error`).attr("role", "alert").children(props.error),
+  ]
+}
+
+function field<M>(h: Html.H<M>, props: LabeledField, control: View.Content<M>) {
   return h.div.class("fl-field").children(
-    h.label.class("fl-label").attr("for", props.id).children(props.label),
-    Input(h, {
-      props: { value: props.value, disabled: props.disabled },
-      onUpdate: ({ value }) => props.onInput(value),
-    })
-      .class("fl-input")
-      .attrs({
-        id: props.id,
-        placeholder: props.placeholder,
-        required: props.required ? "" : undefined,
-        "aria-invalid": props.error ? "true" : undefined,
-        "aria-describedby": description ? descriptionId : undefined,
-      }),
-    description &&
-      h.span
-        .class(props.error ? "fl-error" : "fl-hint")
-        .attrs({ id: descriptionId, role: props.error ? "alert" : undefined })
-        .children(description),
+    h.label
+      .class("fl-label", props.hideLabel && "fl-label--hidden")
+      .attr("for", props.id)
+      .children(label(h, props)),
+    control,
+    details(h, props),
   )
+}
+
+function textInput<M>(h: Html.H<M>, props: TextEntryProps<M>, type: string) {
+  return Input(h, {
+    props: { value: props.value, disabled: props.disabled },
+    onUpdate: ({ value }) => props.onInput(value),
+  })
+    .class("fl-input")
+    .attrs({
+      ...attributes(props),
+      type,
+      placeholder: props.placeholder,
+      autocomplete: props.autoComplete,
+    })
+}
+
+export function TextField<M>(h: Html.H<M>, props: TextFieldProps<NoInfer<M>>) {
+  return field(h, props, textInput(h, props, props.type ?? "text"))
+}
+
+export function SearchField<M>(h: Html.H<M>, props: SearchFieldProps<NoInfer<M>>) {
+  return field(
+    h,
+    props,
+    h.span.class("fl-search").children(
+      h.svg
+        .attrs({
+          "aria-hidden": "true",
+          viewBox: "0 0 24 24",
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": "2",
+          "stroke-linecap": "round",
+        })
+        .children(h.circle.attrs({ cx: "10", cy: "10", r: "7" }), h.path.attr("d", "m15 15 6 6")),
+      textInput(h, props, "search"),
+    ),
+  )
+}
+
+export function TextArea<M>(h: Html.H<M>, props: TextAreaProps<NoInfer<M>>) {
+  const input = h.textarea
+    .class("fl-input")
+    .attrs({
+      ...attributes(props),
+      rows: String(props.rows ?? 4),
+      placeholder: props.placeholder,
+      autocomplete: props.autoComplete,
+    })
+    .value(props.value)
+    .disabled(!!props.disabled)
+
+  return field(
+    h,
+    props,
+    props.disabled ? input : input.on("input", ({ value }) => props.onInput(value)),
+  )
+}
+
+/** Option values determine the accepted value and the callback's argument type. */
+export function Select<M, const V extends string>(h: Html.H<M>, props: SelectProps<NoInfer<M>, V>) {
+  const select = h.select
+    .class("fl-input")
+    .attrs(attributes(props))
+    .value(props.value)
+    .disabled(!!props.disabled)
+    .children(
+      props.options.map(({ value, label, disabled }) =>
+        h.option.key(value).attr("value", value).disabled(!!disabled).children(label),
+      ),
+    )
+
+  return field(
+    h,
+    props,
+    props.disabled
+      ? select
+      : select.on("change", ({ value }) => {
+          const option = props.options.find((item) => item.value === value)
+          return option && !option.disabled ? props.onChange(option.value) : undefined
+        }),
+  )
+}
+
+function toggle<M>(h: Html.H<M>, props: CheckboxProps<M>, asSwitch: boolean) {
+  const input = h.input
+    .class(asSwitch ? "fl-switch" : "fl-checkbox")
+    .attrs({ ...attributes(props), type: "checkbox", role: asSwitch ? "switch" : undefined })
+    .checked(props.checked)
+    .disabled(!!props.disabled)
+
+  return h.div.class("fl-field").children(
+    h.label
+      .class("fl-choice")
+      .attr("for", props.id)
+      .children(
+        props.disabled ? input : input.on("change", ({ checked }) => props.onChange(checked)),
+        h.span.class("fl-label").children(label(h, props)),
+      ),
+    details(h, props),
+  )
+}
+
+export function Checkbox<M>(h: Html.H<M>, props: CheckboxProps<NoInfer<M>>) {
+  return toggle(h, props, false)
+}
+
+export function Switch<M>(h: Html.H<M>, props: SwitchProps<NoInfer<M>>) {
+  return toggle(h, props, true)
+}
+
+/** One native radio name enables arrow navigation and form validation across the set. */
+export function RadioGroup<M, const V extends string>(
+  h: Html.H<M>,
+  props: RadioGroupProps<NoInfer<M>, V>,
+) {
+  const common = attributes(props)
+  const name = nonblank(props.name ?? props.id, "RadioGroup.name")
+  return h.fieldset
+    .class("fl-field fl-radio-group")
+    .id(props.id)
+    .disabled(!!props.disabled)
+    .children(
+      h.legend.class("fl-label").children(label(h, props)),
+      h.div.children(
+        props.options.map((option, index) => {
+          const id = `${props.id}-${index}`
+          const disabled = !!(props.disabled || option.disabled)
+          const input = h.input
+            .class("fl-radio")
+            .attrs({
+              ...common,
+              type: "radio",
+              name,
+              id,
+              value: option.value,
+            })
+            .checked(option.value === props.value)
+            .disabled(disabled)
+          return h.label
+            .key(option.value)
+            .class("fl-choice")
+            .attr("for", id)
+            .children(
+              disabled
+                ? input
+                : input.on("change", ({ checked }) =>
+                    checked ? props.onChange(option.value) : undefined,
+                  ),
+              h.span.children(option.label),
+            )
+        }),
+      ),
+      details(h, props),
+    )
 }

@@ -1,6 +1,6 @@
 # Source notes
 
-Reviewed 31 December 2026. These sources informed local decisions. Repository practices are snapshots, not personal endorsements. No outside code or branding is bundled.
+Reviewed 31 December 2026. These sources informed local decisions. These repository snapshots describe engineering choices. The [artwork notes](ART.md) document the original illustrations and bundled Allo font.
 
 ## Lauren Tan · @poteto
 

@@ -40,6 +40,8 @@ JSON lists rendered amounts in document order. Each entry preserves `currency`, 
 Locate issues by preview file, case key and DOM selector. JSON uses zero for line and column because rendered elements have no source span. Scope [exceptions](guard.md) to the preview file and case key.
 
 - Layout checks flag page overflow and clipped text or controls. Scoped scrolling, ellipses and line clamps are intentional.
+- `field-consistency` compares the computed inset fill, edge, corners and padding of resting fields with the nearest theme. It excludes focused, invalid, disabled, autofilled and read-only controls.
+- `oversized-heading` warns above 2.25 times the theme's body size on a form, data table, grid, facts list or screen with multiple fields. Display artwork can use the full scale. Both checks respect high-contrast modes.
 - Chrome supplies accessible names and disabled state. Flick checks duplicate IDs, broken references, placeholder-only fields and conflicting states. Small standalone targets below 24 × 24 px earn a warning.
 - [Copy limits](copy.md) apply to rendered phrases, including dynamic and accessible labels. Amounts and dates in semantic data and time elements are excluded. JSON length errors include the role, count, budget and a short excerpt.
 

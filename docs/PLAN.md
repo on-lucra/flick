@@ -2,7 +2,7 @@
 
 > Make a good interface the easiest thing to build. Give a person or an agent fast, specific feedback when a change makes it worse.
 
-This is the build contract for the first installable release. The owner’s follow-up on first-run design, canonical components, language, currency and documentation is part of this contract through the [design amendment](EXTENSION.md). The [source notes](SOURCES.md) identify the practices behind it. The independent review and its resolutions are recorded in [REVIEW.md](REVIEW.md). Public instructions and product copy stay short. This document carries the implementation detail.
+This is the build contract for the first installable release. The owner’s follow-up on first-run design, canonical components, language, currency and documentation is part of this contract through the [design amendment](EXTENSION.md) and [type and icon decisions](EXPRESSION.md). The [source notes](SOURCES.md) identify the practices behind it. The independent review and its resolutions are recorded in [REVIEW.md](REVIEW.md). Public instructions and product copy stay short. This document carries the implementation detail.
 
 ## 1. Outcomes and boundaries
 
@@ -299,36 +299,38 @@ A cross-cutting issue returns to its owning layer. Examples must not work around
 
 ## 14. Acceptance checklist
 
+See [verification notes](DELIVERY.md) for measurements, visual evidence and the outstanding hosted run.
+
 ### Installation and ownership
 
-- [ ] Standalone local folder `Flick` and private GitHub repo `on-lucra/flick`. No modifications in parent products.
-- [ ] Clean install, documented commands and declaration builds with a pinned lockfile.
-- [ ] Both tarballs install in a temporary consuming project. No missing assets or unresolved workspace protocols.
-- [ ] Real app starts with default and custom appearances. Repeated init preserves edits.
-- [ ] Runtime has no required dev server, agent, native or test dependency.
+- [x] Standalone local folder `Flick` and private GitHub repo `on-lucra/flick`. No modifications in parent products.
+- [x] Clean install, documented commands and declaration builds with a pinned lockfile.
+- [x] Both tarballs install in a temporary consuming project. No missing assets or unresolved workspace protocols.
+- [x] Real app starts with default and custom appearances. Repeated init preserves edits.
+- [x] Runtime has no required dev server, agent, native or test dependency.
 
 ### Design behavior
 
-- [ ] The public examples show responsive composition, meaningful state changes and actual controls.
-- [ ] Type signatures preserve messages. Icon actions have names, controls have labels and errors are associated.
-- [ ] Keyboard focus, reduced motion, long text, small screens, dark schemes and project overrides have recorded evidence.
-- [ ] Lint catches a known raw control and excess words. Localization and dynamic content have coverage and documented limits.
-- [ ] Native import is isolated. Compatibility report identifies actual host verification.
+- [x] The public examples show responsive composition, meaningful state changes and actual controls.
+- [x] Type signatures preserve messages. Icon actions have names, controls have labels and errors are associated.
+- [x] Keyboard focus, reduced motion, long text, small screens, dark schemes and project overrides have recorded evidence.
+- [x] Lint catches a known raw control and excess words. Localization and dynamic content have coverage and documented limits.
+- [x] Native import is isolated. Compatibility report identifies actual host verification.
 
 ### Developer experience
 
-- [ ] A previously unfamiliar person or agent can go from a project checkout to a specific real preview through short commands.
-- [ ] Project components appear beside built-ins. A query by intent returns usable examples. Errors include a remedy.
-- [ ] Mock creation, preview reset, direct PNG export and rendered inspection work with local data.
-- [ ] No credentials, external calls or live mutations in the supplied examples. No hidden dependency on production apps.
-- [ ] Runtime and dev costs are measured. Slow paths, unsupported platforms and unverified targets are explicit.
+- [x] A previously unfamiliar person or agent can go from a project checkout to a specific real preview through short commands.
+- [x] Project components appear beside built-ins. A query by intent returns usable examples. Errors include a remedy.
+- [x] Mock creation, preview reset, direct PNG export and rendered inspection work with local data.
+- [x] No credentials, external calls or live mutations in the supplied examples. No hidden dependency on production apps.
+- [x] Runtime and dev costs are measured. Slow paths, unsupported platforms and unverified targets are explicit.
 
 ### Handoff
 
-- [ ] A short README uses an original graphic, clear diagram and rendered pictures with accessible alt text.
-- [ ] Downstream examples, source links, review decisions and performance notes are reachable.
+- [x] A short README uses an original graphic, clear diagram and rendered pictures with accessible alt text.
+- [x] Downstream examples, source links, review decisions and performance notes are reachable.
 - [ ] Hosted checks run against the pushed revision. No unit suite, browser testing framework or publishing credentials are required.
-- [ ] The final report distinguishes completed functionality, actual measurements and remaining limits.
+- [x] The final report distinguishes completed functionality, actual measurements and remaining limits.
 
 ## 15. Deferred scope
 

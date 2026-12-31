@@ -17,9 +17,49 @@ The first query finds `SearchField`. The second finds [LedgerPanel](../examples/
 
 - `find` ranks names, keyword phrases, categories and purpose. It understands compound names, common plurals and short questions. The terminal shows up to six results. JSON includes all matches in `entries`.
 - `inspect` prints the import, prop summary, example, constraints, preview, platform and related choices when available. JSON returns the entry itself. A misspelling gives suggestions and exits with an error.
-- Examples are expressions inside an Effect HTML view. Use the view’s `h`, model and messages. Follow the case links below for surrounding definitions. The package declarations give the full prop types.
+- Place imports at the top of the module. Use the example expression inside an Effect HTML view with its `h`, model and messages. The package declarations give the full prop types.
 
 Discovery reads metadata locally. It never imports your application or runs a sample expression. Previewing a case runs trusted local code.
+
+## Find type and icons
+
+Try `pnpm exec flick find "large headline"`, `pnpm exec flick find monospace` or `pnpm exec flick find "search icon"`. For the input field, search for `search input`.
+
+Choose the heading level from the document outline. Set the visual size separately with `body`, `title`, `display` or `poster`. A short reference can use the project’s `theme.mono` family.
+
+```ts
+import { Heading, Text } from "@flick/ui"
+
+Heading(h, { level: 1, size: "poster", text: "Hello" })
+Text(h, { role: "mono", text: "May 09" })
+```
+
+Set the [type scale](theming.md) once in `theme.typography`. The default font stack starts with Allo. Import `@flick/ui/allo.css` before `@flick/ui/styles.css` for its local font file.
+
+Import the `Icon` view from `@flick/ui` and each [glyph](icons.md) by name from `@flick/ui/icons`. A button owns its accessible name, so its icon is decorative.
+
+```ts
+import type { Html } from "effect/ui/html"
+import { Icon, IconButton } from "@flick/ui"
+import { undo } from "@flick/ui/icons"
+
+function Undo<M>(h: Html.H<M>, onPress: NoInfer<M>) {
+  return IconButton(h, {
+    label: "Undo changes",
+    icon: Icon(h, { glyph: undo, decorative: true }),
+    onPress,
+  })
+}
+```
+
+For a meaningful standalone icon, supply a short `label` in place of `decorative`. Use `size: "inline"` beside text to align the symbol with capital letters.
+
+```ts
+import { Icon } from "@flick/ui"
+import { bookmarkFilled } from "@flick/ui/icons"
+
+Icon(h, { glyph: bookmarkFilled, label: "Saved" })
+```
 
 ## Choose one component per role
 
@@ -62,7 +102,8 @@ A view in `src` can import the panel beside it. Adjust relative imports for deep
 
 ```ts
 import type { Html } from "effect/ui/html"
-import { ActionBar, Button, Facts, Identity, Money } from "@flick/ui"
+import { ActionBar, Button, Facts, Icon, Identity, Money } from "@flick/ui"
+import { arrowRight } from "@flick/ui/icons"
 import { LedgerPanel } from "./ledger-panel.js"
 
 function Invoice<M>(h: Html.H<M>, review: NoInfer<M>) {
@@ -73,7 +114,11 @@ function Invoice<M>(h: Html.H<M>, review: NoInfer<M>) {
       header: Identity(h, { title: "North Press", detail: "Invoice 1043" }),
       footer: ActionBar(h, {
         status: "Awaiting review",
-        primary: Button(h, { label: "Review", onPress: review }),
+        primary: Button(h, {
+          label: "Review",
+          icon: Icon(h, { glyph: arrowRight, decorative: true }),
+          onPress: review,
+        }),
       }),
     },
     Facts(h, {
@@ -103,7 +148,11 @@ Every project entry needs a unique PascalCase `name`, a `from` import specifier,
 
 ## Try the gallery
 
-Built-in preview names refer to the Ledger checkout. Installed projects list their own cases. Open a gallery case in Ledger’s `flick dev` browser.
+Built-in preview names refer to the checkout. Installed projects list their own cases.
+
+From the repository root, run `pnpm --dir examples/hello exec flick dev`. Open [Hello/default](../examples/hello/src/hello.preview.ts) for the greeting composer or `Hello/optics` to compare headings, symbols and alignment guides.
+
+Run `pnpm --dir examples/ledger exec flick dev` from the same root for the cases below.
 
 Each [registration](../examples/ledger/src/catalog.preview.ts) mounts a typed `Html.component` with local state. Reset restores its starting values.
 

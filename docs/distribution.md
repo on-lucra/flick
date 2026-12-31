@@ -27,7 +27,7 @@ Copy the archives to `vendor/` in the app. Keep them available wherever the app 
 pnpm add --save-exact ./vendor/flick-ui-0.1.0.tgz effect@4.2.1
 ```
 
-Import `@flick/ui/styles.css` once in the app entry. The neutral theme works immediately.
+Import `@flick/ui/styles.css` once in the app entry. The base theme works immediately. Load the Allo stylesheet for the same lettering as the examples.
 
 For development tools, add the second archive. The following command uses the compiler and bundler versions exercised by the downstream build.
 
@@ -46,6 +46,20 @@ Run `pnpm exec flick theme` after editing `flick.config.json`. It generates both
 
 The [dinner app](../scripts/consumer/order.ts.txt) uses the document language or the browser preference. The KWD meal subtotal and JPY gift balance keep their currencies in each language.
 
+## Opt into Allo
+
+Import the optional font before the base styles, then load the theme. The [app entry](../scripts/consumer/main.ts.txt) adds its own CSS after these imports.
+
+```ts
+import "@flick/ui/allo.css"
+import "@flick/ui/styles.css"
+import "../flick.theme.css"
+```
+
+The default stack starts with Allo. To switch fonts, change `theme.font` and regenerate the theme. The local Latin font has a size-adjusted fallback. Arabic uses local system faces.
+
+The UI archive includes `dist/fonts/Allo.woff2` and `dist/fonts/OFL.txt`. Vite emits the referenced font automatically. Include the notices from `OFL.txt` when assembling your app assets.
+
 ## What the full run verifies
 
 The [release script](../scripts/release.mjs) installs both archives in a fresh directory outside the checkout. It disables install scripts and automatic peers. Public dependencies can use the pnpm store or the network.
@@ -54,15 +68,20 @@ The installed CLI initializes the project twice and checks the generated files. 
 
 The first [Guard](guard.md) pass must exit 1 and report each of these findings.
 
-| Source                                                                  | Required findings                                                                            |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| [Hand-built payment card](../scripts/consumer/rejected/controls.ts.txt) | `duplicate-component`, `raw-surface`, `noncanonical-import`, `raw-control` and `copy-length` |
-| [English reset label](../scripts/consumer/rejected/en.json.txt)         | `copy-length`                                                                                |
-| [French heading](../scripts/consumer/rejected/fr.json.txt)              | `copy-placeholder` for the incorrect substitution                                            |
+| Source                                                                             | Required findings                                                                                        |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [Hand-built payment card](../scripts/consumer/rejected/controls.ts.txt)            | `duplicate-component`, `raw-surface`, `noncanonical-import`, `raw-control`, `raw-icon` and `copy-length` |
+| [Local heading, icon and field overrides](../scripts/consumer/rejected/dinner.css.txt) | `raw-typography`, `optical-offset` and `field-consistency`                                                                    |
+| [English reset label](../scripts/consumer/rejected/en.json.txt)                    | `copy-length`                                                                                            |
+| [French heading](../scripts/consumer/rejected/fr.json.txt)                         | `copy-placeholder` for the incorrect substitution                                                        |
 
-The [corrected view](../scripts/consumer/corrected/controls.ts.txt) composes `Card` and `OrderActions`. Both dictionaries get corrected too. A strict check must clear the same ten files.
+The [corrected view](../scripts/consumer/corrected/controls.ts.txt) composes `Card` and `OrderActions`. Its button pairs a short label with a decorative `plus` from `@flick/ui/icons`. The shared icon owns its alignment.
 
-The compilers process the app, starter and public declarations. Vite 8.3.7 must bundle the app's three dictionaries and both generated files. The script inspects module identities and output sizes, excluding previews and development tools.
+The [heading scales](../scripts/consumer/corrected/dinner.css.txt) between the theme's title and display sizes. With the English label shortened and the French placeholder restored, all eleven files must pass a strict check.
+
+The compilers process the app, starter and public declarations. Vite 8.3.7 must bundle the app's icons, three dictionaries and both generated files. Previews and development tools must stay out.
+
+The preflight checks the installed font notices and compares the emitted WOFF2 byte for byte with the package. It also checks the built CSS for the font URL and fallback metrics.
 
 ### TypeScript 5.9 limitation
 

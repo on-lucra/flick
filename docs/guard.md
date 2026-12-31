@@ -25,7 +25,10 @@ Keep both channels active. They share one code scan. The nearest `flick.config.j
 | Error   | `noncanonical-import`, `duplicate-component`, `raw-surface` | Compose the project's preferred component.                  |
 | Error   | `copy-placeholder`                                          | Keep named placeholders consistent across translations.     |
 | Error   | `raw-control`, `missing-label`, `unsafe-link`               | Use a named control and a real destination.                 |
-| Error   | `raw-color`, `raw-spacing`                                  | Use palette and space tokens.                               |
+| Error   | `raw-color`, `raw-spacing`, `raw-typography`                | Use palette, space and type tokens.                         |
+| Error   | `raw-icon`, `optical-offset`                                | Use Icon. Keep optical corrections in the glyph.            |
+| Error | `field-consistency` | Keep fill, borders, type and padding on the shared field. |
+| Warning | `oversized-heading` | Use the default scale on working screens. |
 | Error   | `inline-style`, `unsafe-style`                              | Prefer layout props or scoped CSS.                          |
 | Error   | `invalid-structure`, `duplicate-id`, `broken-reference`     | Separate controls and main landmarks. Check ids.            |
 | Error   | `copy-length`                                               | Shorten the [visible copy](copy.md) without losing meaning. |
@@ -34,6 +37,34 @@ Keep both channels active. They share one code scan. The nearest `flick.config.j
 The plugin follows imported components, namespace aliases, simple constants and Effect HTML builders. It checks static labels, options, visible children and tooltips. File pickers and hidden inputs can stay native.
 
 The CLI also checks CSS declarations, Markdown and translation catalogs. [Render inspection](rendering.md) covers dynamic text, layout and relationships that need the mounted UI.
+
+## Icons and type
+
+Give [Icon](icons.md) a short label or set `decorative: true`. In a Button or IconButton, let the action carry the name. Pass the rendered icon, including for custom glyphs.
+
+```ts
+import { Button, Icon } from "@flick/ui"
+import { plus } from "@flick/ui/icons"
+
+Button(h, { label: "Add", icon: Icon(h, { glyph: plus, decorative: true }), onPress: add })
+```
+
+Adjust spacing on the parent. Direct offsets on Flick button and icon parts can shift the ink. Illustrations, press feedback and hit-area pseudo-elements stay independent.
+
+Use [theme tokens](theming.md) for sizes, weights and families, including in `font` shorthand. Inheritance and `@font-face` descriptors are allowed.
+
+```css
+.headline {
+  font: var(--fl-weight-display) var(--fl-type-title) / 1.1 var(--fl-display);
+  font-size: clamp(var(--fl-type-title), 8cqi, var(--fl-type-poster));
+}
+```
+
+## Keep fields consistent
+
+Set `theme.radius`, `theme.density`, `theme.typography` and the palette's `inset` centrally. Arrange fields from the parent. Guard flags local overrides on field parts, segmented choices and tabs. Forced-color and increased-contrast styles can strengthen the edges.
+
+A `poster` heading below level one gets a warning. Use a display size for a short introduction or the default size for a section. [Render inspection](rendering.md) also sees broad CSS rules applied to a live screen.
 
 ## One component per role
 

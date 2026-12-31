@@ -10,7 +10,8 @@ The model owns the current text. Each edit sends a message. Handling the form’
 import { Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { Button, ButtonGroup, Stack, TextField } from "@flick/ui"
+import { Button, ButtonGroup, Icon, Stack, TextField } from "@flick/ui"
+import { undo } from "@flick/ui/icons"
 
 const Message = UiSchema.TaggedEnum({
   Edit: { value: Schema.String },
@@ -53,6 +54,7 @@ export const Title = Html.component({
           Button(h, { label: "Save", type: "submit" }),
           Button(h, {
             label: "Revert",
+            icon: Icon(h, { glyph: undo, decorative: true }),
             intent: "secondary",
             disabled: model.draft === model.saved,
             onPress: Message.Revert(),
@@ -69,7 +71,7 @@ export const Title = Html.component({
 ## Choose an action
 
 - `Button` takes a visible `label` and a message in `onPress`. Native `type: "submit"` or `type: "reset"` replaces `onPress`. Update controlled values in the form handler.
-- `IconButton` requires both `icon` and `label`. Pass a decorative view such as `h.svg` with no interactive children. A regular button can also take an icon.
+- `IconButton` requires both `icon` and `label`. A regular button can also take an icon. Pass [Icon](icons.md) with `decorative: true` so the button label names the action. The slot accepts Flick glyphs and custom drawings through the same helper.
 - For a toggle, supply `pressed` and keep the same name in both states. Put related actions in a labeled `ButtonGroup`. Each keeps its own tab stop.
 - Both buttons accept `id`, `size` (`sm` or default `md`) and `intent` (default `primary`, `secondary`, `quiet` or `danger`). Confirm destructive choices with [ConfirmDialog](interactions.md).
 
@@ -94,6 +96,8 @@ Give every field a unique, stable `id` without spaces and a short `label`. Suppl
 `required` invokes browser validation. Both `hint` and `error` remain associated with the input. A nonempty error marks the field invalid and adds an alert. Enforce custom validation in the update.
 
 Text controls accept `autoComplete` and `placeholder`. A date value uses `YYYY-MM-DD` or an empty string. The browser chooses its presentation.
+
+To focus a newly opened editor, declare `const title = Html.ref("Title", "input")` once. Pass `ref: title` to `TextField` or `SearchField` and run `HtmlCommand.focus(title, () => Component.noop)` when opening the editor. The ref targets the native input.
 
 Text controls, `Select` and `RadioGroup` accept `hideLabel` when nearby content already identifies the field. The native label or legend remains available to assistive technology.
 
@@ -136,6 +140,20 @@ RadioGroup(h, {
 })
 ```
 
-Each segment is a native radio inside a label. The selected segment rises from the track. Tab enters the group, and arrow keys change the choice.
+Each segment is a native radio inside a label. The selected segment uses the theme accent. Tab enters the group, and arrow keys change the choice.
 
 The row wraps as space shrinks. Labels can wrap too. The browser preserves the original option order, including in right-to-left layouts.
+
+## Style controls across a project
+
+The default `"pill"` gives actions rounded ends. Set `theme.controlShape` to `"rounded"` for buttons that follow the project radius.
+
+Text fields, search, selects and multiline editors share inset backgrounds, corner radii and padding with the control system. Tabs and segmented tracks use the same fill. Focus, errors and high contrast keep their own cues.
+
+Set `required: true` on the control. Its label keeps a rounded orange [asterisk](icons.md) with the last word, centered between the baseline and capital height. The icon is decorative. The native control exposes its required state.
+
+A `TextArea` grows with its content where the browser supports `field-sizing`. Set `rows` for the starting height. Longer text stays editable in browsers with fixed-height controls.
+
+Use `theme.typography` for shared sizes and weights. Flick balances short Latin labels with their icons where the browser supports text trimming. Arabic uses normal line spacing, and search and select icons follow the reading direction.
+
+Presses briefly scale the button content. The hit area stays put. System reduced motion or `theme.motion: "reduced"` disables the movement.

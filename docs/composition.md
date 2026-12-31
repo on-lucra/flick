@@ -48,8 +48,10 @@ Plain strings get their own text direction. Pass [Money](locale.md) for localize
 
 Give `ActionBar` a `primary` action. An optional `secondary` action comes first in reading and tab order. Pass actual controls so each keeps its label, intent and keyboard behavior.
 
-Use a short string or text view in `status`. It updates a polite live region beside the controls. Avoid nesting another live region inside it.
+Use a short string or text view in `status`. It updates a polite live region beside the controls. For feedback already visible in a button or another label, use `announcement` instead. It updates a visually hidden live region. Choose one per bar.
 
-When actions need more room, they wrap beneath the feedback. At 22rem of available width or less, buttons and confirmation triggers expand into the remaining space.
+In the [editor](../examples/ledger/src/catalog-editor.ts), the save action changes to “Saved” on success. Edits restore “Save changes”. Undo and redo keep their own names.
+
+When actions need more room, they wrap beneath the feedback. At 26rem of available width or less, buttons and confirmation triggers expand into the remaining space.
 
 Each helper accepts an optional `id` on its root. Build all views with the same `h` to preserve the parent’s message type and the services its children require.

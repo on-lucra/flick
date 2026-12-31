@@ -108,7 +108,8 @@ The caption names the focusable scroll area for assistive technology. An optiona
 - Give each column a unique `key`, a short `heading` and a pure `render(row)` returning a string or view. Set `align: "end"` for amounts. The default is `"start"`.
 - Supply a stable, unique string from `rowKey(row)` when sorting, filtering or including controls. Put a named button or link in a cell. Keep rows passive.
 - The default `narrow: "scroll"` keeps values aligned across rows. Overflow stays inside the keyboard-accessible region.
-- Choose `narrow: "stack"` for individual records. Below 36rem of available inline space the browser pairs each value with its column heading. Controls stay mounted. Browsers without container queries keep the scroll layout.
+- Choose `narrow: "stack"` for individual records. Below 36rem, a record becomes a compact grid. A leading choice and trailing amount can share the first line. Related details sit below. Under 17rem the grid falls back to a single column.
+- Plain values and repeated roles keep their captions. An unambiguous identity, labeled action, status or end-aligned amount can omit the repeated caption. Table headings and controls stay mounted. Browsers without container queries keep the scroll layout.
 
 ## Compose a page
 
@@ -116,7 +117,7 @@ The caption names the focusable scroll area for assistive technology. An optiona
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PageHeader`    | `title` becomes the page's `h1`. Optional `actions` wrap below it when space runs out.                                                                                        |
 | `SettingsGroup` | `title` names a fieldset. Pass the individual labeled fields as children after the props.                                                                                     |
-| `Badge`         | Use `text` to name a status. Optional `tone` reinforces it with color.                                                                                                        |
+| `Badge`         | Use `text` to name a status. Neutral status is plain text. A semantic `tone` adds a small dot.                                                                                                        |
 | `Avatar`        | Supply a person's `name`. Optional `src` replaces initials once loaded. Choose `size` from `"sm"`, `"md"` (default) and `"lg"`. Set `decorative: true` beside a visible name. |
 | `Metric`        | Supply a `label` and a `value` string or view such as `Money`. Optional `detail` adds context. Optional `tone` colors the value.                                              |
 | `Progress`      | Supply a `label` and numeric `value`. The native bar clamps to zero through `max` (default 100). Nonfinite values or a nonpositive maximum leave progress indeterminate.      |

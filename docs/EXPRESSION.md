@@ -4,15 +4,15 @@ This [amendment](EXTENSION.md) follows the owner's visual references. [Jelly](ht
 
 ## 1. Project defaults
 
-- Keep `theme.font` and `theme.display`. Add `theme.mono`, an optional `theme.typography` object and `theme.controlShape`. Rounded controls remain the default. A project may choose pills for single-line actions, selects, search and segmented choices. Retain useful multiline fields, focus rings and hit areas.
+- Keep `theme.font` and `theme.display`. Add `theme.mono`, an optional `theme.typography` object and `theme.controlShape`. Default to pill actions. Fields, selects, search, segmented choices and tabs share the project's field radius. A project can choose rounded actions instead. Retain useful multiline fields, focus rings and hit areas.
 - Give the existing scale named sizes for caption, label, body, title and display. Add poster for short expressive headlines. Define the base sizes in logical pixels, generate rem, and allow a constrained ascending set of overrides. Let a project set normal, label and display weights. Use the same tokens for body copy, fields, actions, headers, labels, amounts, tables, status, dialogs and navigation.
 - Let `Text` use the configured mono family. Let a `Heading` take an optional visual size independent of its semantic level. Preserve copy rules and default output. Avoid new competing text components, numeric style props and per-use fonts.
 - Add a small matched set of color swatches for decorative icons and large lettering. Provide project overrides in both palettes. Keep semantic state and ordinary text on their contrast-checked roles. Use large colored text only with sufficient contrast. Decorative icons need no role in understanding a control.
-- Include the [Allo font](https://github.com/joshpuckett/allo) as an optional local CSS import, under its bundled SIL Open Font License. Use one small variable-weight web subset with punctuation, currency signs, French and tabular figures. Pin its provenance, transformation and bytes. No default font request or assumption of Arabic coverage. Keep the library independent of the font and provide fallbacks. Project fonts work through ordinary local font faces and family stacks.
+- Include the [Allo font](https://github.com/joshpuckett/allo) as an optional local CSS import, under its bundled SIL Open Font License. Use one small variable-weight web subset with punctuation, currency signs, French and tabular figures. Pin its provenance, transformation and bytes. Load it in the examples, starter, mocks and workbench. A library import alone requests no font. Use a local fallback for Arabic. Keep the library independent of the font and provide fallbacks. Project fonts work through ordinary local font faces and family stacks.
 
 ## 2. One icon path
 
-- Add `Icon` to `@flick/ui` with typed glyph data. Use it for named imports from `@flick/ui/icons` and for an app's own glyphs. Draw a small family of original rounded line and solid symbols. Reuse them in the two projects, the starter and the gallery. Keep illustrations, brand marks and data graphics distinct.
+- Add `Icon` to `@flick/ui` with typed glyph data. Use it for named imports from `@flick/ui/icons` and for an app's own glyphs. Draw a small family of original rounded line and solid symbols. Reuse them in all three examples, the starter and the gallery. Keep illustrations, brand marks and data graphics distinct.
 - Use fixed view boxes, current color, size tokens and optional contrast details. Every icon is explicitly decorative or has a nonempty label. Buttons own their accessible name. A directional arrow can mirror in RTL. A clock or identified brand keeps its orientation.
 - Model alignment on the actual ink. Center each glyph's visual mass in its square, including subtle corrections for angled arrows, right-heavy symbols and asymmetric outlines. Keep these adjustments in the glyph definition, in view-box units. Align inline icons with the surrounding capitals. Keep the icon wrapper, baseline and focus target stable. Check the first and last letters, leading and trailing space around curved controls, the perceived center of grouped labels, badge ink, avatars and numeral columns. Correct the glyph or the shared component. Avoid page-by-page pixel nudges.
 - Allow short, interruptible press and state feedback. Honor both system and project reduced motion. Avoid autoplay, perpetual bounce, canvas libraries, global listeners and mandatory client code.
@@ -38,3 +38,29 @@ This [amendment](EXTENSION.md) follows the owner's visual references. [Jelly](ht
 - Keep three type weights, the constrained scale, mono family and two control shapes. Add no configuration for per-icon tweaks. Place those in glyph definitions.
 - The official 1.2.5 archive includes no Reserved Font Name declaration. Retain the copyright and OFL in the packed folder. Include French punctuation and spacing. Match a Latin fallback to Allo's metrics. Use system Arabic faces explicitly and avoid applying Latin trimming there. Verify glyph availability, the font import, and its absence from a plain button in the shipped package.
 
+
+## Preview navigation
+
+The owner likes the examples and wants a better sidebar. Keep each screen intact. Change the frame around it.
+
+- Group cases by screen. Show readable labels with a small shared glyph and a softer selected row. Support an optional `navigation` record beside `previews`. Keep the Effect identifier stable for URLs, scripts and search. Cases without metadata need no edits.
+- Let people collapse a group or put the sidebar away. Preserve the running view as the board resizes. Keep search, key commands, narrow-screen navigation, focus return and visible selection in forced colors.
+- Use one type family and a quiet toolbar. Align glyphs, labels and controls by eye. Check both color schemes, a short list, multiple groups, the phone drawer, keyboard navigation and long labels. Keep case metadata out of the app bundle.
+
+
+## One colorful design
+
+The annotated Ledger screenshot supersedes the earlier treatments for forms and panels.
+
+- Use the same inset fill for fields, segmented choices and tabs. Remove idle borders and hover borders from text inputs, search, selects and text areas. Keep error text, clear keyboard focus, distinguishable choices and high-contrast support.
+- Lead the transfer inspector with the selected recipient and amount. Keep the details, memo and action on one surface with no separate bands. Make the hierarchy work at the 948 × 658 viewport in the screenshot, compact widths and large text.
+- Use the expressive rounded typography, bright marks and quiet backgrounds throughout. Keep functional cases and project configuration. Retire alternate showcase skins.
+
+## Reusable safeguards
+
+The next review targets hierarchy, control edges and compact layouts throughout Flick. Prefer shared defaults over app styling. The inspector, editor, gallery, starter and unconstrained downstream project all need to work.
+
+- Use compact page titles, smaller section titles and calm labels. Keep display artwork opt-in. Expose a single consistent field radius and padding rhythm across text, multiline, search and selection. Editing should grow with content where supported. Preserve required semantics, keyboard cues and text enlargement.
+- Show short status text with small semantic accents. Avoid capsules around ordinary metadata. Match the visual centers of columns, icons, words and amounts. Keep outer spacing responsive and avoid a second frame on a small screen.
+- Guard page overrides that undo component geometry. Flag accidentally oversized task headings and visibly divergent field styles. Use semantic roles and resolved theme tokens. Protect custom artwork, explicit display compositions, forced colors, focus and errors. Never match an example, a particular label, an app path or a specific palette.
+- Check the packed consumer with both safe and rejected project overrides. Inspect real cases at narrow, medium and wide sizes, with 200% type, dark and light, and in RTL. Make evidence easy to review. No automated behavior suite.

@@ -53,18 +53,35 @@ Use `align` for the cross axis (`start`, `center`, `end`, `stretch`, `baseline`)
 
 Use `Spacer(h)` to push siblings apart in a flex layout. `Spacer(h, { size: "sm" })` reserves a fixed step in addition to the layout gap. `Divider(h)` draws a semantic horizontal rule.
 
-## Keep content reachable
-
-The type scale uses root-relative sizes, so headings stay proportional to labels at every viewport width. Right-to-left headings use natural letter spacing and extra line height. Headings can hyphenate where the browser supports the page language. Long identifiers wrap.
-
 For wide data, use `ScrollArea(h, { label: "Monthly totals" }, table)`. The focusable region keeps native scrollbars and its own keyboard scrolling. The default `axis: "inline"` leaves height unconstrained. Use `"block"` for a list with constrained width or `"both"` for wide, long content. Both cap the height at 32rem or 60% of the viewport, whichever is smaller.
 
-| Primitive                                          | Use                                                                                                                                                                                                                                                                           |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Text(h, { text })`                                | Use `role` of `body`, `label` or `caption` for prose. Choose `metric` for isolated tabular figures and [Money](locale.md) for currency. Omit `tone` to inherit color or choose `neutral`, `muted`, `accent`, `positive`, `warning` or `danger`. Describe states in words too. |
-| `Heading(h, { level: 2, text })`                   | Choose the document level from 1 through 6. The surrounding layout controls spacing.                                                                                                                                                                                          |
-| `Label(h, { htmlFor: "total", text: "Total" })`    | Connect a visible label to a labelable element with the matching ID. The label text style on `Text` has no control association.                                                                                                                                               |
-| `Link(h, { label: "Open guide", href: "/guide" })` | Use a path, a nonempty fragment, HTTP(S), mailto or tel. Set `current` to `"page"` or `"location"` when relevant. Empty destinations and other schemes throw.                                                                                                                 |
+## Choose type by purpose
+
+A heading’s `level` determines its HTML tag and place in the document outline. Use `size` to adjust its emphasis. This example keeps a chapter heading at level two and shows its reference in the project’s monospace face.
+
+```ts
+Stack(
+  h,
+  { gap: "sm" },
+  Text(h, { role: "mono", text: "CH-07", tone: "muted" }),
+  Heading(h, { level: 2, size: "poster", text: "Night sky" }),
+)
+```
+
+Choose `body`, `title`, `display` or `poster`. Omit `size` for the level’s default emphasis. Poster type scales with the nearest query container, including `Container`, between the project’s display and poster sizes. Reserve it for short headlines.
+
+Set the family stacks, sizes and weights once in the [theme](theming.md). Use `theme.font` for running text, `theme.display` for headings and metrics, and `theme.mono` for identifiers. The type scale uses root-relative sizes. Long identifiers wrap, and headings can hyphenate where the browser supports the page language.
+
+Short Latin labels in `Inline` and `Cluster` use the height of capital letters for optical alignment when the browser supports CSS `text-box`. The leading remains available for accents and descenders. Right-to-left headings use natural letter spacing and extra line height.
+
+| Primitive                                          | Use                                                                                                                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Text(h, { text })`                                | Choose `body`, `label`, `caption`, `mono` or `metric`. Metrics use isolated tabular figures. For currency, use [Money](locale.md).                            |
+| `Heading(h, { level: 2, text })`                   | Choose the document level from 1 through 6. The surrounding layout controls spacing.                                                                          |
+| `Label(h, { htmlFor: "total", text: "Total" })`    | Connect a visible label to a labelable element with the matching ID. The label text style on `Text` has no control association.                               |
+| `Link(h, { label: "Open guide", href: "/guide" })` | Use a path, a nonempty fragment, HTTP(S), mailto or tel. Set `current` to `"page"` or `"location"` when relevant. Empty destinations and other schemes throw. |
+
+Omit `Text`’s `tone` to inherit color or choose `neutral`, `muted`, `accent`, `positive`, `warning` or `danger`. Describe states in words too.
 
 ## Specialized drawing
 

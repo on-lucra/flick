@@ -1,6 +1,6 @@
 # Design, reuse and language
 
-This amendment follows the first real renders and the owner's feedback. It extends [the build contract](PLAN.md). The source decisions and exclusions there still apply. The README now needs room for an example, explanation and reference. Its paragraphs and all product labels stay short.
+This amendment follows the first real renders and the owner's feedback. It extends [the build contract](PLAN.md). The [type and icon decisions](EXPRESSION.md) record the later changes to the palette, font, control shapes and visual checks. The README now needs room for an example, explanation and reference. Its paragraphs and all product labels stay short.
 
 ## Why change the defaults
 
@@ -8,7 +8,7 @@ The first Ledger and Fieldnotes captures had individual identities. The starter 
 
 ## 1. Design lives in the package
 
-- Keep an understated neutral palette, warm ink, subtle local highlights, crisp boundaries and a tuned system type scale. Derive control, inset and outer radii and surface shadows from the project base. Use one default raised surface with a subtle shadow and a hairline edge. Account for light, dark, forced colors and reduced motion. Preserve body and control contrast. Shadow alone cannot identify an input. Keep motion short and interruptible.
+- Pair quiet surfaces with colorful marks, subtle highlights, consistent edges and a shared type scale. Derive control, inset and outer radii and surface shadows from the project base. Use one default raised surface with a subtle shadow and a hairline edge. Account for light, dark, forced colors and reduced motion. Preserve body and control contrast. Shadow alone cannot identify an input. Keep motion short and interruptible.
 - Make the single `Card` own its border, fill, radius, spacing and optional header and footer slots. Use its typed children as the body. Ship only header, body and footer slots. Keep actions in a footer. A composed account summary or editorial entry may use a Card. A second independent Card implementation needs a compelling reason.
 - Add `Identity` to align a leading portrait or icon, a name and a short secondary detail. Use a visible title and preserve the user's full name in narrow spaces. `Facts` aligns label/value pairs, supports amounts and long values, and reflows using the space available to the component. `ActionBar` arranges a primary action, optional secondary action and feedback, with wrap or stacking at narrow widths. Keep actual actions as typed children.
 - Reuse `RadioGroup` with a segmented presentation for a compact single choice. Use its real labeled inputs, Arrow keys and checked state. Tabs stay for switching panels. Avoid two subtly different components that do the same job.

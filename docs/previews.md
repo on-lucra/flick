@@ -7,7 +7,7 @@ pnpm exec flick init
 pnpm exec flick dev
 ```
 
-Open the printed loopback URL. Select **Starter / default**, switch accounts and open the activity details. Reset restores the fixture. Run `pnpm exec flick mock Profile` to add another editable example while the browser is open.
+Open the printed loopback URL. Search for `Starter/default`, switch accounts and open the activity details. Reset restores the fixture. Run `pnpm exec flick mock Profile` to add another editable example while the browser is open.
 
 Use `--root apps/web` for a workspace app. For a reusable local bookmark, start `flick dev --port 5178`. The address tracks the case, viewport, theme and language.
 
@@ -17,6 +17,7 @@ Use `--root apps/web` for a workspace app. For a reusable local bookmark, start 
 | ------------------------- | ------------------------------------------------- |
 | `/`                       | Find a case. Press Enter to open the first match. |
 | ↑ or ↓                    | Switch between matching cases                     |
+| Shift B | Hide or show the sidebar without resetting the case. |
 | Shift V                   | Cycle viewport sizes                              |
 | Shift M                   | Cycle system, light and dark                      |
 | Shift L                   | Cycle configured languages                        |
@@ -24,6 +25,8 @@ Use `--root apps/web` for a workspace app. For a reusable local bookmark, start 
 | ↗                         | Open the case alone at the browser’s size         |
 
 **Fit** fills the available space. A preset gives the frame real CSS dimensions. The footer shows any scaling needed to fit your display. Changing the theme or size keeps the current model.
+
+The sidebar groups cases by screen. Fold a group to hide it. Search still finds its cases by label or ID. On small screens, open the drawer to browse. Escape closes it and returns focus to the menu.
 
 ## Check a translation
 
@@ -42,9 +45,12 @@ pnpm exec flick verify Starter/default --locale ar-KW --width 320 --text-scale 2
 Import the production component and styles in a sibling `*.preview.ts` module. Use its normal props, model, messages and an in-memory Layer. Here’s a subset of [Ledger](../examples/ledger/src/ledger.preview.ts).
 
 ```ts
+import "@flick/ui/allo.css"
 import "@flick/ui/styles.css"
 import "../flick.theme.css"
 import "./app.css"
+import type { PreviewNavigation } from "@flick/dev"
+import { clock, layers } from "@flick/ui/icons"
 import { Effect } from "effect"
 import { Case } from "effect/ui/testing"
 import { Ledger } from "./app.js"
@@ -57,9 +63,16 @@ export const previews = Case.make(Ledger, {
 })
 
 export const ready = { default: "#memo", loading: "#loading" }
+
+export const navigation = {
+  default: { label: "Transfers", glyph: layers, tone: "blue" },
+  loading: { glyph: clock, tone: "violet" },
+} satisfies PreviewNavigation<typeof previews>
 ```
 
 The component name and key form the ID, such as `Ledger/loading`. Each ID must be unique. Optional `ready` selectors identify the visible state inside the mounted screen. A loading fixture can be ready while its service stays pending.
+
+The optional `navigation` record sets a case label, group, [glyph](icons.md) or decorative tone. Keys match `previews`. Changing a label leaves links, CLI commands and the case ID intact.
 
 Flick discovers `src/**/*.preview.ts` and `mocks/**/*.preview.ts` by default. Set `previews` in `flick.config.json` to change the roots. Keep fixtures out of production imports. All matched preview modules load in the frame for discovery, so keep top-level work small and scope styles to their screen.
 
@@ -88,5 +101,7 @@ After visiting all eight cases, we cycled through them five times. Each source e
 ## Local only
 
 Use trusted code and fictional data. Flick binds to `127.0.0.1`, checks the host and origin, and restricts frame requests to local assets. It skips project Vite and PostCSS configuration, environment loading and public directory mounting. Import assets explicitly. Restart after project configuration changes.
+
+Form handlers run locally. Handle submit events in your view and prevent the default navigation. The frame blocks outbound form actions.
 
 The shell and frame share an origin for interaction and focus. Preview code can access that origin. Never load untrusted projects or production credentials.

@@ -43,6 +43,7 @@ for (const [mode, width, height, scale] of [
   try {
     const json = run(
       "render",
+      ...(width < 600 ? ["--mobile"] : []),
       "--mode",
       mode,
       "--width",

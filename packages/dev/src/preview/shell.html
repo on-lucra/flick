@@ -71,6 +71,8 @@
           <dd>Shift M</dd>
           <dt data-languages hidden>Language</dt>
           <dd data-languages hidden>Shift L</dd>
+          <dt>Live review</dt>
+          <dd>Shift I</dd>
           <dt>Reset</dt>
           <dd>Shift R</dd>
         </dl>
@@ -172,7 +174,57 @@
         <span id="status" role="status">Loading</span>
         <span id="source"></span>
         <span id="dimensions"></span>
+        <button
+          type="button"
+          id="review-toggle"
+          popovertarget="review"
+          aria-controls="review"
+          aria-describedby="review-scope"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-keyshortcuts="Shift+I"
+          title="Live review · Shift I"
+          hidden
+        >
+          <span id="review-count" aria-live="polite" aria-atomic="true"></span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 10 4-4 4 4" /></svg>
+        </button>
       </footer>
+      <section id="review" popover="auto" role="dialog" aria-labelledby="review-title">
+        <header>
+          <h3 id="review-title">Live review</h3>
+          <button id="recheck" type="button" aria-label="Recheck this view" title="Recheck">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M3 3v5h5 M3 8a7.2 7.2 0 1 1 1 6" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            popovertarget="review"
+            popovertargetaction="hide"
+            aria-label="Close review"
+            title="Close · Esc"
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10 M15 5 5 15" /></svg>
+          </button>
+        </header>
+        <div class="review-body">
+          <p id="review-note"></p>
+          <ul id="findings" aria-label="Findings" hidden></ul>
+          <div id="guide" hidden>
+            <h4>Project guidance</h4>
+            <ul></ul>
+          </div>
+          <div id="skipped" hidden>
+            <h4>Not checked</h4>
+            <ul></ul>
+          </div>
+          <p id="review-scope">
+            Checks this view’s layout and copy. Other states and the accessibility tree need
+            separate review.
+          </p>
+        </div>
+      </section>
     </main>
   </body>
 </html>

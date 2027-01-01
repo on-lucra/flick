@@ -37,6 +37,20 @@ function checkLinks() {
   console.log(docs.length + " documents · local links and images")
 }
 
+export function checkDevPeers(dev) {
+  if (dev.peerDependencies?.effect !== "4.2.1")
+    throw new Error("Review the Effect pin before changing peers.")
+  for (const name of ["effect", "vite"]) {
+    if (
+      !dev.peerDependencies?.[name] ||
+      dev.peerDependenciesMeta?.[name]?.optional !== true ||
+      dev.dependencies?.[name] ||
+      dev.optionalDependencies?.[name]
+    )
+      throw new Error(`Keep ${name} an optional peer of @flick/dev.`)
+  }
+}
+
 function boundaries() {
   for (const path of ["pnpm-lock.yaml", "examples/native/pnpm-lock.yaml"]) {
     const unwanted =
@@ -52,8 +66,7 @@ function boundaries() {
       .length
   )
     throw new Error("Keep @flick/core dependency-free.")
-  if (dev.peerDependencies.effect !== "4.2.1")
-    throw new Error("Review the Effect pin before changing peers.")
+  checkDevPeers(dev)
   for (const manifest of [core, dev]) {
     if (!manifest.private || manifest.publishConfig?.registry !== "https://npm.pkg.github.com")
       throw new Error("Keep both packages private.")

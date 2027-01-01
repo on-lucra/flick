@@ -1,3 +1,4 @@
+import { designRuleIds, type DesignRule } from "./design-rules.js"
 import type { Swatch, Theme, ThemeMode } from "@flick/core"
 
 /** Optional artwork supplied by a project, drawn in a 24-unit square. */
@@ -71,6 +72,9 @@ export interface Diagnostic {
   selector?: string
 }
 export const ruleIds = [
+  ...designRuleIds,
+  "missing-validation",
+  "early-validation",
   "raw-control",
   "inline-style",
   "raw-color",
@@ -109,6 +113,7 @@ export interface Entry {
   name: string
   kind?: "component" | "icon"
   role?: string
+  alternatives?: readonly string[]
   classes?: readonly string[]
   purpose: string
   from: string
@@ -122,7 +127,23 @@ export interface Entry {
   related?: readonly string[]
   platforms?: readonly string[]
 }
+export interface DesignPattern {
+  name: string
+  file?: string
+  preview: string
+  states?: readonly string[]
+  keywords?: readonly string[]
+  components?: readonly string[]
+  guidance?: readonly string[]
+  checks?: readonly DesignRule[]
+}
+export interface Design {
+  guidance?: readonly string[]
+  checks?: readonly DesignRule[]
+  patterns?: readonly DesignPattern[]
+}
 export interface Project {
+  design?: Design
   root: string
   theme?: Theme
   catalogPath?: string
@@ -153,6 +174,7 @@ export interface PreviewServer {
   close: () => Promise<void>
 }
 export interface CaptureOptions extends FrameOptions {
+  mobile?: boolean
   id?: string
   ids?: readonly string[]
   output?: string
@@ -161,7 +183,38 @@ export interface CaptureOptions extends FrameOptions {
   browser?: string
   signal?: AbortSignal
 }
+/** Source counters overlap, e.g. a registered JSX component counts in two columns. */
+export interface SourceCounts {
+  jsx: number
+  components: number
+  builders: number
+  dom: number
+  unknown: number
+  opaque: number
+}
+export interface SourceCoverage {
+  scope: "static"
+  code: number
+  css: number
+  copy: number
+  catalog: number
+  syntax: SourceCounts
+  skipped: { file: string; reason: string }[]
+}
+export interface RenderCoverage {
+  source: string
+  inspected: number
+  controls: number
+  fields: number
+  validationDeclared: number
+  validationOptional: number
+  checks: number
+  skipped: string[]
+  scope: "mounted-state"
+}
 export interface CaptureResult {
+  mobile?: boolean
+  coverage: RenderCoverage
   textScale?: number
   money?: readonly { currency: string; digits: number; decimal: string; formatted: string }[]
   locale?: string

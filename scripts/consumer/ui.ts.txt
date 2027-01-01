@@ -11,8 +11,8 @@ export function Inline<M, const C extends Children<M>>(h: Html.H<M>, ...items: C
   return h.div.class("dinner-row").children(...items)
 }
 
-export function TextField<M>(h: Html.H<M>, { label }: { label: string }) {
-  return h.label.children(label, h.input.class("dinner-input").attr("name", "note"))
+export function TextField<M>(h: Html.H<M>, { label, maxLength }: { label: string; maxLength: number }) {
+  return h.label.children(label, h.input.class("dinner-input").attrs({ name: "note", maxlength: String(maxLength) }))
 }
 
 export function MealIcon<M>(h: Html.H<M>, props: { glyph: string; decorative: true }) {

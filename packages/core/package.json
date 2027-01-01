@@ -2,7 +2,7 @@
   "name": "@flick/core",
   "version": "0.1.0",
   "private": true,
-  "description": "Locale, money and optional design tokens for Flick",
+  "description": "Locale, money, form validation and optional design tokens for Flick",
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
@@ -31,6 +31,10 @@
     "./theme": {
       "types": "./dist/theme.d.ts",
       "import": "./dist/theme.js"
+    },
+    "./validation": {
+      "types": "./dist/validation.d.ts",
+      "import": "./dist/validation.js"
     },
     "./package.json": "./package.json"
   },

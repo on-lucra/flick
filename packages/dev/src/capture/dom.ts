@@ -1,3 +1,5 @@
+import type { inspectDesign } from "./design.js"
+import type { validationIssue } from "../validation.js"
 import type { CaptureResult, CopyRole, Diagnostic } from "../types.js"
 
 export type Finding = Pick<Diagnostic, "rule" | "severity" | "message" | "hint"> & {
@@ -14,7 +16,16 @@ export type Control = Omit<Phrase, "text"> & {
 
 // This function crosses the private pipe as source. Keep it self-contained.
 // Nothing is injected into the rendered markup, including selector markers.
-export function inspectDom(root: HTMLElement, hooks: Hooks = []) {
+export function inspectDom(
+  root: HTMLElement,
+  hooks: Hooks,
+  validate: typeof validationIssue,
+  measure?: (select: (node: Element) => string) => ReturnType<typeof inspectDesign>,
+) {
+  const skipped = new Set<string>()
+  let fieldCount = 0
+  let declared = 0
+  let optional = 0
   const parts = new Map(hooks)
   function classes(...roles: string[]) {
     const names = roles.flatMap((role) => parts.get(role) ?? [])
@@ -39,7 +50,7 @@ export function inspectDom(root: HTMLElement, hooks: Hooks = []) {
     const parent = node.parentElement
     if (!parent) return node.localName
     const cls = Array.from(node.classList).find((c) => /^[a-z_][a-z0-9_-]{0,39}$/i.test(c))
-    const step = node.localName + (cls ? "." + CSS.escape(cls) : "")
+    const step = CSS.escape(node.localName) + (cls ? "." + CSS.escape(cls) : "")
     const index = Array.prototype.indexOf.call(parent.children, node) + 1
     const path =
       selector(parent) +
@@ -65,6 +76,92 @@ export function inspectDom(root: HTMLElement, hooks: Hooks = []) {
   const screen =
     nodes.find((node) => node.hasAttribute("data-flick") && visible(node)) ??
     document.documentElement
+  // Keep the boundary explicit. An iframe, canvas or portal cannot be
+  // audited by walking this root's light DOM.
+  for (const sibling of document.body.children) {
+    if (
+      sibling !== root &&
+      sibling.id !== "flick-error" &&
+      !sibling.matches("script,style,link") &&
+      !sibling.hasAttribute("data-flick-marker") &&
+      visible(sibling)
+    ) {
+      skipped.add("Content outside the preview root.")
+      break
+    }
+  }
+  function checkInput(node: Element) {
+    if (!(node instanceof HTMLElement)) return
+    const native =
+      node instanceof HTMLInputElement ||
+      node instanceof HTMLTextAreaElement ||
+      node instanceof HTMLSelectElement
+    if (
+      !native &&
+      (!node.matches(
+        "[role=textbox],[role=combobox],[contenteditable]:not([contenteditable=false])",
+      ) ||
+        node.querySelector("input:not([type=hidden]),textarea,select,[role=textbox]"))
+    )
+      return
+    if (
+      node.closest("[inert],[aria-hidden=true],[aria-disabled=true]") ||
+      (modal && !modal.contains(node))
+    )
+      return
+    if (
+      node.matches(
+        ":disabled,[readonly],[aria-readonly=true],[aria-disabled=true],[role=searchbox],input[type=hidden],input[type=search],input[type=submit],input[type=reset],input[type=button],input[type=image]",
+      )
+    )
+      return
+    const group = native ? node.form : null
+    const type = native
+      ? node instanceof HTMLSelectElement
+        ? "select"
+        : node.type
+      : node.matches("[role=combobox]") && !node.isContentEditable
+        ? "select"
+        : "text"
+    const input = node instanceof HTMLInputElement
+    const required = native && node.required
+    const ariaRequired = node.getAttribute("aria-required") === "true"
+    const managed = group?.dataset.flickValidation === "blur"
+    const constraints =
+      (input || node instanceof HTMLTextAreaElement) && (node.maxLength >= 0 || node.minLength > 0)
+    const labels =
+      node
+        .getAttribute("aria-labelledby")
+        ?.split(/\s+/)
+        .map((id) => document.getElementById(id)?.textContent)
+        .join(" ") ||
+      (native ? Array.from(node.labels ?? [], (l) => l.textContent ?? "").join(" ") : "")
+    const validation = node.dataset.flickValidation
+    const issue = validate({
+      type,
+      id: node.id,
+      name: node.getAttribute("name") ?? undefined,
+      label: node.getAttribute("aria-label") || labels,
+      inputMode: node.inputMode,
+      placeholder: node.getAttribute("placeholder") ?? undefined,
+      autoComplete: node.getAttribute("autocomplete") ?? undefined,
+      pattern: input ? node.pattern : undefined,
+      validation,
+      noValidate: !native || !!group?.noValidate,
+      managed,
+      required,
+      ariaRequired,
+      constrained: constraints,
+    })
+    fieldCount++
+    if (issue) report(node, issue.rule, issue.message, issue.hint, issue.severity)
+    else if (
+      !required &&
+      (validation === "optional" || (!validation && /^(?:select|radio|checkbox|file)$/.test(type)))
+    )
+      optional++
+    else declared++
+  }
   const data = 'data[value]:not([value=""]),time'
   const currencyValue = /^([A-Z]{3}) (-?(?:0|[1-9]\d*)(?:\.(\d+))?)$/
   const moneyClass = classes("Money")
@@ -101,7 +198,7 @@ export function inspectDom(root: HTMLElement, hooks: Hooks = []) {
   ].join(",")
   const target =
     action +
-    ",a[href],input:not([type=hidden]),select,textarea,[role=tab],[role=link],[role=checkbox],[role=radio],[role=switch],[role=combobox],[role=textbox],[role=searchbox],[role=slider]"
+    ",a[href],input:not([type=hidden]),select,textarea,[role=tab],[role=link],[role=checkbox],[role=radio],[role=switch],[role=combobox],[role=textbox],[role=searchbox],[role=slider],[contenteditable]:not([contenteditable=false])"
   const named =
     target +
     ',[role=radiogroup],[role=tablist],[role=tabpanel],[role=dialog],[role=alertdialog],dialog,[role=region],[role=progressbar],progress,[role=img]:not([aria-hidden=true]),img:not([alt=""],[aria-hidden=true],[role=presentation],[role=none])'
@@ -607,6 +704,11 @@ export function inspectDom(root: HTMLElement, hooks: Hooks = []) {
     }
     associations(node)
     if (!visible(node)) continue
+    if (node.shadowRoot) skipped.add("Shadow DOM contents.")
+    if (node.matches("iframe,canvas,object,embed")) skipped.add("Embedded or drawn content.")
+    if (node.hasAttribute("data-flick-mock"))
+      skipped.add("Placeholder mock. Connect a real screen.")
+    checkInput(node)
     if (
       !contrast &&
       node.matches(task + "," + inputs) &&
@@ -680,5 +782,22 @@ export function inspectDom(root: HTMLElement, hooks: Hooks = []) {
     dir: getComputedStyle(screen).direction,
     ...(money.length ? { money } : {}),
   }
-  return { findings, controls, phrases, count: nodes.length, source: window.__flickSource, display }
+  const measured = measure?.(selector)
+  if (measured) {
+    findings.push(...measured.findings)
+    for (const reason of measured.skipped) skipped.add(reason)
+  }
+  return {
+    measuredChecks: measured?.count ?? 0,
+    findings,
+    controls,
+    phrases,
+    count: nodes.length,
+    source: window.__flickSource,
+    display,
+    fieldCount,
+    declared,
+    optional,
+    skipped: [...skipped],
+  }
 }

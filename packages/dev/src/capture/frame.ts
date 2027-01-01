@@ -1,4 +1,8 @@
 import { audit } from "../audit.js"
+import { inspectDesign } from "./design.js"
+import { validationIssue } from "../validation.js"
+import { forCase } from "../report.js"
+import type { DesignRule } from "../design-rules.js"
 import { catalogFor } from "../guard/catalog.js"
 import { inspectDom, type Hooks } from "./dom.js"
 import type { CaptureOptions, PreviewServer, Project } from "../types.js"
@@ -6,7 +10,14 @@ import type { Chrome } from "./chrome.js"
 
 // Runs in this project's frame. The preview host publishes readiness after
 // mounting the selected state, decoding its images, loading fonts and painting.
-async function readFrame(inspect: typeof inspectDom, hooks: Hooks) {
+async function readFrame(
+  inspect: typeof inspectDom,
+  hooks: Hooks,
+  validate: typeof validationIssue,
+  design: typeof inspectDesign,
+  checks: readonly DesignRule[],
+  ignored: ReturnType<typeof forCase>["ignored"],
+) {
   while (!window.__flickReady) await new Promise(requestAnimationFrame)
   const status = window.__flickReady
   if (status.state === "error") throw new Error(status.message)
@@ -44,7 +55,12 @@ async function readFrame(inspect: typeof inspectDom, hooks: Hooks) {
         )
       })
     if (!visible || !root) throw new Error("The selected view is empty.")
-    evidence = inspect(root, hooks)
+    evidence = inspect(
+      root,
+      hooks,
+      validate,
+      checks.length ? (selector) => design(root, selector, checks, ignored) : undefined,
+    )
   }
   return {
     evidence,
@@ -165,8 +181,9 @@ export async function frame(
         width: options.width,
         height: options.height,
         deviceScaleFactor: 1,
-        mobile: false,
+        mobile: !!options.mobile,
       }),
+      ...(options.mobile ? [send("Emulation.setTouchEmulationEnabled", { enabled: true })] : []),
       send("Emulation.setLocaleOverride", { locale: options.locale }),
       send("Emulation.setEmulatedMedia", {
         features: [
@@ -182,9 +199,10 @@ export async function frame(
     ])
     const { errorText } = await send<{ errorText?: string }>("Page.navigate", { url: url.href })
     if (errorText) throw new Error("Could not load the preview. " + errorText)
-    // Only the registered DOM class names cross into the frame. Resolve aliases
-    // and replacements once using the same project index as the source guard.
+    // Resolve class aliases once. Only the selected state's design checks
+    // and relevant exclusions need to travel with the DOM hooks.
     const hooks = id ? [...catalogFor(project).classes] : []
+    const { checks, ignored } = id ? forCase(project, id) : { checks: [], ignored: [] }
     const { result, exceptionDetails } = await send<
       Evaluation<Awaited<ReturnType<typeof readFrame>>>
     >("Runtime.evaluate", {
@@ -195,6 +213,14 @@ export async function frame(
         inspectDom.toString() +
         "," +
         JSON.stringify(hooks) +
+        "," +
+        validationIssue.toString() +
+        "," +
+        (checks.length ? inspectDesign.toString() : "undefined") +
+        "," +
+        JSON.stringify(checks) +
+        "," +
+        JSON.stringify(ignored) +
         ")",
       awaitPromise: true,
       returnByValue: true,
@@ -234,6 +260,20 @@ export async function frame(
       width: page.width,
       height: page.height,
       display: page.evidence?.display,
+      coverage:
+        page.evidence && page.evidence.source
+          ? {
+              scope: "mounted-state" as const,
+              source: page.evidence.source,
+              inspected: page.evidence.count,
+              controls: page.evidence.controls.length,
+              fields: page.evidence.fieldCount,
+              validationDeclared: page.evidence.declared,
+              validationOptional: page.evidence.optional,
+              checks: page.evidence.measuredChecks,
+              skipped: page.evidence.skipped,
+            }
+          : undefined,
       png,
       diagnostics,
     }

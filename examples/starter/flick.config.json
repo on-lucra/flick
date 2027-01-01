@@ -66,5 +66,25 @@
     "default": "en-US",
     "supported": ["en-US", "fr-FR", "ar-KW"],
     "currency": "USD"
+  },
+  "design": {
+    "guidance": ["Keep currency and amount together. Respect the language direction."],
+    "patterns": [
+      {
+        "name": "Wallet summary",
+        "preview": "Starter/default",
+        "file": "src/Starter.preview.ts",
+        "states": ["Starter/arabic", "Starter/french", "Starter/precision"],
+        "keywords": ["money", "balance", "currency", "rtl"],
+        "components": ["Metric", "Money", "Facts", "Card", "ActionBar"],
+        "checks": [
+          {
+            "kind": "require",
+            "selector": "data[value]",
+            "hint": "Retain the original currency and decimal value."
+          }
+        ]
+      }
+    ]
   }
 }

@@ -66,5 +66,33 @@
     "default": "en-US",
     "supported": ["en-US", "fr-FR", "ar-KW"],
     "currency": "USD"
+  },
+  "design": {
+    "guidance": ["Keep a single focal point and a short action."],
+    "patterns": [
+      {
+        "name": "Localized greeting",
+        "preview": "Hello/default",
+        "file": "src/app.ts",
+        "states": ["Hello/personal", "Hello/french", "Hello/arabic"],
+        "keywords": ["greeting", "rtl", "language"],
+        "components": ["Button", "IconButton", "Select"]
+      },
+      {
+        "name": "Personalize",
+        "preview": "Hello/edit",
+        "file": "src/app.ts",
+        "keywords": ["form", "edit", "name"],
+        "components": ["TextField"]
+      },
+      {
+        "name": "Optical alignment",
+        "preview": "Hello/optics",
+        "file": "src/app.ts",
+        "keywords": ["glyph", "icon", "alignment", "guide"],
+        "components": ["Icon", "Inline", "Heading"],
+        "guidance": ["Balance visible ink and leave the hit area intact."]
+      }
+    ]
   }
 }

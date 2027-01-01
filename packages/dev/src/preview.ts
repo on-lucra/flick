@@ -8,11 +8,15 @@ import { fileURLToPath } from "node:url"
 import { direction } from "@flick/core/locale"
 import { glob } from "tinyglobby"
 import { createServer, normalizePath, type Plugin } from "vite"
+import { declaresEffect } from "./files.js"
+import { references, reviewConfig } from "./review-config.js"
 import type { FrameOptions, PreviewServer, Project } from "./types.js"
 
 const host = "127.0.0.1"
 const assets = fileURLToPath(new URL("./preview/", import.meta.url))
 const framePath = "/__flick/frame"
+const effectPath = "/__flick/adapter-effect.js"
+const previewFile = /\.preview\.[jt]sx?$/u
 
 async function discover(root: string, patterns: readonly string[]) {
   const paths = await glob([...patterns], {
@@ -28,29 +32,31 @@ async function discover(root: string, patterns: readonly string[]) {
         isAbsolute(local) ||
         local.startsWith(".." + sep) ||
         local.split(sep).includes("node_modules") ||
-        !local.endsWith(".preview.ts")
+        !previewFile.test(local)
       ) {
-        throw new Error("Expected a local *.preview.ts file. Check " + path)
+        throw new Error("Expected a local .preview.ts, .tsx, .js or .jsx file. Check " + path)
       }
       return normalizePath(local)
     }),
   )
 }
 
-function routes(project: Project, entries: string[]): Plugin {
+function routes(project: Project, entries: string[], live: boolean, effect: boolean): Plugin {
   const supported = Object.fromEntries(project.locale.supported.map((tag) => [tag, direction(tag)]))
+  const review = live ? reviewConfig(project) : undefined
   return {
     name: "flick:preview",
     enforce: "pre",
     resolveId(id) {
       if (id === "/__flick/client.js") return join(assets, "client.js")
       if (id === "/__flick/shell.js") return join(assets, "shell.js")
+      if (effect && id === effectPath) return join(assets, "adapter-effect.js")
       return null
     },
     configureServer(server) {
       let generation = 0
       function refresh(file: string) {
-        if (!file.endsWith(".preview.ts")) return
+        if (!previewFile.test(file)) return
         const request = ++generation
         void discover(server.config.root, project.previews)
           .then((files) => {
@@ -90,7 +96,9 @@ function routes(project: Project, entries: string[]): Plugin {
         const nonce = path === framePath ? randomBytes(16).toString("base64") : ""
         const policy = [
           "default-src 'none'",
-          nonce ? "script-src 'self' 'nonce-" + nonce + "'" : "script-src 'self'",
+          nonce
+            ? "script-src 'self' 'wasm-unsafe-eval' 'nonce-" + nonce + "'"
+            : "script-src 'self'",
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: blob:",
           "font-src 'self' data:",
@@ -126,10 +134,9 @@ function routes(project: Project, entries: string[]): Plugin {
           void readFile(join(assets, "shell.html")).then((html) => res.end(html), next)
           return
         }
-        // Send only the language tags and their direction. A direct request
-        // can inspect an undeclared locale without changing the app catalog.
-        const raw =
-          new URL(req.url ?? "", origin).searchParams.get("locale") || project.locale.default
+        // A direct request can inspect an undeclared locale without changing the app catalog.
+        const params = new URL(req.url ?? "", origin).searchParams
+        const raw = params.get("locale") || project.locale.default
         let lang: string | undefined
         try {
           lang = new Intl.Locale(raw.replaceAll("_", "-")).toString()
@@ -141,6 +148,9 @@ function routes(project: Project, entries: string[]): Plugin {
           theme: project.theme?.name,
           languages: lang ? { ...supported, [lang]: dir } : null,
           files: entries,
+          references: references(project),
+          effect: effect ? effectPath : undefined,
+          review: params.has("browse") ? review : undefined,
         }).replaceAll("<", "\\u003c")
         res.end(`<!doctype html>
 <html lang="${lang ?? "en"}" dir="${dir}">
@@ -165,6 +175,16 @@ import("/__flick/client.js").catch(error => {
   }
 }
 
+function effectRoot(consumer: NodeJS.Require) {
+  try {
+    // Older versions of Effect can be installed without its UI package.
+    consumer.resolve("effect/ui/html/testing/BrowserCase")
+    return dirname(consumer.resolve("effect/package.json"))
+  } catch {
+    return undefined
+  }
+}
+
 export async function serve(
   project: Project,
   options: { port?: number; hmr?: boolean } = {},
@@ -174,16 +194,17 @@ export async function serve(
   if (!entries.length)
     throw new Error("No previews found. Add a *.preview.ts file or run flick mock Profile.")
   const consumer = createRequire(join(root, "package.json"))
+  const live = options.hmr !== false
+  const effect = effectRoot(consumer)
   const allow = [
     root,
-    assets,
-    dirname(consumer.resolve("effect/package.json")),
+    live ? dirname(assets) : assets,
     dirname(consumer.resolve("@flick/core/package.json")),
   ]
+  if (effect) allow.push(effect)
   // Owning the listener prevents Vite's process-wide SIGTERM handler from
   // exiting before the CLI closes Chrome and removes its temporary profile.
   const http = createHttpServer()
-  const live = options.hmr !== false
   // Vite's CSS client opens a socket even with hot updates disabled. Keep
   // the socket on the HTTP listener and check upgrades before they reach Vite.
   http.on("upgrade", (req, socket) => {
@@ -203,11 +224,14 @@ export async function serve(
     css: { postcss: { plugins: [] } },
     clearScreen: false,
     logLevel: "silent",
-    resolve: { dedupe: ["effect", "@flick/core"] },
-    plugins: [routes(project, entries)],
+    resolve: { dedupe: effect ? ["@flick/core", "effect"] : ["@flick/core"] },
+    plugins: [routes(project, entries, live, !!effect)],
     optimizeDeps: {
       entries,
-      include: ["effect/Effect", "effect/ui/testing/Case", "effect/ui/html/testing/BrowserCase"],
+      include:
+        effect && declaresEffect(project)
+          ? ["effect/Effect", "effect/ui/testing/Case", "effect/ui/html/testing/BrowserCase"]
+          : [],
     },
     server: {
       host,

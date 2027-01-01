@@ -1,15 +1,16 @@
 # @flick/dev
 
-Find project components, check source and preview Effect UI screens.
+Find approved layouts and components, lint UI code and preview real screens locally.
 
 ```sh
 pnpm exec flick init
+pnpm exec flick brief "edit an email"
 pnpm exec flick mock Profile --from src/Profile.ts
-pnpm exec flick dev
+pnpm exec flick dev --case Profile/default
 ```
 
-Register exports under `components` or `icons` in `flick.config.json`. Use `flick find` to search and `flick inspect` for an import.
+Register `components`, `icons` and `design.patterns` in `flick.config.json`. Your `Profile` export can mount a screen in the provided element. Effect UI cases also work.
 
-`flick check --strict` checks source. `flick verify` checks mounted cases in Chrome. `flick render` also writes images.
+Use `flick check --strict` for source. Press `Shift I` in the workbench for live findings. Run `flick verify` for mounted cases in Chrome. `flick render` also writes images.
 
-Requires Node 24.10+, Effect 4.2.1, Vite 8.3.7+ within 8.x and the matching private `@flick/core` archive.
+Requires Node 24.10+ and the matching private `@flick/core` archive. Previews use Vite 8.3.7+ within 8.x. The optional Effect UI adapter uses Effect 4.2.1.

@@ -17,6 +17,7 @@ import { basename, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { parseArgs } from "node:util"
 import { inspectBundle } from "./size/inspect.mjs"
+import { checkDevPeers } from "./structure.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const output = join(root, ".flick/packages")
@@ -48,12 +49,13 @@ function run(cwd, command, args, statuses = [0]) {
 // Keep this check on the actual archive list. An incremental build can leave
 // obsolete assets in dist even when no entry point imports them.
 function verifyContents(name, directory, paths) {
-  const core = /^\.\/dist\/(?:index|currency|locale|theme)\.(?:js|d\.ts)$/u
+  const core = /^\.\/dist\/(?:index|currency|locale|theme|validation)\.(?:js|d\.ts)$/u
   const tool = /^\.\/dist\/(?:(?:guard|capture|preview)\/)?[\w-]+\.(?:js|d\.ts)$/u
   const shell = new Set([
     "./bin/flick.mjs",
     "./dist/schema.json",
     "./dist/templates/Mock.preview.ts.txt",
+    "./dist/templates/Dom.preview.ts.txt",
     "./dist/preview/shell.html",
     "./dist/preview/shell.css",
     "./dist/preview/wordmark.svg",
@@ -87,8 +89,7 @@ function pack(name) {
   }
   if (name === "core" && Object.keys(dependencies).length)
     throw new Error("Keep @flick/core dependency-free.")
-  if (name === "dev" && manifest.peerDependencies?.effect !== effect)
-    throw new Error("Check the Effect peer for @flick/dev.")
+  if (name === "dev") checkDevPeers(manifest)
   if (dependencies["@flick/example-ui"] || dependencies["@flick/ui"])
     throw new Error("Remove the example UI dependency from " + manifest.name + ".")
   const artifact = JSON.parse(
@@ -108,20 +109,21 @@ function pack(name) {
   return { file, bytes: data.length, sha256: createHash("sha256").update(data).digest("hex") }
 }
 
-function install(app, packages) {
+function install(app, packages, renderer) {
+  const dinner = renderer === "effect"
+  mkdirSync(app)
   for (const { file } of Object.values(packages)) copyFileSync(join(output, file), join(app, file))
   const manifest = join(app, "package.json")
   save(manifest, {
-    name: "dinner",
+    name: dinner ? "dinner" : "portable",
     private: true,
     type: "module",
     packageManager: workspace.packageManager,
-    dependencies: { "@flick/core": "file:./" + packages.core.file, effect },
+    dependencies: { "@flick/core": "file:./" + packages.core.file, ...(dinner && { effect }) },
     devDependencies: {
       "@flick/dev": "file:./" + packages.dev.file,
-      "@types/node": workspace.devDependencies["@types/node"],
       typescript: "5.9.3",
-      vite: "8.3.7",
+      ...(dinner && { "@types/node": workspace.devDependencies["@types/node"], vite: "8.3.7" }),
     },
   })
   // This disposable project has no existing lockfile or workspace links.
@@ -135,18 +137,101 @@ function install(app, packages) {
     "--prefer-offline",
   ])
   const local = createRequire(manifest)
-  if (local("effect/package.json").version !== effect)
+  if (dinner && local("effect/package.json").version !== effect)
     throw new Error("Expected Effect " + effect + " in the consuming app.")
   for (const name of ["@flick/core", "@flick/dev"]) {
     const path = local.resolve(name + "/package.json")
     if (read(path).includes('"workspace:')) throw new Error(`Unresolved workspace link in ${name}.`)
     if (
+      dinner &&
       name === "@flick/dev" &&
       createRequire(path).resolve("effect/package.json") !== local.resolve("effect/package.json")
     )
       throw new Error(`${name} resolved a separate Effect runtime.`)
   }
   return local
+}
+
+function copyInto(app) {
+  return (template, path) => copyFileSync(join(root, "scripts/consumer", template), join(app, path))
+}
+
+function portableConsumer(app, packages) {
+  const local = install(app, packages, "portable")
+  const dev = createRequire(local.resolve("@flick/dev/package.json"))
+  for (const name of ["effect", "vite"]) {
+    for (const resolveFrom of [local, dev]) {
+      try {
+        resolveFrom.resolve(name)
+      } catch (error) {
+        if (error.code === "MODULE_NOT_FOUND") continue
+        throw error
+      }
+      throw new Error("Unexpected " + name + " in the standalone installation.")
+    }
+  }
+  // Import the public Node and editor entry points, not only the CLI's lazy branches.
+  run(app, process.execPath, [
+    "--input-type=module",
+    "-e",
+    'import "@flick/dev"; import "@flick/dev/plugin"',
+  ])
+  const flick = join(app, "node_modules/.bin/flick")
+  run(app, flick, ["init"])
+  run(app, flick, ["mock", "Empty"])
+  const config = join(app, "flick.config.json")
+  const project = json(config)
+  project.components = [
+    {
+      name: "Action",
+      role: "Button",
+      file: "src/action.ts",
+      from: "./action.js",
+      alternatives: ["SubmitAction"],
+    },
+  ]
+  save(config, project)
+  const copy = copyInto(app)
+  mkdirSync(join(app, "src"))
+  copy("declarations.ts.txt", "declarations.ts")
+  copy("portable/action.ts.txt", "src/action.ts")
+  const found = JSON.parse(run(app, flick, ["find", "button", "--json"]))
+  const entry = JSON.parse(run(app, flick, ["inspect", "Button", "--json"]))
+  if (
+    found.entries[0]?.name !== "Action" ||
+    entry.name !== "Action" ||
+    entry.from !== "./action.js"
+  )
+    throw new Error("Expected a local Action for Button.")
+  function check(stage, status) {
+    copy(`portable/${stage}.tsx.txt`, "src/editor.preview.tsx")
+    return JSON.parse(run(app, flick, ["check", "--json", "--strict"], [status]))
+  }
+  const rejected = check("rejected", 1)
+  for (const rule of ["raw-control", "copy-length", "duplicate-component"]) {
+    if (!rejected.diagnostics.some((d) => d.file === "src/editor.preview.tsx" && d.rule === rule))
+      throw new Error(`Missing ${rule} in portable TSX. Received ${JSON.stringify(rejected)}`)
+  }
+  const corrected = check("corrected", 0)
+  if (corrected.files !== 3 || corrected.diagnostics.length)
+    throw new Error("Expected a clean standalone check of the corrected sources.")
+
+  const ts = json(join(root, "scripts/consumer/tsconfig.json"))
+  ts.compilerOptions.types = []
+  ts.compilerOptions.jsx = "react"
+  ts.include.push("src/**/*.tsx")
+  save(join(app, "tsconfig.json"), ts)
+  for (const dir of [root, app])
+    run(app, join(dir, "node_modules/.bin/tsc"), [
+      "--project",
+      "tsconfig.json",
+      "--pretty",
+      "false",
+    ])
+  console.log(
+    `Standalone CLI, plugin, preview types and JSX · ${rejected.diagnostics.length} issues caught · no Effect or Vite`,
+  )
+  return { rejected, corrected }
 }
 
 function scaffold(app, flick) {
@@ -228,8 +313,7 @@ function scaffold(app, flick) {
 }
 
 function checkConsumer(app, flick) {
-  const copy = (template, path) =>
-    copyFileSync(join(root, "scripts/consumer", template), join(app, path))
+  const copy = copyInto(app)
   for (const directory of ["src", "locales"]) mkdirSync(join(app, directory), { recursive: true })
   copy("index.html", "index.html")
   copy("tsconfig.json", "tsconfig.json")
@@ -377,17 +461,28 @@ for (const file of readdirSync(output, { withFileTypes: true })) {
 }
 const packages = { core: pack("core"), dev: pack("dev") }
 if (!values["pack-only"]) {
-  const app = realpathSync(mkdtempSync(join(tmpdir(), "flick consumer-")))
+  const temp = realpathSync(mkdtempSync(join(tmpdir(), "flick consumer-")))
   try {
-    const local = install(app, packages)
+    const portable = portableConsumer(join(temp, "portable"), packages)
+    const app = join(temp, "dinner")
+    const local = install(app, packages, "effect")
     const flick = join(app, "node_modules/.bin/flick")
     const guard = checkConsumer(app, flick)
     const typescript = declarations(app)
     const vite = await production(app, local)
     const pnpm = run(root, "pnpm", ["--version"]).trim()
-    save(report, { node: process.version, pnpm, effect, packages, guard, typescript, vite })
+    save(report, {
+      node: process.version,
+      pnpm,
+      effect,
+      packages,
+      portable,
+      guard,
+      typescript,
+      vite,
+    })
     console.log("Verified installed tarballs · .flick/packages/preflight.json")
   } finally {
-    rmSync(app, { force: true, recursive: true })
+    rmSync(temp, { force: true, recursive: true })
   }
 }

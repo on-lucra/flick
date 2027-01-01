@@ -1,4 +1,4 @@
-import * as Case from "effect/ui/testing/Case"
+import type { Preview, PreviewContext } from "../adapter.js"
 import type { PreviewNavigation } from "../types.js"
 
 export type Link = NonNullable<PreviewNavigation<Record<string, unknown>>[string]>
@@ -24,8 +24,13 @@ function validLink(value: unknown): value is Link {
   )
 }
 
+export interface Session {
+  name: string
+  run(root: HTMLElement, context: PreviewContext, ready: () => Promise<void>): Promise<void>
+}
+
 export interface Entry {
-  item: Case.Case<Case.AnyComponent, never>
+  item: Session
   source: string
   selector?: string
   link: Link
@@ -35,18 +40,34 @@ function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-// BrowserCase provides the HTML host. Each case supplies its other services
-// through its Layer. Missing services surface at the actual mount.
-function isPreview(value: unknown): value is Entry["item"] {
-  return (
-    Case.isCase(value) &&
-    typeof value.name === "string" &&
-    value.name.trim().length > 0 &&
-    !!value.component?.definition?.name
-  )
+function isPreview(value: unknown): value is Preview {
+  return record(value) && typeof value.name === "string" && typeof value.mount === "function"
 }
 
-async function read(source: string) {
+function session(item: Preview): Session {
+  return {
+    name: item.name,
+    async run(root, context, ready) {
+      const { signal } = context
+      const cleanup = await item.mount(root, context)
+      if (cleanup !== undefined && typeof cleanup !== "function")
+        throw new Error(item.name + " must return a cleanup function or nothing.")
+      try {
+        if (signal.aborted) return
+        const closed = new Promise<void>((resolve) =>
+          signal.addEventListener("abort", () => resolve(), { once: true }),
+        )
+        // Do not keep the next screen waiting for fonts or images on a stale view.
+        await Promise.race([ready(), closed])
+        await closed
+      } finally {
+        await cleanup?.()
+      }
+    },
+  }
+}
+
+async function read(source: string, effect: string | undefined) {
   const url = "/" + source.split("/").map(encodeURIComponent).join("/")
   const {
     previews,
@@ -55,19 +76,26 @@ async function read(source: string) {
   }: { previews?: unknown; ready?: unknown; navigation?: unknown } = await import(
     /* @vite-ignore */ url
   )
-  if (!record(previews) || !Object.keys(previews).length || Case.isCase(previews))
-    throw new Error("Export previews as a record of named Effect cases.")
+  if (!record(previews) || !Object.keys(previews).length || typeof previews.name === "string")
+    throw new Error("Export previews as a record of named cases.")
   if (!record(ready)) throw new Error("Export ready as a record of CSS selectors.")
   if (!record(navigation)) throw new Error("Export navigation as a record of case labels.")
-  return { previews, ready, navigation }
+  // Only load the bridge for files that supply cases instead of their own
+  // mount. Keep a failed adapter import local to that file during discovery.
+  const cases = Object.values(previews).some(
+    (value) => record(value) && "component" in value && !isPreview(value),
+  )
+  const bridge: typeof import("./adapter-effect.js") | undefined =
+    effect && cases ? await import(/* @vite-ignore */ effect) : undefined
+  return { previews, ready, navigation, bridge }
 }
 
-export async function discover(files: string[]) {
+export async function discover(files: string[], effect?: string) {
   const entries = new Map<string, Entry>()
   const owners = new Map<string, string>()
   const errors: string[] = []
   // Keep discovery deterministic even if imports finish out of order.
-  const modules = await Promise.allSettled(files.map(read))
+  const modules = await Promise.allSettled(files.map((file) => read(file, effect)))
   modules.forEach((result, index) => {
     const source = files[index]
     if (!source) return
@@ -76,16 +104,21 @@ export async function discover(files: string[]) {
       report(result.reason instanceof Error ? result.reason.message : "Could not load this file.")
       return
     }
-    const { previews, ready, navigation } = result.value
+    const { previews, ready, navigation, bridge } = result.value
     for (const key of Object.keys(navigation)) {
       if (!Object.hasOwn(previews, key)) report("No case matches navigation." + key + ".")
     }
     for (const key of Object.keys(ready)) {
       if (!Object.hasOwn(previews, key)) report("No case matches ready." + key + ".")
     }
-    for (const [key, item] of Object.entries(previews)) {
-      if (!key.trim() || !isPreview(item)) {
-        report("Expected a named Effect case at previews." + key + ".")
+    for (const [key, value] of Object.entries(previews)) {
+      const item = isPreview(value) ? session(value) : bridge?.adapt(value)
+      if (!key.trim() || !item || typeof item.name !== "string" || !item.name.trim()) {
+        report("Give previews." + key + " a name and mount function or export an Effect UI case.")
+        continue
+      }
+      if (item.name !== item.name.trim() || /[\p{Cc}\p{Bidi_Control}]/u.test(item.name)) {
+        report("Use a single, printable name at previews." + key + ".")
         continue
       }
       const owner = owners.get(item.name)

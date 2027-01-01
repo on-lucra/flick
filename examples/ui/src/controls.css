@@ -184,8 +184,8 @@
 @supports (width: 1cap) {
   .fl-required .fl-icon {
     --fl-icon-size: 1cap;
-    /* Baseline to cap height puts the center on the visible letterforms. */
-    vertical-align: calc((1cap - var(--fl-icon-size)) / 2);
+    /* The adjacent letters in a sentence-case label sit at the x-height. */
+    vertical-align: calc((1ex - var(--fl-icon-size)) / 2);
   }
 }
 

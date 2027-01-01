@@ -1,6 +1,7 @@
 import { paletteRoles, typographyRoles } from "../packages/core/dist/theme.js"
 import { copyRoles, ruleIds } from "../packages/dev/dist/types.js"
 import { defaultSources, defaultPreviews } from "../packages/dev/dist/config.js"
+import { designRuleSchema } from "../packages/dev/dist/design-rules.js"
 import { copyDefaults } from "../packages/dev/dist/copy.js"
 
 const text = { type: "string", minLength: 1, pattern: "\\S" }
@@ -65,6 +66,11 @@ const component = {
       name: componentName,
       role: { ...componentName, description: "Semantic role, if different from the export name." },
       replaces: { ...componentName, description: "Name of the component this file wraps." },
+      alternatives: {
+        ...array(componentName),
+        uniqueItems: true,
+        description: "Disallowed names for competing components.",
+      },
       classes: {
         ...array({ ...text, pattern: "^[a-zA-Z_][a-zA-Z0-9_-]*$" }),
         uniqueItems: true,
@@ -82,7 +88,7 @@ const icon = record({ ...metadata, name: { ...text, pattern: "^[a-zA-Z_$][a-zA-Z
 export const schema = {
   $schema: "http://json-schema.org/draft-07/schema#",
   title: "Flick project",
-  definitions: { palette, budgets },
+  definitions: { palette, budgets, designRule: designRuleSchema },
   ...record({
     $schema: text,
     theme: record(
@@ -137,8 +143,27 @@ export const schema = {
     previews: {
       ...array(pattern),
       default: defaultPreviews,
-      description: "Local sources that export named Effect cases.",
+      description: "Local sources that export named previews.",
     },
+    design: record({
+      guidance: { ...strings, uniqueItems: true },
+      checks: array({ $ref: "#/definitions/designRule" }),
+      patterns: array(
+        record(
+          {
+            name: text,
+            preview: text,
+            file: { ...pattern, description: "Local implementation of this layout." },
+            states: { ...strings, uniqueItems: true },
+            components: { ...strings, uniqueItems: true },
+            keywords: { ...strings, uniqueItems: true },
+            guidance: { ...strings, uniqueItems: true },
+            checks: array({ $ref: "#/definitions/designRule" }),
+          },
+          ["name", "preview"],
+        ),
+      ),
+    }),
     allowStyles: {
       ...array(pattern),
       description: "Only files matching these patterns may use Unsafe.style.",

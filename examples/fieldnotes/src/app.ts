@@ -30,7 +30,7 @@ import { Component, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import { Form } from "effect/ui/kit/Form"
 import alpine from "./alpine.webp"
-import { Journal, journal, type Entry } from "./journal.js"
+import { DraftField, Journal, journal, type Entry } from "./journal.js"
 import { Dateline } from "./dateline.js"
 
 export const Message = UiSchema.TaggedEnum({
@@ -41,7 +41,7 @@ export const Message = UiSchema.TaggedEnum({
   Read: { id: Schema.Number },
   Compose: {},
   Close: {},
-  Edit: { field: Schema.Literals(["title", "date", "place", "note"]), value: Schema.String },
+  Edit: { field: DraftField, value: Schema.String },
   Add: {},
 })
 type H = Html.H<typeof Message.Type>
@@ -184,14 +184,15 @@ function Entries(h: H, model: Journal) {
   )
 }
 
-function Editor(h: H, { draft, attempted }: Journal) {
+function Editor(h: H, { draft, invalid }: Journal) {
   function field(key: keyof Journal["draft"], error: string) {
     return {
       id: "entry-" + key,
       value: draft[key],
       required: true,
+      validation: "custom" as const,
       onInput: (value: string) => Message.Edit({ field: key, value }),
-      ...(attempted && !draft[key].trim() ? { error } : {}),
+      ...(invalid.includes(key) ? { error } : {}),
     }
   }
   return Form(h, {
@@ -278,14 +279,22 @@ export const Fieldnotes = Html.component({
       const removed =
         $.model.savedOnly &&
         $.model.entries.some((entry) => entry.id === $.model.open && !entry.saved)
-      const next = $.evolve({ open: null, draft: journal.draft, attempted: false })
+      const next = $.evolve({ open: null, draft: journal.draft, invalid: [] })
       return removed ? next.run(focusEntries) : next
     },
-    Edit: ($, { field, value }) => ({ ...$.model, draft: { ...$.model.draft, [field]: value } }),
+    Edit: ($, { field, value }) =>
+      $.evolve({
+        draft: { ...$.model.draft, [field]: value },
+        invalid: $.model.invalid.filter((key) => key !== field),
+      }),
     Add: ($) => {
       const { entries, draft } = $.model
-      if (Object.values(draft).some((value) => !value.trim()))
-        return { ...$.model, attempted: true }
+      const invalid = DraftField.literals.filter((field) => {
+        if (field !== "date") return !draft[field].trim()
+        const day = new Date(draft.date)
+        return !Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== draft.date
+      })
+      if (invalid.length) return $.evolve({ invalid })
       const [note = "", ...rest] = draft.note.trim().split(/\n\s*\n/)
       const entry = {
         id: entries.length + 1,

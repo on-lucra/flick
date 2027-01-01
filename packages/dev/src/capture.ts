@@ -28,7 +28,7 @@ export async function capture(
     const reports: CaptureResult[] = []
     for (const id of ids) {
       const start = performance.now()
-      const { width, height, display, png, diagnostics } = await frame(
+      const { width, height, display, png, diagnostics, coverage } = await frame(
         chrome,
         project,
         server,
@@ -36,6 +36,7 @@ export async function capture(
         options,
       )
       options.signal?.throwIfAborted()
+      if (!coverage) throw new Error("No inspected preview found for " + id + ".")
       const output = files.get(id)
       if (output && png) save(project.root, output, png, options)
       reports.push({
@@ -43,7 +44,9 @@ export async function capture(
         width,
         height,
         mode: options.mode,
+        mobile: !!options.mobile,
         ...display,
+        coverage,
         ...(options.textScale !== undefined ? { textScale: options.textScale } : {}),
         ...(output ? { output } : {}),
         elapsedMs: Math.round(performance.now() - start),

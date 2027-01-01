@@ -1,0 +1,23 @@
+/** @jsx draw */
+import type { Preview, PreviewContext } from "@flick/dev"
+import { Action, draw } from "./action.js"
+
+export const previews = {
+  default: {
+    name: "Editor/default",
+    mount(root, { signal, locale, dir }: PreviewContext) {
+      const button: HTMLButtonElement = <Action label="Save" />
+      button.lang = locale
+      button.dir = dir
+      button.addEventListener(
+        "click",
+        () => {
+          button.textContent = "Saved"
+        },
+        { signal },
+      )
+      root.append(button)
+      return () => button.remove()
+    },
+  },
+} satisfies Record<string, Preview>

@@ -46,6 +46,7 @@ function nearest(file: string): { project: Project; file: string } | undefined {
 // then let each configured rule publish its own findings after project policy.
 type Finding = { node: ESTree.Node | ESTree.Comment; message: string }
 const results = new WeakMap<ESTree.Program, Record<Severity, Finding[]>>()
+const analyses = new WeakMap<ESTree.Program, ReturnType<typeof source>>()
 
 function channel(severity: Severity) {
   return defineRule({
@@ -113,12 +114,16 @@ function channel(severity: Severity) {
             })
             if (diagnostic) add(node, diagnostic)
           })
+          analyses.set(program, visitor)
         },
         MemberExpression(node) {
           visitor?.member(node)
         },
         CallExpression(node) {
           visitor?.call(node)
+        },
+        JSXElement(node) {
+          visitor?.jsx(node)
         },
         VariableDeclarator(node) {
           visitor?.destructure(node)
@@ -133,7 +138,14 @@ function channel(severity: Severity) {
           visitor?.assignment(node)
         },
         "Program:exit"(program) {
+          const analysis = analyses.get(program)
+          analysis?.finish()
           for (const finding of results.get(program)?.[severity] ?? []) context.report(finding)
+          // Only the CLI requests this record. It shares the same parse and
+          // file selection as diagnostics and never reaches an editor.
+          const counts = analysis?.coverage
+          if (severity === "warning" && context.settings.flickCoverage === true && counts)
+            context.report({ node: program, message: "FLICK_COVERAGE " + JSON.stringify(counts) })
         },
       }
     },

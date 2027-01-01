@@ -24,6 +24,12 @@ interface LabeledField extends FieldProps {
 interface TextEntryProps<M> extends LabeledField {
   readonly value: string
   readonly onInput: (value: string) => M
+  /** Validate after the edit. Clear a stale error in the field's input update. */
+  readonly onBlur?: () => M
+  /** Describes the field to Flick. The form owns validation. */
+  readonly validation?: "email" | "tel" | "custom" | "optional"
+  readonly minLength?: number
+  readonly maxLength?: number
   readonly placeholder?: string
   readonly autoComplete?: string
 }
@@ -35,6 +41,7 @@ export interface SearchFieldProps<M> extends TextEntryProps<M> {
 
 export interface TextFieldProps<M> extends SearchFieldProps<M> {
   readonly type?: "text" | "email" | "password" | "tel" | "url" | "date"
+  readonly pattern?: string
 }
 
 export interface TextAreaProps<M> extends TextEntryProps<M> {
@@ -106,19 +113,29 @@ function field<M>(h: Html.H<M>, props: LabeledField, control: View.Content<M>) {
   )
 }
 
-function textInput<M>(h: Html.H<M>, props: SearchFieldProps<M>, type: string) {
-  return Input(h, {
+function textAttributes<M>(props: TextEntryProps<M>) {
+  return {
+    ...attributes(props),
+    placeholder: props.placeholder,
+    autocomplete: props.autoComplete,
+    minlength: props.minLength?.toString(),
+    maxlength: props.maxLength?.toString(),
+    "data-flick-validation": props.validation,
+  } satisfies Html.Attributes
+}
+
+function textInput<M>(h: Html.H<M>, props: TextFieldProps<M>, type: string) {
+  const input = Input(h, {
     element: props.ref && h.input.ref(props.ref),
     props: { value: props.value, disabled: props.disabled },
     onUpdate: ({ value }) => props.onInput(value),
   })
     .class("fl-input")
-    .attrs({
-      ...attributes(props),
-      type,
-      placeholder: props.placeholder,
-      autocomplete: props.autoComplete,
-    })
+    .attrs({ ...textAttributes(props), type, pattern: props.pattern })
+  const { onBlur } = props
+  return !props.disabled && onBlur
+    ? input.on("blur", ({ disabled }) => (disabled ? undefined : onBlur()))
+    : input
 }
 
 export function TextField<M>(h: Html.H<M>, props: TextFieldProps<NoInfer<M>>) {
@@ -141,19 +158,17 @@ export function SearchField<M>(h: Html.H<M>, props: SearchFieldProps<NoInfer<M>>
 export function TextArea<M>(h: Html.H<M>, props: TextAreaProps<NoInfer<M>>) {
   const input = h.textarea
     .class("fl-input")
-    .attrs({
-      ...attributes(props),
-      rows: String(props.rows ?? 4),
-      placeholder: props.placeholder,
-      autocomplete: props.autoComplete,
-    })
+    .attrs({ ...textAttributes(props), rows: String(props.rows ?? 4) })
     .value(props.value)
     .disabled(!!props.disabled)
 
+  if (props.disabled) return field(h, props, input)
+  const control = input.on("input", ({ value }) => props.onInput(value))
+  const { onBlur } = props
   return field(
     h,
     props,
-    props.disabled ? input : input.on("input", ({ value }) => props.onInput(value)),
+    onBlur ? control.on("blur", ({ disabled }) => (disabled ? undefined : onBlur())) : control,
   )
 }
 

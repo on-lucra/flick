@@ -2,16 +2,18 @@ import type { Context, ESTree } from "@oxlint/plugins"
 import type { Project } from "../types.js"
 import { definition, importedSymbol, literal, nameOf, resolve, tagOf } from "./ast.js"
 import { catalogFor, matches } from "./catalog.js"
-import { builder } from "./html.js"
+import { builder, domTag } from "./html.js"
+import { intrinsic } from "./jsx.js"
 import { containers } from "./roles.js"
 import type { Report } from "./structure.js"
 
 type Factory = ESTree.ArrowFunctionExpression | ESTree.Function
+type Reference = ESTree.Expression | ESTree.JSXElementName
 
 const framed = /^(?:article|section|div|aside|li|form|fieldset|figure|main|dialog)$/
 
 function factoryName(fn: Factory) {
-  if (fn.type !== "ArrowFunctionExpression" && fn.id?.name.endsWith("Card")) return fn.id
+  if (fn.type !== "ArrowFunctionExpression" && fn.id) return fn.id
   const parent = fn.parent
   if (parent.type === "VariableDeclarator" && parent.id.type === "Identifier") return parent.id
   if (parent.type === "Property" && !parent.computed && parent.key.type === "Identifier")
@@ -21,7 +23,7 @@ function factoryName(fn: Factory) {
 /** Resolve imports without executing application modules or consulting tsconfig. */
 export function ownership(context: Context, project: Project, file: string, report: Report) {
   const catalog = catalogFor(project)
-  const { names, icons, replacements, role } = catalog
+  const { names, icons, replacements, alternatives, role } = catalog
   const suggest = (key: string) => catalog.suggest(file, key)
   let hasImports = false
   function check(node: ESTree.Node, from: string, name: string | undefined) {
@@ -56,9 +58,9 @@ export function ownership(context: Context, project: Project, file: string, repo
     }
   }
 
-  function registered(expression: ESTree.Expression) {
+  function registered(expression: Reference) {
     if (!names.size && !icons.size) return
-    if (expression.type === "Identifier") {
+    if (expression.type === "Identifier" || expression.type === "JSXIdentifier") {
       const component = names.get(expression.name)
       const local = component?.file === file ? component : icons.get(expression.name)
       if (local?.file === file) {
@@ -82,17 +84,20 @@ export function ownership(context: Context, project: Project, file: string, repo
     }
   }
 
-  function imported(expression: ESTree.Expression) {
+  function imported(expression: Reference) {
     const entry = registered(expression)
     if (entry === "Unsafe.style") return entry
     if (entry && entry.kind !== "icon") return role(entry)
   }
 
-  // Only inspect returned child content. An unrelated Card reference in the
-  // same file or a callback cannot turn a second raw factory into a composition.
-  function containsCard(input: ESTree.Argument, budget: { remaining: number }): boolean {
-    if (--budget.remaining < 0) return false
-    const contains = (node: ESTree.Argument) => containsCard(node, budget)
+  // Only inspect returned child content, never unrelated references or callbacks.
+  function containsOwner(
+    input: ESTree.Argument,
+    key: string,
+    budget: { remaining: number },
+  ): boolean {
+    if (--budget.remaining < 0) return true
+    const contains = (node: ESTree.Argument) => containsOwner(node, key, budget)
     if (input.type === "SpreadElement") return contains(input.argument)
     const value = resolve(context, input)
     if (value?.type === "ConditionalExpression")
@@ -100,10 +105,19 @@ export function ownership(context: Context, project: Project, file: string, repo
     if (value?.type === "LogicalExpression") return contains(value.right)
     if (value?.type === "ArrayExpression")
       return value.elements.some((item) => !!item && contains(item))
+    if (value?.type === "JSXElement" || value?.type === "JSXFragment") {
+      if (value.type === "JSXElement" && imported(value.openingElement.name) === key) return true
+      return value.children.some((child) => {
+        if (child.type === "JSXText" || child.type === "JSXSpreadChild") return false
+        if (child.type === "JSXExpressionContainer")
+          return child.expression.type !== "JSXEmptyExpression" && contains(child.expression)
+        return contains(child)
+      })
+    }
     if (value?.type !== "CallExpression") return false
     const role = imported(value.callee)
-    if (role === "Card") return true
-    if (role && containers.has(role)) return value.arguments.slice(2).some(contains)
+    if (role === key) return true
+    if (role && containers.has(role)) return value.arguments.slice(1).some(contains)
     if (
       value.callee.type === "MemberExpression" &&
       /^(?:map|flatMap)$/.test(nameOf(value.callee.property, value.callee.computed) ?? "")
@@ -122,30 +136,39 @@ export function ownership(context: Context, project: Project, file: string, repo
     )
   }
 
-  function returned(fn: Factory, input: ESTree.Expression) {
-    const name = factoryName(fn)
-    const first = fn.params[0]
-    if (!name?.name.endsWith("Card") || first?.type !== "Identifier") return
-    const hint = catalog.suggest(file, "Card", name.name)
-    if (!hint) return
-    const value = resolve(context, input)
-    const raw =
-      value?.type === "CallExpression"
-        ? builder(context, value)
-        : value?.type === "MemberExpression"
-          ? { tag: tagOf(context, value), root: value.object }
-          : undefined
-    if (!raw?.tag || !framed.test(raw.tag)) return
-    const root = resolve(context, raw.root)
-    if (root?.type !== "Identifier" || definition(context, root)?.name !== first) return
-    const budget = { remaining: 128 }
-    if (containsCard(input, budget) || budget.remaining < 0) return
-    report(name, {
+  function duplicate(node: ESTree.Node, name: string, key: string, hint: string) {
+    report(node, {
       rule: "duplicate-component",
       severity: "error",
-      message: name.name + " builds another card surface.",
+      message: name + " duplicates the project's " + key + ".",
       hint,
     })
+  }
+
+  function returned(fn: Factory, input: ESTree.Expression) {
+    const name = factoryName(fn)
+    if (!name) return
+    const entry = names.get(name.name)
+    // Without an explicit file a relative export could be the implementation itself.
+    if (entry && !entry.file && entry.from.startsWith(".")) return
+    const key =
+      alternatives.get(name.name) ??
+      (entry ? role(entry) : name.name.endsWith("Card") ? "Card" : undefined)
+    if (!key) return
+    const hint = catalog.suggest(file, key, name.name)
+    if (!hint) return
+    const value = resolve(context, input)
+    let tag: string | undefined
+    if (value?.type === "JSXElement") tag = intrinsic(value.openingElement.name)
+    else if (value?.type === "CallExpression") {
+      tag =
+        value.callee.type === "MemberExpression" &&
+        nameOf(value.callee.property, value.callee.computed) === "createElement"
+          ? domTag(context, value)
+          : builder(context, value)?.tag
+    } else if (value?.type === "MemberExpression") tag = tagOf(context, value)
+    if (!tag || (key === "Card" && !framed.test(tag))) return
+    if (!containsOwner(input, key, { remaining: 128 })) duplicate(name, name.name, key, hint)
   }
 
   return {
@@ -155,9 +178,28 @@ export function ownership(context: Context, project: Project, file: string, repo
     name(key: string) {
       return catalog.owners.get(key)?.name ?? key
     },
-    isIcon(expression: ESTree.Expression) {
+    isIcon(expression: Reference) {
       const entry = registered(expression)
       return entry !== "Unsafe.style" && entry?.kind === "icon"
+    },
+    jsx(node: ESTree.JSXElementName) {
+      const key = imported(node)
+      if (node.type === "JSXMemberExpression" && replacements.has(node.property.name)) {
+        const symbol = importedSymbol(context, node)
+        if (symbol) check(node.property, symbol.from, symbol.name)
+      }
+      if (key || !alternatives.size || node.type === "JSXNamespacedName") return key
+      const symbol = importedSymbol(context, node)
+      // Local factories are checked at the return site, where we can see whether
+      // the wrapper composes the canonical implementation. Avoid double reports.
+      if (!symbol && node.type === "JSXIdentifier") {
+        const binding = definition(context, node)?.node
+        if (binding && binding.type !== "ImportDefaultSpecifier") return
+      }
+      const name = symbol?.name ?? (node.type === "JSXIdentifier" ? node.name : node.property.name)
+      const alternative = alternatives.get(name)
+      const hint = alternative && suggest(alternative)
+      if (alternative && hint) duplicate(node, name, alternative, hint)
     },
     member(node: ESTree.MemberExpression) {
       if (!replacements.size || !hasImports) return
@@ -193,10 +235,10 @@ export function ownership(context: Context, project: Project, file: string, repo
       }
     },
     arrow(node: ESTree.ArrowFunctionExpression) {
-      if (catalog.surfaces.size && node.body.type !== "BlockStatement") returned(node, node.body)
+      if (names.size && node.body.type !== "BlockStatement") returned(node, node.body)
     },
     returnStatement(node: ESTree.ReturnStatement) {
-      if (!catalog.surfaces.size || !node.argument) return
+      if (!names.size || !node.argument) return
       for (let parent: ESTree.Node | null = node.parent; parent; parent = parent.parent) {
         if (
           parent.type === "ArrowFunctionExpression" ||

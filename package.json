@@ -18,6 +18,7 @@
     "dev": "node packages/dev/dist/cli.js dev --root examples/hello",
     "ledger": "node packages/dev/dist/cli.js dev --root examples/ledger",
     "fieldnotes": "node packages/dev/dist/cli.js dev --root examples/fieldnotes",
+    "plain": "node packages/dev/dist/cli.js dev --root examples/plain",
     "wallet": "node packages/dev/dist/cli.js dev --root examples/starter",
     "render": "node packages/dev/dist/cli.js render Ledger/default --root examples/ledger --output .flick/ledger.png",
     "previews": "node scripts/quality.mjs --render",

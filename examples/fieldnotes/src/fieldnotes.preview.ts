@@ -45,8 +45,8 @@ export const ready = {
   search: "#entry-5",
   empty: ".fl-state--empty",
   detail: ".reading",
-  new: "#entry-title",
-  invalid: "[aria-invalid=true]",
+  new: "#entry-title:not([aria-invalid=true])",
+  invalid: '#entry-title[aria-invalid=true][aria-describedby~="entry-title-error"]',
   added: "#entry-7",
 }
 

@@ -6,7 +6,7 @@ export function PaymentCard<M>(h: Html.H<M>, guests: number, add: NoInfer<M>, re
   return h.div.class("card").children(
     h.h1.id("dinner-heading").children(t("heading", { count: region.number(guests) })),
     amounts(h, guests),
-    TextField(h, { label: t("note") }),
+    TextField(h, { label: t("note"), maxLength: 280 }),
     Inline(
       h,
       Action(h, {

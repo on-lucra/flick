@@ -80,7 +80,55 @@
       "props": "{ date: string, place: string }",
       "preview": "Fieldnotes/default",
       "related": ["Heading", "Text"],
-      "platforms": ["web"]
+      "platforms": ["web"],
+      "file": "src/dateline.ts"
     }
-  ]
+  ],
+  "design": {
+    "guidance": [
+      "Lead with the entry title. Keep place and date together.",
+      "Use the filled bookmark for saved entries. Preserve keyboard focus."
+    ],
+    "patterns": [
+      {
+        "name": "Journal index",
+        "preview": "Fieldnotes/default",
+        "file": "src/app.ts",
+        "states": ["Fieldnotes/saved", "Fieldnotes/search", "Fieldnotes/empty"],
+        "keywords": ["search", "journal", "list", "entries", "empty", "bookmark"],
+        "components": ["Dateline", "Heading", "SearchField", "IconButton", "Grid"],
+        "guidance": ["Keep counters on the text line. Remove decorative metadata."],
+        "checks": [
+          {
+            "kind": "avoid",
+            "selector": ".index-title sup",
+            "hint": "Keep the entry count on the heading baseline."
+          }
+        ]
+      },
+      {
+        "name": "Write an entry",
+        "preview": "Fieldnotes/new",
+        "file": "src/app.ts",
+        "states": ["Fieldnotes/invalid"],
+        "keywords": ["form", "create", "editor", "dialog"],
+        "components": ["TextField", "TextArea", "ActionBar", "Button"],
+        "guidance": ["Show errors at submission and clear each one when its field changes."],
+        "checks": [
+          {
+            "kind": "require",
+            "selector": "form button[type=submit]",
+            "hint": "Give the form a submit action."
+          }
+        ]
+      },
+      {
+        "name": "Read an entry",
+        "preview": "Fieldnotes/detail",
+        "file": "src/app.ts",
+        "keywords": ["reading", "detail"],
+        "components": ["Text", "Stack"]
+      }
+    ]
+  }
 }

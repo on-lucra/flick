@@ -8,7 +8,7 @@ export function nameOf(node: ESTree.Node, computed = false): string | undefined 
 /** Use the lexical binding so shadows of imported components stay local. */
 export function definition(
   context: Context,
-  node: ESTree.IdentifierReference,
+  node: ESTree.IdentifierReference | ESTree.JSXIdentifier,
 ): Definition | undefined {
   for (let scope: Scope | null = context.sourceCode.getScope(node); scope; scope = scope.upper) {
     const variable = scope.set.get(node.name)
@@ -108,20 +108,32 @@ export function properties(context: Context, node: ESTree.Argument | undefined) 
 /** Resolve imported bindings, including a renamed or destructured namespace member. */
 export function importedSymbol(
   context: Context,
-  expression: ESTree.Expression,
+  expression: ESTree.Expression | ESTree.JSXElementName,
   depth = 0,
 ): { from: string; name: string } | undefined {
   if (depth > 5) return
-  const callee = resolve(context, expression)
-  function property(base: ESTree.Expression, key: string | undefined) {
+  function property(base: ESTree.Expression | ESTree.JSXElementName, key: string | undefined) {
     if (!key) return
     const symbol = importedSymbol(context, base, depth + 1)
     if (symbol) return { from: symbol.from, name: symbol.name ? symbol.name + "." + key : key }
   }
+  if (expression.type === "JSXNamespacedName") return
+  if (expression.type === "JSXMemberExpression")
+    return property(expression.object, expression.property.name)
+  const callee = expression.type === "JSXIdentifier" ? expression : resolve(context, expression)
   if (callee?.type === "MemberExpression")
     return property(callee.object, nameOf(callee.property, callee.computed))
-  if (callee?.type !== "Identifier") return
+  if (callee?.type !== "Identifier" && callee?.type !== "JSXIdentifier") return
   const binding = definition(context, callee)?.node
+  if (
+    callee.type === "JSXIdentifier" &&
+    binding?.type === "VariableDeclarator" &&
+    binding.id.type === "Identifier" &&
+    binding.parent.type === "VariableDeclaration" &&
+    binding.parent.kind === "const" &&
+    binding.init
+  )
+    return importedSymbol(context, binding.init, depth + 1)
   if (
     binding?.type === "VariableDeclarator" &&
     binding.id.type === "ObjectPattern" &&
@@ -147,7 +159,7 @@ export function importedSymbol(
   if (name && binding.importKind !== "type") return { from, name }
 }
 
-function isBuilder(context: Context, node: ESTree.Expression): boolean {
+export function isBuilder(context: Context, node: ESTree.Expression): boolean {
   const root = resolve(context, node)
   if (root?.type !== "Identifier") return false
   const binding = definition(context, root)

@@ -17,7 +17,7 @@ export function matches(entry: Entry, file: string, from: string) {
   )
 }
 
-const copyByRole = new Map<string, CopyRole>([
+export const copyByRole = new Map<string, CopyRole>([
   ["Button", "action"],
   ["IconButton", "action"],
   ["Link", "navigation"],
@@ -40,6 +40,7 @@ function index(project: Project) {
   }
   const replacements = new Map<string, Entry>()
   const owners = new Map<string, Entry>()
+  const alternatives = new Map<string, string>()
   const classes = new Map<string, string[]>()
   const copyClasses = new Map<string, CopyRole>()
   const surfaces = new Set<string>()
@@ -54,6 +55,7 @@ function index(project: Project) {
   for (const entry of project.components) {
     if (entry.kind === "icon") continue
     const key = role(entry)
+    for (const alias of entry.alternatives ?? []) alternatives.set(alias, key)
     if (entry.replaces) replacements.set(entry.replaces, entry)
     if (!owners.has(key) || entry.replaces) owners.set(key, entry)
     if (key === "Card") surfaces.add("card")
@@ -93,6 +95,7 @@ function index(project: Project) {
     names,
     icons,
     owners,
+    alternatives,
     replacements,
     classes,
     copyClasses,

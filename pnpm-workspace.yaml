@@ -5,3 +5,4 @@ packages:
   - examples/hello
   - examples/ui
   - examples/starter
+  - examples/plain

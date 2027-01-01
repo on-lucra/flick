@@ -1,14 +1,16 @@
 # Preview a screen
 
-In an [installed project](distribution.md), start with a real Effect UI case.
+In an [installed project](distribution.md), point Flick at a named screen export.
 
 ```sh
 pnpm exec flick init
 pnpm exec flick mock Profile --from src/Profile.ts
-pnpm exec flick dev
+pnpm exec flick dev --case Profile/default
 ```
 
-Open the printed loopback URL. This creates a case from the named `Profile` export. Add any required props, styles and services to `mocks/Profile.preview.ts`. For a blank case, run `pnpm exec flick mock Profile` without `--from`. Use `--dir` to select another governed preview folder.
+Open the printed loopback URL. `mock` connects the named `Profile` export in `mocks/Profile.preview.ts`. Add any required props, styles and local data there. `--dir` chooses another preview folder.
+
+The default template uses a DOM mount. Projects that declare Effect get the Effect template. Choose explicitly with `--renderer dom` or `--renderer effect`. Omit `--from` to start with a placeholder. That placeholder reports incomplete coverage until you replace it with the real screen.
 
 Use `--root apps/web` for a workspace app. For a reusable local bookmark, start `flick dev --port 5178`. The address tracks the case, viewport, theme and language.
 
@@ -22,12 +24,19 @@ Use `--root apps/web` for a workspace app. For a reusable local bookmark, start 
 | Shift V                   | Cycle viewport sizes                              |
 | Shift M                   | Cycle system, light and dark                      |
 | Shift L                   | Cycle configured languages                        |
+| Shift I | Open live review and locate a finding. |
 | Shift R                   | Reset the case and its services                   |
 | ↗                         | Open the case alone at the browser’s size         |
 
 **Fit** fills the available space. A preset gives the frame real CSS dimensions. The footer shows any scaling needed to fit your display. Changing the theme or size keeps the current model.
 
 The sidebar groups cases by screen. Fold a group to hide it. Search still finds its cases by label or ID. On small screens, open the drawer to browse. Escape closes it and returns focus to the menu.
+
+## Live review
+
+Open the footer report or press **Shift I**. It checks the mounted view after edits and resizes. Select a finding to scroll to the element and highlight it without remounting the screen. The report lists [project guidance](design.md), visible issues and skipped measurements.
+
+Try [Studio](../examples/plain/src/studio.preview.ts) with `pnpm plain`. The live inspector can observe field errors during typing. Run [`flick verify`](rendering.md) for Chrome’s accessibility tree. Keep separate cases for states such as invalid, saved and undone.
 
 ## Check a translation
 
@@ -41,7 +50,32 @@ pnpm flick verify Starter/default --root examples/starter --locale ar-KW --width
 
 `--text-scale` accepts 1 through 3. It scales the root font while keeping the CSS viewport fixed. Use `?locale=ar-KW&textScale=2` on the local browser URL for the same view.
 
-## Add a case
+## Bring your own renderer
+
+Export a record of named previews. Your renderer owns the contents of `root`. It can use plain DOM, JSX, a framework, or locally compiled code with a browser bridge. Use `context.signal` to stop pending work. Return a cleanup function when the renderer needs one.
+
+```ts
+import type { Preview } from "@flick/dev"
+import { mountProfile } from "./app.js"
+
+export const previews = {
+  default: {
+    name: "Profile/default",
+    async mount(root, { signal, locale, dir }) {
+      const app = await mountProfile(root, { signal, locale, dir })
+      return () => app.dispose()
+    },
+  },
+} satisfies Record<string, Preview>
+
+export const ready = { default: "main" }
+```
+
+[Studio’s four states](../examples/plain/src/studio.preview.ts) share one production form. The mount receives the document language and direction. `context.mode` reads the current mode. Changing cases aborts the signal and waits for cleanup before reusing the root.
+
+For JSX, supply the project’s runtime and compiler options in `tsconfig.json`. Flick ignores application Vite plugins. For a toolchain such as Blood, supply a browser-compatible build and a JavaScript mount. Compile Wasm ahead of time and load it locally. Only the resulting DOM can be inspected. Native binaries and canvas pixels are outside this adapter.
+
+## Effect UI
 
 Import the production component and styles in a sibling `*.preview.ts` module. Use its normal props, model, messages and an in-memory Layer. The following excerpt uses the private example kit in [Ledger](../examples/ledger/src/ledger.preview.ts).
 
@@ -74,18 +108,18 @@ The component name and key form the ID, such as `Ledger/loading`. Each ID must b
 
 The optional `navigation` record sets a case label, group, [glyph](icons.md) or decorative tone. Keys match `previews`. Changing a label leaves links, CLI commands and the case ID intact.
 
-Flick discovers `src/**/*.preview.ts` and `mocks/**/*.preview.ts` by default. Set `previews` in `flick.config.json` to change the roots. Keep fixtures out of production imports. All matched preview modules load in the frame for discovery, so keep top-level work small and scope styles to their screen.
+Flick discovers `*.preview.ts`, `*.preview.tsx`, `*.preview.js` and `*.preview.jsx` under `src/` and `mocks/` by default. Set `previews` in `flick.config.json` to change the roots. Keep fixtures out of production imports. All matched preview modules load in the frame for discovery, so keep top-level work small and scope styles to their screen.
 
 ## Inspect a frame
 
 ```sh
 pnpm exec flick verify Ledger/loading
-pnpm exec flick render Ledger/default --width 390 --height 844 --mode dark --output .flick/phone.png
+pnpm exec flick render Ledger/default --mobile --width 390 --height 844 --mode dark --output .flick/phone.png
 ```
 
 The direct route `/__flick/frame?case=Ledger%2Fdefault&mode=light` mounts only the selected case. Omit `case` to read `window.__flickCases`. The frame exposes `window.__flickSource` for a selected module and `window.__flickReady` with either `{ state: "ready", id }` or `{ state: "error", message }`. Discovery uses an empty ID.
 
-Readiness follows the Effect commit, visible content, image decoding, font loading and two animation frames. Choose a selector that distinguishes the intended state. Each switch interrupts the old Effect scope before mounting again. Vite keeps edits live in development. A full reload starts from the selected fixture. Capture disables hot reload.
+Readiness follows mounting, visible content, image decoding, font loading and two animation frames. Choose a selector that distinguishes the intended state. Switching away from an Effect case interrupts its scope. Vite keeps edits live in development. A full reload starts from the selected fixture. Capture disables hot reload.
 
 ## Observed speed
 

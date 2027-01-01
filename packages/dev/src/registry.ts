@@ -11,6 +11,7 @@ export function assertComponentNames(components: readonly Entry[]): void {
   )
   const declared = new Set<string>()
   const imports = new Set<string>()
+  const alternatives = new Set<string>()
   const used = new Map<string, string>()
   const replaced = new Set<string>()
   for (const entry of components) {
@@ -31,6 +32,14 @@ export function assertComponentNames(components: readonly Entry[]): void {
       /['"`\\]|^([A-Za-z][\w+.-]*:|\/)/u.test(entry.from)
     )
       throw new Error(entry.name + ".from needs a local import path or package name.")
+    for (const alias of entry.alternatives ?? []) {
+      const key = alias.toLowerCase()
+      if (!componentName.test(alias) || alternatives.has(key) || used.has("component:" + key))
+        throw new Error(
+          "Expected a unique, unregistered component name in " + entry.name + ".alternatives.",
+        )
+      alternatives.add(key)
+    }
     if (entry.replaces) {
       const base = names.get(entry.replaces)
       if (!entry.file || !base || base.kind === "icon" || base.replaces)
@@ -54,6 +63,8 @@ export function assertComponentNames(components: readonly Entry[]): void {
     for (const key of [entry.name, entry.role]) {
       if (!key) continue
       const alias = group + key.toLowerCase()
+      if (!icon && alternatives.has(key.toLowerCase()))
+        throw new Error("Remove registered component " + key + " from alternatives.")
       if (used.has(alias) && used.get(alias) !== owner)
         throw new Error("Conflicting names or roles in the catalog. Check " + key + ".")
       used.set(alias, owner)
@@ -106,7 +117,7 @@ function words(text: string): string[] {
 // Match short conversational queries ("how do I filter a table?") to
 // phrases in the catalog without letting common words dominate the results.
 const fillers = new Set("a an the for in of to with how do i can my on and what use".split(" "))
-function terms(value: string) {
+export function terms(value: string) {
   return words(value)
     .filter((word) => !fillers.has(word))
     .map((word) =>
@@ -123,7 +134,12 @@ function rank(entry: Entry, intent: readonly string[], name: string, role?: Entr
   // Keep role vocabulary searchable even for a wrapper with different props.
   // The wrapper's import, example and constraints always come from its owner.
   const names = terms([entry.name, entry.role, entry.replaces].join(" "))
-  const aliases = [...entry.keywords, ...(role?.keywords ?? [])].map(terms)
+  const aliases = [
+    ...entry.keywords,
+    ...(entry.alternatives ?? []),
+    ...(role?.keywords ?? []),
+    ...(role?.alternatives ?? []),
+  ].map(terms)
   if (entry.kind === "icon") aliases.push(["icon"], [...names, "icon"])
   const keywords = new Set(aliases.flat())
   const phrases = new Set(aliases.map((alias) => alias.join(" ")))

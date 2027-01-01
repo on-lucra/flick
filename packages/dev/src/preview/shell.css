@@ -12,8 +12,10 @@
   --dot: light-dark(#0002, #ffffff18);
   --tint: light-dark(#de400b, #ff7848);
   --error: light-dark(#a82c25, #ff988c);
+  --warning: light-dark(#915400, #ffbd66);
   --lift: 0 1px 2px #0000000a, 0 1px 6px #00000006, 0 0 0 1px light-dark(#19191e08, #ffffff05);
   --bar: 60px;
+  --foot: 36px;
   --edge: 14px;
   color: var(--ink);
   background: var(--paper);
@@ -436,7 +438,7 @@ iframe:not([data-visible]) {
   overflow-wrap: anywhere;
 }
 footer {
-  min-height: 36px;
+  min-height: var(--foot);
   gap: 18px;
   padding-inline: 6px;
   color: var(--muted);
@@ -451,21 +453,169 @@ footer {
 #dimensions {
   margin-left: auto;
 }
-#status::before {
-  content: "";
-  display: inline-block;
-  margin-right: 7px;
-  height: 6px;
-  width: 6px;
-  vertical-align: 1px;
-  border-radius: 50%;
-  background: currentColor;
-}
-#status[data-state="ready"]::before {
-  background: light-dark(#00a573, #29d490);
-}
-#status[data-state="error"] {
+#status[data-state="error"],
+#review-toggle[data-state="error"] {
   color: var(--error);
+}
+
+#review-toggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: calc(var(--foot) - 6px);
+  margin-inline-end: -6px;
+  padding-inline: 9px 6px;
+  border-radius: 8px;
+  font-weight: 610;
+  color: var(--secondary);
+}
+#review-toggle::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+#review-toggle[data-state="clear"]::before {
+  background: light-dark(#008a5f, #29d490);
+}
+#review-toggle:is([data-state="warning"], [data-state="partial"]) {
+  color: var(--warning);
+}
+#review-toggle svg {
+  width: 14px;
+  height: 14px;
+  margin-left: -3px;
+}
+#review-toggle:hover,
+#review-toggle[aria-expanded="true"] {
+  background: var(--hover);
+}
+#review-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+/* The review overlays the board. Opening it must not change the measured view. */
+#review {
+  position: fixed;
+  inset: auto var(--edge) calc(var(--foot) + 5px) auto;
+  width: min(372px, 100% - 2 * var(--edge));
+  max-height: min(520px, 100dvh - var(--bar) - var(--foot) - 10px);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: light-dark(#fff, var(--paper));
+  color: var(--ink);
+  box-shadow:
+    0 12px 48px #0002,
+    0 2px 10px #0000000d;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow: hidden;
+}
+#review:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+#review header {
+  padding: 0 9px 0 16px;
+  height: 50px;
+  gap: 0;
+}
+#recheck[aria-busy] {
+  color: var(--tint);
+}
+#review h3 {
+  margin: 0 auto 0 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.012em;
+}
+#review h4 {
+  margin: 0 0 5px;
+  color: var(--ink);
+  font-weight: 630;
+  font-size: inherit;
+}
+.review-body {
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scroll-padding-block: 4px;
+  padding: 0 16px 14px;
+  color: var(--secondary);
+  scrollbar-width: thin;
+}
+.review-body p,
+.review-body ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.review-body li + li {
+  margin-top: 5px;
+}
+.review-body > div {
+  margin-top: 14px;
+}
+#skipped h4 {
+  color: var(--warning);
+}
+#review-scope {
+  padding-top: 12px;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+#findings {
+  margin-inline: -8px;
+  padding-block: 3px;
+}
+.finding {
+  position: relative;
+  display: grid;
+  width: 100%;
+  padding: 9px 27px 9px 23px;
+  gap: 2px;
+  text-align: start;
+  border-radius: 10px;
+}
+.finding::before,
+button.finding::after {
+  content: "";
+  position: absolute;
+}
+.finding::before {
+  left: 8px;
+  top: calc(9px + 0.725em - 3.5px);
+  width: 7px;
+  height: 7px;
+  background: var(--warning);
+  border-radius: 50%;
+}
+.finding[data-severity="error"]::before {
+  border-radius: 1.5px;
+  background: var(--error);
+  transform: rotate(45deg);
+}
+.finding strong {
+  font-weight: 610;
+  color: var(--ink);
+}
+button.finding::after {
+  top: 50%;
+  right: 12px;
+  width: 6px;
+  height: 6px;
+  border: solid var(--muted);
+  border-width: 1.5px 1.5px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+button.finding:is(:hover, :focus-visible) {
+  background: var(--hover);
 }
 
 @media (width > 800px) {
@@ -483,6 +633,8 @@ footer {
 @media (max-width: 800px) {
   :root {
     --bar: 54px;
+    --foot: 32px;
+    --edge: 8px;
   }
   body {
     display: block;
@@ -517,9 +669,13 @@ footer {
     z-index: 1;
   }
   footer {
-    min-height: 32px;
     font-size: 11px;
     gap: 8px;
+  }
+  #review-toggle {
+    font-size: 12px;
+    height: var(--foot);
+    outline-offset: -2px;
   }
   input,
   select {
@@ -571,6 +727,15 @@ footer {
   footer {
     padding-inline: 12px;
   }
+  #status[data-state="ready"] {
+    display: none;
+  }
+  #dimensions {
+    margin: 0 auto 0 0;
+  }
+  #status:not([data-state="ready"]) ~ #dimensions {
+    margin: 0 0 0 auto;
+  }
 }
 @media (max-width: 360px) {
   .picker,
@@ -601,6 +766,10 @@ footer {
     background: Canvas;
   }
   #close {
+    border: 1px solid ButtonText;
+  }
+  .finding::before,
+  #review-toggle::before {
     border: 1px solid ButtonText;
   }
 }

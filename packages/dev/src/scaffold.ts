@@ -1,7 +1,7 @@
 import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs"
 import { dirname, matchesGlob, relative, sep } from "node:path"
 import { currency, language, loadProject, sourcePath } from "./config.js"
-import { localFile } from "./files.js"
+import { declaresEffect, localFile } from "./files.js"
 import { themeFile } from "./generate.js"
 import { matchesSource } from "./policy.js"
 import type { Project } from "./types.js"
@@ -15,7 +15,8 @@ function specifier(file: string, target: string) {
   return path.startsWith(".") ? path : "./" + path
 }
 
-function view(project: Project, file: string, name: string, from?: string) {
+export type Renderer = "dom" | "effect"
+function view(project: Project, file: string, name: string, renderer: Renderer, from?: string) {
   if (from !== undefined) {
     const path = sourcePath(from.replace(/^\.\//u, ""), "--from", true)
     const source = localFile(project.root, path)
@@ -26,6 +27,16 @@ function view(project: Project, file: string, name: string, from?: string) {
       throw new Error("Choose a local module exporting " + name + ".")
     }
     const target = specifier(file, source).replace(/\.([cm]?)tsx?$/iu, ".$1js")
+    if (renderer === "dom")
+      return [
+        'import type { Preview } from "@flick/dev"',
+        "import { " + name + " as mount } from " + JSON.stringify(target),
+        "",
+        "export const previews = {",
+        '  default: { name: "' + name + '/default", mount },',
+        "} satisfies Record<string, Preview>",
+        "",
+      ].join("\n")
     return [
       'import { Case } from "effect/ui/testing"',
       "import { " + name + " as Screen } from " + JSON.stringify(target),
@@ -34,6 +45,23 @@ function view(project: Project, file: string, name: string, from?: string) {
       "",
     ].join("\n")
   }
+  if (renderer === "dom")
+    return [
+      'import type { Preview } from "@flick/dev"',
+      "",
+      "export const previews = {",
+      "  default: {",
+      '    name: "' + name + '/default",',
+      "    mount(root) {",
+      '      const screen = document.createElement("main")',
+      '      screen.dataset.flickMock = "true"',
+      "      screen.textContent = " + JSON.stringify(name.replace(/([a-z])([A-Z])/g, "$1 $2")),
+      "      root.append(screen)",
+      "    },",
+      "  },",
+      "} satisfies Record<string, Preview>",
+      "",
+    ].join("\n")
   return template("Mock.preview.ts.txt")
     .replace('"__NAME__"', () => JSON.stringify(name))
     .replace('"__LABEL__"', () => JSON.stringify(name.replace(/([a-z])([A-Z])/g, "$1 $2")))
@@ -73,14 +101,21 @@ function destination(project: Project, name: string, dir?: string) {
   throw new Error("Choose --dir inside both sources and previews in flick.config.json.")
 }
 
-export function createMock(project: Project, name: string, dir?: string, from?: string) {
+export function createMock(
+  project: Project,
+  name: string,
+  dir?: string,
+  from?: string,
+  renderer?: Renderer,
+) {
   const { file, path } = destination(project, name, dir)
   if (lstatSync(file, { throwIfNoEntry: false }))
     throw new Error(path + " already exists. Choose a new name.")
-  const code = view(project, file, name, from)
+  const selected = renderer ?? (declaresEffect(project) ? "effect" : "dom")
+  const code = view(project, file, name, selected, from)
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, code, { flag: "wx" })
-  return { file: path, id: name + "/default" }
+  return { file: path, id: name + "/default", renderer: selected }
 }
 
 export function initialize(

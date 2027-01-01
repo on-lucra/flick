@@ -84,6 +84,19 @@ importers:
         specifier: 8.4.6
         version: 8.4.6(@types/node@24.19.5)
 
+  examples/plain:
+    dependencies:
+      '@flick/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+    devDependencies:
+      '@flick/dev':
+        specifier: workspace:*
+        version: link:../../packages/dev
+      vite:
+        specifier: 8.4.6
+        version: 8.4.6(@types/node@24.19.5)
+
   examples/starter:
     dependencies:
       '@flick/core':

@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process"
 import { existsSync } from "node:fs"
 
-export const apps = ["ledger", "fieldnotes", "hello"]
+export const apps = ["ledger", "fieldnotes", "hello", "plain"]
 
 function git(...args) {
   return execFileSync("git", args, {

@@ -1,5 +1,4 @@
-import { excerpt, inspectCopy } from "./copy.js"
-import { applyPolicy } from "./policy.js"
+import { renderedDiagnostics } from "./report.js"
 import type { inspectDom } from "./capture/dom.js"
 import type { Diagnostic, Project } from "./types.js"
 
@@ -112,27 +111,5 @@ export async function audit(
   const file = evidence.source
   if (!file) throw new Error("The preview did not identify its source file.")
   await names(evidence, send)
-  const location = { file, line: 0, column: 0, key: id }
-  const diagnostics: Diagnostic[] = []
-  function add(diagnostic: Diagnostic) {
-    const result = applyPolicy(project, diagnostic)
-    if (result) diagnostics.push(result)
-  }
-  for (const finding of evidence.findings) add({ ...location, ...finding })
-  const seen = new Set<string>()
-  for (const { text, selector, role, locale } of evidence.phrases) {
-    const key = JSON.stringify([selector, role, text.replace(/\s+/gu, " ").trim()])
-    if (seen.has(key)) continue
-    seen.add(key)
-    for (const issue of inspectCopy(text, role, { ...project.copy, locale })) {
-      add({
-        ...location,
-        selector,
-        ...issue,
-        severity: issue.rule === "copy-length" ? "error" : "warning",
-        excerpt: excerpt(text),
-      })
-    }
-  }
-  return diagnostics
+  return renderedDiagnostics(project, id, evidence)
 }

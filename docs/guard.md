@@ -30,15 +30,24 @@ Keep both channels active. They share one code scan. The nearest `flick.config.j
 | Error   | `raw-color`, `raw-spacing`, `raw-typography`                | Use palette, space and type tokens.                         |
 | Error   | `raw-icon`, `optical-offset`                                | Use the registered icon. Keep corrections in the glyph.            |
 | Error | `field-consistency` | Keep fill, borders, type and padding on the shared field. |
+| Warning | `missing-validation`, `early-validation` | [Check field formats](validation.md) and wait for blur or submit. |
+| Warning | `design-align`, `design-gap`, `design-size`, `design-font-size` | Match the [layout’s measurements](design.md). |
+| Warning | `design-require`, `design-avoid` | Add a required element or remove an extra one. |
 | Warning | `oversized-heading` | Use the default scale on working screens. |
 | Error   | `inline-style`, `unsafe-style`                              | Prefer layout props or scoped CSS.                          |
 | Error   | `invalid-structure`, `duplicate-id`, `broken-reference`     | Separate controls and main landmarks. Check ids.            |
 | Error   | `copy-length`                                               | Shorten the [visible copy](copy.md) without losing meaning. |
 | Warning | `copy-filler`, `redundant-copy`, `nested-surface`           | Remove repeated text or unnecessary framing.                |
 
-The plugin follows imported components, namespace aliases, simple constants and Effect HTML builders. It checks static labels, options, visible children and tooltips. File pickers and hidden inputs can stay native.
+The plugin follows JSX, named component imports, namespace aliases, simple constants, DOM creation and Effect HTML builders. It checks static labels, options, visible children and tooltips. File pickers and hidden inputs can stay native.
 
 The CLI also checks CSS declarations, Markdown and translation catalogs. [Render inspection](rendering.md) covers dynamic text, layout and relationships that need the mounted UI.
+
+### Read the coverage
+
+`flick check --json` reports selected files, inspected code, styles, copy and skipped paths. Source counters overlap. A registered JSX button counts as both JSX and a registered use. Unknown components, dynamic props and HTML strings may need a preview. A source pass alone cannot verify layout or interaction.
+
+A selection with only unsupported files exits 1. `--strict` also fails mixed checks with skipped files. An empty `--changed` selection succeeds. Source globs still determine which files are in scope. The programmatic `analyze(project, files)` API returns diagnostics with coverage. `check(project, files)` returns diagnostics alone.
 
 ## Icons and type
 
@@ -85,7 +94,9 @@ function InvoiceCard<M>(h: Html.H<M>, name: string) {
 
 The guard checks aliases, namespace access and ordinary relative paths. It flags a `*Card` factory returning a raw container, registered surface classes and the exact `card` class. CSS checks use standalone selectors.
 
-A name alone never marks a data record as UI. Dynamic imports, custom module resolution and visual similarity fall outside this check.
+Register `alternatives` for competing names used in the project. Ledger reserves `TransferTile` and `PaymentPanel` for `LedgerPanel`. A new factory returning raw markup under either name gets a correction. A local wrapper that renders `LedgerPanel` inside may add layout or behavior.
+
+Default imports, external re-exports, dynamic bindings and visual similarity can escape static matching. A data record with a similar name is safe.
 
 ## Exceptions
 

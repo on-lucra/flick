@@ -1,0 +1,11 @@
+export function Action({ label }: { label: string }) {
+  const button = document.createElement("button")
+  button.type = "button"
+  button.textContent = label
+  return button
+}
+
+// The consumer supplies its own JSX factory.
+export function draw(component: typeof Action, props: Parameters<typeof Action>[0]) {
+  return component(props)
+}

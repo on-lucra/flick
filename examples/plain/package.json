@@ -1,0 +1,16 @@
+{
+  "name": "@flick/plain-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@flick/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@flick/dev": "workspace:*",
+    "vite": "8.4.6"
+  }
+}

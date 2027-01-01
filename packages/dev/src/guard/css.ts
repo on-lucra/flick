@@ -84,8 +84,31 @@ export function inspectCSS(file: string, text: string, project: Project): Diagno
   const hint = !allowed && catalog.suggest(file, "Card")
   try {
     const root = parse(text, { from: file, map: false })
-    if (hint)
-      root.walkRules((rule) => {
+    root.walkRules((rule) => {
+      // Native :invalid may match before a field is touched. Limit this to
+      // direct selectors, excluding gated states and :not(:invalid).
+      if (
+        rule.selectors.some(
+          (selector) =>
+            /(?:^|[\s>+~])(?:input|textarea|select|form|\.[\w-]+|#[-\w]+|&)?(?:\[[^\]]+\]|\.[\w-]+)*:invalid(?![\w-])/iu.test(
+              selector.trim(),
+            ) &&
+            !/:(?:user-invalid|not\(\s*:focus)|(?:touched|submitted|was-validated|aria-invalid)/i.test(
+              selector,
+            ),
+        )
+      ) {
+        issues.push({
+          file,
+          line: rule.source?.start?.line ?? 1,
+          column: rule.source?.start?.column ?? 1,
+          rule: "early-validation",
+          severity: "warning",
+          message: "Invalid styling can appear before blur.",
+          hint: "Show errors after blur or submit. Style aria-invalid and clear it on input.",
+        })
+      }
+      if (hint) {
         const selector = rule.selectors.find(
           (item) => item.startsWith(".") && catalog.surfaces.has(item.slice(1)),
         )
@@ -100,7 +123,8 @@ export function inspectCSS(file: string, text: string, project: Project): Diagno
           message: "Reserved card selector " + selector + ".",
           hint,
         })
-      })
+      }
+    })
     root.walkDecls((decl) => {
       const parent = decl.parent
       if (parent?.type === "atrule" && parent.name.toLowerCase() === "font-face") return

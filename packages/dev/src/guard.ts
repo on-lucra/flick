@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { applyPolicy } from "./policy.js"
-import type { Diagnostic, Project } from "./types.js"
+import type { Diagnostic, Project, SourceCoverage, SourceCounts } from "./types.js"
 
 const bin = fileURLToPath(new URL("./bin/oxlint", import.meta.resolve("oxlint/package.json")))
 const plugin = fileURLToPath(new URL("./plugin.js", import.meta.url))
@@ -88,7 +88,11 @@ function finding(project: Project, record: unknown): Diagnostic {
   }
 }
 
-async function code(project: Project, files: string[]): Promise<Diagnostic[]> {
+async function code(
+  project: Project,
+  files: string[],
+  coverage: SourceCoverage,
+): Promise<Diagnostic[]> {
   if (!files.length) return []
   const temp = mkdtempSync(join(tmpdir(), "flick-"))
   try {
@@ -102,7 +106,7 @@ async function code(project: Project, files: string[]): Promise<Diagnostic[]> {
         categories: { correctness: "off" },
         jsPlugins: [{ name: "flick", specifier: plugin }],
         rules: { "flick/error": "error", "flick/warning": "warn" },
-        settings: { flickFormat: "json" },
+        settings: { flickFormat: "json", flickCoverage: true },
       }),
     )
     const findings: Diagnostic[] = []
@@ -117,7 +121,33 @@ async function code(project: Project, files: string[]): Promise<Diagnostic[]> {
       ) {
         throw new Error("Oxlint did not check all selected files with Flick.")
       }
-      const issues = result.diagnostics.map((item: unknown) => finding(project, item))
+      const pending = new Set(batch)
+      const issues: Diagnostic[] = []
+      for (const record of result.diagnostics as unknown[]) {
+        if (
+          object(record) &&
+          record.code === "flick(warning)" &&
+          typeof record.filename === "string" &&
+          typeof record.message === "string" &&
+          record.message.startsWith("FLICK_COVERAGE ")
+        ) {
+          const stats: unknown = JSON.parse(record.message.slice("FLICK_COVERAGE ".length))
+          if (!pending.delete(resolve(project.root, record.filename)) || !object(stats))
+            throw new Error("Invalid source coverage record.")
+          for (const key of Object.keys(coverage.syntax) as (keyof SourceCounts)[]) {
+            const n = stats[key]
+            if (typeof n !== "number" || !Number.isSafeInteger(n) || n < 0)
+              throw new Error("Invalid source coverage count.")
+            coverage.syntax[key] += n
+          }
+          coverage.code++
+        } else issues.push(finding(project, record))
+      }
+      for (const path of pending)
+        coverage.skipped.push({
+          file: relative(project.root, path).split(sep).join("/"),
+          reason: "No source analysis. Check syntax, suppressions and the nearest Flick config.",
+        })
       if (failed && !issues.some((issue) => issue.severity === "error"))
         throw new Error("Oxlint exited without an error diagnostic.")
       for (const issue of issues) findings.push(issue)
@@ -177,15 +207,40 @@ async function documents(project: Project, files: readonly string[]): Promise<Di
   return issues
 }
 
-export async function check(project: Project, files: readonly string[]): Promise<Diagnostic[]> {
+export async function analyze(project: Project, files: readonly string[]) {
+  const coverage: SourceCoverage = {
+    scope: "static",
+    code: 0,
+    css: 0,
+    copy: 0,
+    catalog: project.components.filter((entry) => entry.kind !== "icon").length,
+    syntax: { jsx: 0, components: 0, builders: 0, dom: 0, unknown: 0, opaque: 0 },
+    skipped: [],
+  }
+  const scripts: string[] = []
+  const docs: string[] = []
+  const catalogs = files.some((file) => /\.json$/i.test(file))
+    ? await import("./copy-files.js")
+    : undefined
+  for (const path of files) {
+    const file = relative(project.root, path).split(sep).join("/")
+    if (/\.[cm]?[jt]sx?$/i.test(file)) {
+      scripts.push(resolve(project.root, path))
+      continue
+    }
+    if (/\.css$/i.test(file)) coverage.css++
+    else if (/\.(?:md|markdown)$/i.test(file) || catalogs?.isCatalog(file)) coverage.copy++
+    else {
+      coverage.skipped.push({ file, reason: "No static check for this file type or location." })
+      continue
+    }
+    docs.push(path)
+  }
   const [source, other] = await Promise.all([
-    code(
-      project,
-      files.filter((file) => /\.[cm]?[jt]sx?$/i.test(file)),
-    ),
-    documents(project, files),
+    code(project, scripts, coverage),
+    documents(project, docs),
   ])
-  return source
+  const diagnostics = source
     .concat(other)
     .sort(
       (a, b) =>
@@ -194,4 +249,9 @@ export async function check(project: Project, files: readonly string[]): Promise
         a.column - b.column ||
         a.rule.localeCompare(b.rule),
     )
+  return { diagnostics, coverage }
+}
+
+export async function check(project: Project, files: readonly string[]): Promise<Diagnostic[]> {
+  return (await analyze(project, files)).diagnostics
 }

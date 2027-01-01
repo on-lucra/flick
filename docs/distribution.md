@@ -11,18 +11,24 @@ The [release script](../scripts/release.mjs) writes verified artifacts to `.flic
 
 | File | Contents |
 | --- | --- |
-| `flick-core-0.1.0.tgz` | Dependency-free locale, money and token helpers |
+| `flick-core-0.1.0.tgz` | Locale, money, form validation and optional tokens |
 | `flick-dev-0.1.0.tgz` | CLI, Oxlint plugin, schema and preview workbench |
 | `preflight.json` | Archive hashes, diagnostics, compiler results and production bundle inventory |
 
 ## Install
 
-Copy both archives to the app’s `vendor/` directory. The app provides Effect 4.2.1 and Vite 8.3.7 or later in the 8.x series.
+Copy both archives to the app’s `vendor/` directory.
 
 ```sh
-pnpm add --save-exact effect@4.2.1 ./vendor/flick-core-0.1.0.tgz
-pnpm add -D --save-exact ./vendor/flick-dev-0.1.0.tgz vite@8.3.7
+pnpm add --save-exact ./vendor/flick-core-0.1.0.tgz
+pnpm add -D --save-exact ./vendor/flick-dev-0.1.0.tgz
 pnpm exec flick init --locale fr-CA --currency CAD
+```
+
+Source checks, `brief` and catalog lookup work with just those archives. [Previews](previews.md) use Vite 8.3.7 or later in the 8.x series. Only the Effect UI adapter needs `effect@4.2.1`.
+
+```sh
+pnpm add -D --save-exact vite@8.4.6
 pnpm exec flick mock Profile
 pnpm exec flick dev
 ```
@@ -33,7 +39,9 @@ Use `flick theme` to refresh locale defaults and any [optional theme tokens](the
 
 ## Downstream verification
 
-An isolated [consumer](../scripts/consumer/dinner.ts.txt) installs the archives with scripts and automatic peer installation disabled. It registers [local controls](../scripts/consumer/ui.ts.txt), a [glyph](../scripts/consumer/icons.ts.txt) and an [action layout](../scripts/consumer/order.ts.txt).
+A [standalone JSX app](../scripts/consumer/portable/corrected.tsx.txt) checks both archives without installing Effect or Vite. It uses local components, a custom JSX factory and the public preview types.
+
+A second [consumer](../scripts/consumer/dinner.ts.txt) installs the archives with scripts and automatic peer installation disabled. It registers [local controls](../scripts/consumer/ui.ts.txt), a [glyph](../scripts/consumer/icons.ts.txt) and an [action layout](../scripts/consumer/order.ts.txt).
 
 The first check flags [duplicate controls and long labels](../scripts/consumer/rejected/controls.ts.txt), [style drift](../scripts/consumer/rejected/dinner.css.txt) and inconsistent translations. The [corrected view](../scripts/consumer/corrected/controls.ts.txt) passes the same checks.
 

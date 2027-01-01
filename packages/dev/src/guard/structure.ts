@@ -49,22 +49,22 @@ export function redundant(report: Report, node: ESTree.Node, text: string, role:
 
 /** Only direct rendered children share a frame. Alternate branches and other views do not. */
 export function structure(report: Report) {
-  const frames = new WeakMap<ESTree.CallExpression, Frame>()
-  return (
-    node: ESTree.CallExpression,
-    name: string,
-    role: CopyRole,
-    id?: string,
-    text?: string,
-  ) => {
+  type Element = ESTree.CallExpression | ESTree.JSXElement
+  const frames = new WeakMap<Element, Frame>()
+  return (node: Element, name: string, role: CopyRole, id?: string, text?: string) => {
     let parent = node.parent
     while (
       parent.type === "ArrayExpression" ||
+      parent.type === "JSXExpressionContainer" ||
+      parent.type === "JSXFragment" ||
       parent.type === "ParenthesizedExpression" ||
       parent.type === "TSAsExpression"
     )
       parent = parent.parent
-    const owner = parent.type === "CallExpression" ? frames.get(parent) : undefined
+    const owner =
+      parent.type === "CallExpression" || parent.type === "JSXElement"
+        ? frames.get(parent)
+        : undefined
     const control = controls.has(name) || interactive.has(name)
     const main = name === "main" || name === "Screen"
     if (control && owner?.interactive)

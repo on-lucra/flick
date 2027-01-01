@@ -1,0 +1,55 @@
+{
+  "$schema": "./node_modules/@flick/dev/dist/schema.json",
+  "components": [
+    {
+      "name": "Notifications",
+      "purpose": "Edit contact details and choose studio updates.",
+      "from": "./notifications.js",
+      "file": "src/notifications.ts",
+      "keywords": ["form", "preferences", "email", "phone", "validation", "switch"],
+      "example": "Notifications(root)",
+      "preview": "Studio/default"
+    }
+  ],
+  "design": {
+    "guidance": ["Keep settings compact. Use inline help when the next step is unclear."],
+    "patterns": [
+      {
+        "name": "Notification preferences",
+        "preview": "Studio/default",
+        "file": "src/notifications.ts",
+        "states": ["Studio/edited", "Studio/invalid", "Studio/saved"],
+        "components": ["Notifications"],
+        "keywords": ["form", "email", "phone", "settings", "subscribe", "switch", "validation"],
+        "guidance": ["Validate on blur or save. Keep optional fields optional."],
+        "checks": [
+          {
+            "kind": "require",
+            "selector": "#notifications button[type=submit]",
+            "hint": "Keep a submit button in the form."
+          },
+          {
+            "kind": "align",
+            "within": ".channel",
+            "selector": ".channel-name, [role=switch]",
+            "axis": "y",
+            "tolerance": 2
+          },
+          {
+            "kind": "size",
+            "selector": "#notifications input[type=email], #notifications input[type=tel]",
+            "axis": "y",
+            "min": 40
+          },
+          {
+            "kind": "gap",
+            "within": ".field",
+            "selector": "label, input",
+            "min": 4,
+            "max": 20
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -405,6 +405,7 @@ function Slip(h: H, row: Transfer, model: Model) {
         }),
         TextField(h, {
           label: "Memo",
+          validation: "optional",
           id: "memo",
           value: memo,
           placeholder: "Add a note",

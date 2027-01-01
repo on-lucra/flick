@@ -140,6 +140,7 @@ function Recipient(h: H, model: Model, t: Translate) {
             placeholder: t("recipient.label"),
             hideLabel: true,
             autoComplete: "off",
+            validation: "optional",
             value: model.name,
             onInput: (name) => Message.Rename({ name }),
           }),

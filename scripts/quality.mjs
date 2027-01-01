@@ -104,8 +104,10 @@ async function render() {
   if (scope.kind === "all") await node("scripts/starter.mjs")
   for (const app of scope.apps) {
     const root = "examples/" + app
-    const name = app[0].toUpperCase() + app.slice(1)
-    const extra = { ledger: "/confirm", fieldnotes: "/new", hello: "/optics" }[app]
+    const name = app === "plain" ? "Studio" : app[0].toUpperCase() + app.slice(1)
+    const extra = { ledger: "/confirm", fieldnotes: "/new", hello: "/optics", plain: "/invalid" }[
+      app
+    ]
     await node(cli, "theme", "--root", root, "--check")
     for (const [width, height, mode] of [
       [1200, 760, "light"],
@@ -122,6 +124,7 @@ async function render() {
           ...cases,
           "--root",
           root,
+          ...(width < 600 ? ["--mobile"] : []),
           "--mode",
           mode,
           "--width",

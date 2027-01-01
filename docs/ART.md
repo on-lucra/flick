@@ -12,7 +12,7 @@ Use case: illustration-story. Produce original wide editorial artwork for a fiel
 
 ## Allo
 
-Flick’s web examples use [Allo Variable Friendly](https://allo.joshpuckett.me/) by Josh Puckett. The [font license](../examples/fonts/OFL.txt) includes both his notice and the Inter Project Authors' notice.
+Ledger, Hello, Fieldnotes and Wallet use [Allo Variable Friendly](https://allo.joshpuckett.me/) by Josh Puckett. The [font license](../examples/fonts/OFL.txt) includes both his notice and the Inter Project Authors' notice.
 
 The [1.2.5 archive](https://allo.joshpuckett.me/downloads/Allo-1.2.5.zip) contains the Friendly variable face. Flick uses a local Latin subset with weights 100–900, optical size 18, tabular figures and localized punctuation. Arabic uses installed system fonts. Changing `theme.font` leaves the examples independent of any remote font service.
 
@@ -30,6 +30,10 @@ fonttools varLib.instancer AlloVariableFriendly-sm.woff2 opsz=18 -o Allo.woff2
 | --- | --- |
 | Upstream archive | `301c3bb758b13d5c4f1031a8f41642d2cd3132ec10540f6df68cc80afa5eb5a5` |
 | [Example WOFF2](../examples/fonts/Allo.woff2) | `207d6679260fe6f38efaf30a42f84a1946abedfabbb6bea5449ffe601336e092` |
+
+## How it works
+
+The [editable diagram](images/flow.svg) uses example glyphs and the local Allo subset. The [README version](images/flow.png) preserves the lettering on GitHub.
 
 ## Invoice comparison
 

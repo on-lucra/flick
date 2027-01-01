@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process"
-import { lstatSync, realpathSync } from "node:fs"
+import { lstatSync, readFileSync, realpathSync } from "node:fs"
 import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import { matchesSource } from "./policy.js"
 import type { Project } from "./types.js"
@@ -20,6 +20,16 @@ export function localFile(root: string, path: string): string {
       throw new Error("Refusing a symbolic link at " + path + ".")
   }
   return file
+}
+
+// A hoisted copy may belong to an unrelated app in the workspace.
+export function declaresEffect(project: Project) {
+  const path = localFile(project.root, "package.json")
+  if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return false
+  const pkg = JSON.parse(readFileSync(path, "utf8"))
+  return ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"].some(
+    (field) => typeof pkg?.[field]?.effect === "string",
+  )
 }
 
 function changedFiles({ root, catalogPath }: Project): string[] | undefined {

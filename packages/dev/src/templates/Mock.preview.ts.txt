@@ -9,7 +9,7 @@ const Preview = Html.component({
 }).make({
   init: () => ({}),
   update: {},
-  view: (h) => h.main.children("__LABEL__"),
+  view: (h) => h.main.attr("data-flick-mock", "true").children("__LABEL__"),
 })
 
 export const previews = Case.make(Preview, { default: {} })

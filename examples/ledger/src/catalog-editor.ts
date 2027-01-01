@@ -62,6 +62,8 @@ const edit = (draft: Reminder, patch: Partial<Reminder>) => ({
 export const Edit = UiSchema.TaggedEnum({
   Subject: { value: Schema.String },
   Body: { value: Schema.String },
+  SubjectBlur: {},
+  BodyBlur: {},
   Delivery: { value: Delivery },
   Schedule: { value: Schedule },
   Copy: { checked: Schema.Boolean },
@@ -70,7 +72,14 @@ export const Edit = UiSchema.TaggedEnum({
   Redo: {},
 })
 
-export const initialEditor = { draft: initial, saved: initial, redo: null, messageOnly: false }
+const unchecked = { subjectChecked: false, bodyChecked: false }
+export const initialEditor = {
+  draft: initial,
+  saved: initial,
+  redo: null,
+  messageOnly: false,
+  ...unchecked,
+}
 
 export const Controls = Html.component({
   name: "Controls",
@@ -79,24 +88,33 @@ export const Controls = Html.component({
     saved: Reminder,
     redo: Schema.NullOr(Reminder),
     messageOnly: Schema.Boolean,
+    subjectChecked: Schema.Boolean,
+    bodyChecked: Schema.Boolean,
   }),
   message: Edit,
 }).make({
   init: () => initialEditor,
   update: {
-    Subject: ($, { value }) => $.evolve(edit($.model.draft, { subject: value })),
-    Body: ($, { value }) => $.evolve(edit($.model.draft, { body: value })),
+    Subject: ($, { value }) =>
+      $.evolve({ ...edit($.model.draft, { subject: value }), subjectChecked: false }),
+    Body: ($, { value }) =>
+      $.evolve({ ...edit($.model.draft, { body: value }), bodyChecked: false }),
+    SubjectBlur: ($) => $.evolve({ subjectChecked: true }),
+    BodyBlur: ($) => $.evolve({ bodyChecked: true }),
     Delivery: ($, { value }) => $.evolve(edit($.model.draft, { delivery: value })),
     Schedule: ($, { value }) => $.evolve(edit($.model.draft, { schedule: value })),
     Copy: ($, { checked }) => $.evolve(edit($.model.draft, { copy: checked })),
-    Save: ($) => (valid($.model.draft) ? $.evolve({ saved: $.model.draft, redo: null }) : $),
+    Save: ($) =>
+      valid($.model.draft)
+        ? $.evolve({ saved: $.model.draft, redo: null, ...unchecked })
+        : $.evolve({ subjectChecked: true, bodyChecked: true }),
     Undo: ($) =>
       changed($.model.draft, $.model.saved)
-        ? $.evolve({ draft: $.model.saved, redo: $.model.draft })
+        ? $.evolve({ draft: $.model.saved, redo: $.model.draft, ...unchecked })
         : $,
-    Redo: ($) => ($.model.redo ? $.evolve({ draft: $.model.redo, redo: null }) : $),
+    Redo: ($) => ($.model.redo ? $.evolve({ draft: $.model.redo, redo: null, ...unchecked }) : $),
   },
-  view: (h, { draft, saved, redo, messageOnly }) => {
+  view: (h, { draft, saved, redo, messageOnly, subjectChecked, bodyChecked }) => {
     const dirty = changed(draft, saved)
     const fields = [
       TextField(h, {
@@ -104,8 +122,10 @@ export const Controls = Html.component({
         label: "Subject",
         value: draft.subject,
         required: true,
-        ...(!draft.subject.trim() && { error: "Enter a subject." }),
+        validation: "custom",
+        ...(subjectChecked && !draft.subject.trim() && { error: "Enter a subject." }),
         onInput: (value) => Edit.Subject({ value }),
+        onBlur: () => Edit.SubjectBlur(),
       }),
       TextArea(h, {
         id: "reminder-body",
@@ -113,8 +133,10 @@ export const Controls = Html.component({
         value: draft.body,
         rows: 4,
         required: true,
-        ...(!draft.body.trim() && { error: "Enter a message." }),
+        validation: "custom",
+        ...(bodyChecked && !draft.body.trim() && { error: "Enter a message." }),
         onInput: (value) => Edit.Body({ value }),
+        onBlur: () => Edit.BodyBlur(),
       }),
     ] as const
     const footer = ActionBar(h, {
@@ -131,6 +153,7 @@ export const Controls = Html.component({
             icon: Icon(h, { glyph: undo, decorative: true }),
           }),
           IconButton(h, {
+            id: "reminder-redo",
             label: "Redo changes",
             intent: "quiet",
             onPress: Edit.Redo(),
@@ -140,10 +163,11 @@ export const Controls = Html.component({
         ),
       }),
       primary: Button(h, {
+        id: "reminder-save",
         label: dirty ? "Save changes" : "Saved",
         ...(!dirty && { icon: Icon(h, { glyph: check, decorative: true, size: "sm" }) }),
         onPress: Edit.Save(),
-        disabled: !dirty || !valid(draft),
+        disabled: !dirty,
       }),
     })
     return Screen(

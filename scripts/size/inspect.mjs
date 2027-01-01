@@ -16,12 +16,12 @@ const localTools =
 
 // Resolve through the consumer. This works for both workspace links and tarballs
 // and rejects a second copy of Effect elsewhere in the dependency tree.
-function identify(appRoot, violations, example) {
+function identify(appRoot, violations, example, requireRuntime) {
   const root = realpathSync(appRoot)
   const require = createRequire(join(root, "package.json"))
   const dist = (name) =>
     dirname(require.resolve(`${name}/package.json`)).replaceAll("\\", "/") + "/dist/"
-  const effect = dist("effect")
+  const effect = requireRuntime || example ? dist("effect") : undefined
   const core = dist("@flick/core")
   const ui = example ? dist("@flick/example-ui") : undefined
   const fonts = example ? join(root, "../fonts/").replaceAll("\\", "/") : undefined
@@ -32,7 +32,7 @@ function identify(appRoot, violations, example) {
       violations.add(file)
       return file
     }
-    if (file.startsWith(effect)) {
+    if (effect && file.startsWith(effect)) {
       const name = "effect/dist/" + file.slice(effect.length)
       if (effectTools.test(name.split("?")[0])) violations.add(name)
       return name
@@ -62,7 +62,7 @@ export function inspectBundle(result, appRoot, { requireRuntime = true, example 
   const output = [result].flat().flatMap((bundle) => bundle.output)
   const emitted = new Set(output.map((file) => file.fileName))
   const violations = new Set()
-  const identifyModule = identify(appRoot, violations, example)
+  const identifyModule = identify(appRoot, violations, example, requireRuntime)
   const modules = new Set()
   const js = { bytes: 0, gzip: 0 }
   const css = { bytes: 0, gzip: 0 }

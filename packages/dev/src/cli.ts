@@ -5,22 +5,25 @@ import { filesFor } from "./files.js"
 import { themeFile } from "./generate.js"
 import type { CaptureOptions, Diagnostic, Project } from "./types.js"
 
-const help = `Flick · Effect UI 4.2.1
+const help = `Flick · Local UI checks and previews
 
   init            Create project settings and locale defaults.
+  brief [intent]  Start from approved layouts, states and project rules.
   find <intent>   Find a project component or icon.
   inspect <name>  Show the import, props and example.
   mock <name>     Add a case. Use --from src/Profile.ts for an existing screen.
   check [paths]   Check UI and copy. Add --changed or --strict.
   theme           Generate locale defaults and optional tokens. Check with --check.
-  dev             Browse local previews. Set --port to choose a port.
+  dev             Browse local previews. Use --case Profile/default or --port.
   render [cases]  Save PNGs to .flick or --output. Omit cases for all.
   verify [cases]  Inspect previews without writing images.
 
+  --renderer dom  Choose dom or effect for a mock. Defaults to your project.
   --root <dir>    Project directory. Paths are relative to this directory.
   --json          Machine-readable output.
   --width 1200    Viewport width. Set height with --height 760.
   --mode light    light | dark | system
+  --mobile        Emulate touch and a mobile viewport at the selected size.
   --locale fr-CA  Language during init or capture. Set --currency CAD at init.
   --text-scale 2  Enlarge text on capture (1–3). Use --motion for animation.
   --timeout 15000 Readiness deadline in ms. Set --browser for Chrome.
@@ -81,12 +84,13 @@ const bool = { type: "boolean" } as const
 const str = { type: "string" } as const
 const flags = {
   init: ["locale", "currency"],
+  brief: [],
   find: [],
   inspect: [],
-  mock: ["dir", "from"],
+  mock: ["dir", "from", "renderer"],
   check: ["changed", "strict"],
   theme: ["check", "force"],
-  dev: ["port"],
+  dev: ["port", "case"],
   render: [
     "output",
     "width",
@@ -94,6 +98,7 @@ const flags = {
     "mode",
     "locale",
     "motion",
+    "mobile",
     "text-scale",
     "timeout",
     "browser",
@@ -107,6 +112,7 @@ const flags = {
     "mode",
     "locale",
     "motion",
+    "mobile",
     "timeout",
     "browser",
     "strict",
@@ -130,6 +136,8 @@ async function main() {
       force: bool,
       dir: str,
       from: str,
+      renderer: str,
+      case: str,
       output: str,
       width: str,
       height: str,
@@ -138,6 +146,7 @@ async function main() {
       currency: str,
       "text-scale": str,
       motion: bool,
+      mobile: bool,
       timeout: str,
       browser: str,
       port: str,
@@ -172,8 +181,15 @@ async function main() {
   const project = loadProject(root)
   if (command === "mock" && name) {
     const { createMock } = await import("./scaffold.js")
-    const result = createMock(project, name, v.dir, v.from)
+    if (v.renderer !== undefined && v.renderer !== "dom" && v.renderer !== "effect")
+      throw new Error("Use --renderer dom or effect.")
+    const result = createMock(project, name, v.dir, v.from, v.renderer)
     return print(result, result.id + " · " + result.file)
+  }
+  if (command === "brief") {
+    const { brief, formatBrief } = await import("./brief.js")
+    const result = brief(project, paths.join(" ").trim())
+    return print(result, formatBrief(result))
   }
   if (command === "find" || command === "inspect") {
     const registry = await import("./registry.js")
@@ -184,6 +200,7 @@ async function main() {
         entry.replaces && "Project choice for " + entry.replaces + " · " + entry.file,
         "import { " + entry.name + ' } from "' + entry.from + '"',
         entry.props,
+        entry.alternatives?.length && "Use instead of " + entry.alternatives.join(", "),
         entry.example,
         ...(entry.constraints ?? []),
         entry.preview && "Preview · " + entry.preview,
@@ -211,18 +228,44 @@ async function main() {
   const policy = overrides(project)
   if (command === "check") {
     const { files, scope } = await filesFor(project, paths, v.changed)
-    const diagnostics = files.length ? await (await import("./guard.js")).check(project, files) : []
-    const summary = files.length
-      ? files.length +
-        " file" +
-        (files.length === 1 ? "" : "s") +
-        " · " +
-        diagnostics.length +
-        " findings"
-      : "No changed sources."
+    const { diagnostics, coverage } = await (await import("./guard.js")).analyze(project, files)
+    const { syntax, code, css, copy, skipped, catalog } = coverage
+    const checked = code + css + copy
+    if (skipped.length && (!checked || v.strict)) process.exitCode = 1
     const lines = report(diagnostics, !!v.strict)
+    for (const { file, reason } of skipped) lines.push(file + " · Skipped · " + reason)
+    if (code) {
+      const ui = syntax.jsx + syntax.builders + syntax.dom + syntax.components
+      lines.push(
+        ui
+          ? [
+              syntax.jsx && syntax.jsx + " JSX",
+              syntax.builders && syntax.builders + " builders",
+              syntax.dom && syntax.dom + " DOM",
+              syntax.components && syntax.components + " registered uses",
+              syntax.unknown && syntax.unknown + " unregistered JSX components",
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : "No UI syntax recognized. Use a preview for runtime views.",
+      )
+      if (syntax.opaque)
+        lines.push("Use a preview for dynamic props or HTML fragments · " + syntax.opaque)
+      if (!catalog) lines.push("No registered components. Project reuse checks are limited.")
+    }
+    const summary =
+      files.length && !checked
+        ? "No supported sources were checked."
+        : files.length
+          ? checked +
+            "/" +
+            files.length +
+            " files checked · static only · " +
+            diagnostics.length +
+            " findings"
+          : "No changed sources."
     return print(
-      { scope, files: files.length, policy, diagnostics },
+      { scope, files: files.length, coverage, policy, diagnostics },
       [...policy, ...lines, summary].join("\n"),
     )
   }
@@ -245,6 +288,7 @@ async function main() {
     mode,
     locale: language(v.locale ?? project.locale.default, "--locale"),
     reducedMotion: !v.motion,
+    mobile: !!v.mobile,
     timeout: integer("timeout", v.timeout, 15_000, 100, 120_000),
     signal: abort.signal,
     force: !!v.force,
@@ -253,7 +297,12 @@ async function main() {
     ...(command === "render" ? { output } : {}),
   }
   const port = integer("port", v.port, 0, 1, 65535)
-  const { serve } = await import("./preview.js")
+  if (v.case !== undefined && !v.case.trim()) throw new Error("Choose a named case.")
+  const { serve } = await import("./preview.js").catch((error: unknown) => {
+    if (error instanceof Error && /Cannot find package ['"]vite['"]/.test(error.message))
+      throw new Error("Install Vite in this project to run previews.")
+    throw error
+  })
   const serverOptions = { port, hmr: command === "dev" }
   const server = await serve(project, serverOptions)
   const stop = () => abort.abort()
@@ -261,7 +310,9 @@ async function main() {
   process.once("SIGTERM", stop)
   try {
     if (command === "dev") {
-      print({ url: server.url }, server.url)
+      const link = new URL(server.url)
+      if (v.case) link.searchParams.set("case", v.case)
+      print({ url: link.href }, link.href)
       await new Promise<void>((done) =>
         abort.signal.addEventListener("abort", () => done(), { once: true }),
       )
@@ -269,6 +320,7 @@ async function main() {
     }
     const { capture } = await import("./capture.js")
     const results = await capture(project, server, options)
+    if (v.strict && results.some((r) => r.coverage.skipped.length)) process.exitCode = 1
     const lines = results.flatMap((result) => [
       result.id +
         " · " +
@@ -279,6 +331,19 @@ async function main() {
         result.elapsedMs +
         " ms" +
         (result.output ? " · " + result.output : ""),
+      (result.mobile ? "  Mobile emulation" : "  Desktop") +
+        " · mounted state · " +
+        result.coverage.controls +
+        " controls · " +
+        result.coverage.fields +
+        " fields (" +
+        result.coverage.validationDeclared +
+        " validation signals, " +
+        result.coverage.validationOptional +
+        " optional) · " +
+        result.coverage.checks +
+        " design checks",
+      ...result.coverage.skipped.map((reason) => "  Skipped · " + reason),
       ...report(result.diagnostics, !!v.strict),
     ])
     print({ results, policy }, [...policy, ...lines].join("\n"))

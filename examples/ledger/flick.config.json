@@ -87,7 +87,8 @@
       "example": "LedgerPanel(h, {}, Heading(h, { level: 2, text: \"Transfer details\" }))",
       "related": ["Facts", "Identity", "ActionBar"],
       "platforms": ["web"],
-      "preview": "Ledger/default"
+      "preview": "Ledger/default",
+      "alternatives": ["PaymentPanel", "TransferTile"]
     },
     {
       "name": "TransferAmount",
@@ -99,7 +100,123 @@
       "example": "TransferAmount(h, { cents: 128000 })",
       "related": ["Money", "Metric"],
       "platforms": ["web"],
-      "preview": "Ledger/default"
+      "preview": "Ledger/default",
+      "file": "src/transfer.ts"
     }
-  ]
+  ],
+  "design": {
+    "guidance": [
+      "Use one clear heading. Add a second line only for a consequence or next step.",
+      "Use LedgerPanel for details. Keep actions in its footer."
+    ],
+    "patterns": [
+      {
+        "name": "Transfer details",
+        "preview": "Ledger/default",
+        "file": "src/app.ts",
+        "states": ["Ledger/long", "Ledger/filtered"],
+        "keywords": ["payments", "transfer", "detail panel", "approval", "card"],
+        "components": ["LedgerPanel", "Identity", "Facts", "TransferAmount", "Badge"],
+        "guidance": [
+          "Align amounts on the right. Keep mobile details with the selected recipient."
+        ],
+        "checks": [
+          {
+            "kind": "require",
+            "selector": ".fl-card-footer button",
+            "hint": "Keep the primary action in the panel footer."
+          }
+        ]
+      },
+      {
+        "name": "Edit an email",
+        "preview": "Controls/editor",
+        "file": "src/catalog-editor.ts",
+        "states": [
+          "Controls/message",
+          "Controls/typing",
+          "Controls/invalid",
+          "Controls/saved",
+          "Controls/undone"
+        ],
+        "keywords": [
+          "invoice",
+          "email",
+          "form",
+          "message",
+          "template",
+          "validation",
+          "edit",
+          "settings"
+        ],
+        "components": ["TextField", "TextArea", "Select", "ActionBar", "Button"],
+        "guidance": [
+          "Use the same inset for both fields. Clear errors on input and confirm saves on the button."
+        ],
+        "checks": [
+          {
+            "kind": "font-size",
+            "selector": ".fl-card-header h1",
+            "min": 1.25,
+            "max": 1.75,
+            "hint": "Use the form title size, 1.25–1.75rem."
+          },
+          {
+            "kind": "align",
+            "within": ".fl-field:has(.fl-required)",
+            "selector": ".fl-label, .fl-required > svg",
+            "ink": true,
+            "tolerance": 2,
+            "hint": "Center required marks on the label ink."
+          },
+          {
+            "kind": "require",
+            "within": ".fl-card-footer",
+            "selector": "#reminder-save",
+            "hint": "Keep Save in the footer."
+          },
+          {
+            "kind": "avoid",
+            "selector": ".fl-card-header p",
+            "hint": "Keep the form header to one title."
+          }
+        ]
+      },
+      {
+        "name": "Filter a table",
+        "preview": "Patterns/balances",
+        "file": "src/catalog-balances.ts",
+        "keywords": ["account", "balance", "list", "search", "filter", "directory"],
+        "components": ["PageHeader", "SearchField", "DataTable", "Checkbox"],
+        "guidance": [
+          "Give labels and amounts consistent columns. Keep the mobile summary to two rows."
+        ]
+      },
+      {
+        "name": "Empty and error states",
+        "preview": "Ledger/empty",
+        "file": "src/app.ts",
+        "states": ["Ledger/loading", "Ledger/failed"],
+        "keywords": ["empty", "error", "loading", "failed"],
+        "components": ["DataView", "EmptyState"],
+        "guidance": ["Hide the empty table. Offer one useful next action."]
+      },
+      {
+        "name": "Confirm an action",
+        "preview": "Ledger/confirm",
+        "file": "src/app.ts",
+        "states": ["Ledger/approved"],
+        "keywords": ["confirmation", "dialog", "submit"],
+        "components": ["ConfirmDialog"],
+        "guidance": ["Repeat the amount and recipient before approval."]
+      },
+      {
+        "name": "Account statement",
+        "preview": "Structure/statement",
+        "file": "src/catalog-statement.ts",
+        "keywords": ["breakdown", "receipt", "subtotal", "statement"],
+        "components": ["Money", "Metric", "Divider", "Label", "Link"]
+      }
+    ]
+  }
 }

@@ -1,10 +1,6 @@
 import type { PreviewGlyph } from "../types.js"
-
-function element<T extends HTMLElement = HTMLElement>(id: string) {
-  const node = document.querySelector<T>("#" + id)
-  if (!node) throw new Error("Missing preview control: " + id)
-  return node
-}
+import { element } from "./shell-dom.js"
+import { review } from "./shell-review.js"
 
 const library = element("library")
 const menu = element("menu")
@@ -37,6 +33,7 @@ for (const control of [size, mode]) {
 }
 
 function setSidebar(show: boolean, focus = true) {
+  if (show) review.dismiss()
   const modal = narrow.matches && show
   if (!narrow.matches) collapsed = !show
   document.body.toggleAttribute("data-collapsed", collapsed)
@@ -83,7 +80,9 @@ function viewport() {
     width + " × " + height + (scale < 1 ? " · " + Math.round(scale * 100) + "%" : "")
 }
 
-new ResizeObserver(viewport).observe(board)
+// Changing the iframe during observer delivery can invalidate a second
+// ResizeObserver inside the app before the browser finishes the same frame.
+new ResizeObserver(() => requestAnimationFrame(viewport)).observe(board)
 viewport()
 
 function frameOptions() {
@@ -126,10 +125,12 @@ locale.onchange = () => {
 }
 
 function mark(state: "loading" | "ready" | "error", message?: string) {
+  if (state === "ready") review.start(current, browser?.review)
+  else review.clear()
   status.dataset.state = state
   status.textContent =
     state === "ready"
-      ? "Ready · " + Math.round(performance.now() - started) + " ms"
+      ? "Loaded · " + Math.round(performance.now() - started) + " ms"
       : state === "error"
         ? "Error"
         : "Loading"
@@ -157,7 +158,7 @@ function split(name: string) {
   }
 }
 
-// The shell stays outside the mounted Effect tree. Draw only a case's own
+// The shell stays outside the mounted preview. Draw only a case's own
 // path data, preserving its optical correction without parsing markup.
 function symbol(glyph: PreviewGlyph, tone?: string) {
   const ns = "http://www.w3.org/2000/svg"
@@ -282,7 +283,8 @@ function connect() {
     const issues = element<HTMLDetailsElement>("issues")
     issues.hidden = !errors.length
     issues.open = !names.length
-    element("issue-count").textContent = errors.length === 1 ? "1 issue" : errors.length + " issues"
+    element("issue-count").textContent =
+      errors.length === 1 ? "1 load error" : errors.length + " load errors"
     element("messages").replaceChildren(
       ...errors.map((message) => {
         const li = document.createElement("li")
@@ -312,6 +314,21 @@ function connect() {
 }
 
 frame.onload = () => {
+  frame.contentWindow?.addEventListener("pagehide", review.clear, { once: true })
+  frame.contentWindow?.addEventListener("pointerdown", review.dismiss, true)
+  frame.contentWindow?.addEventListener("keydown", (event) => {
+    if (
+      event.isComposing ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.metaKey ||
+      event.ctrlKey
+    )
+      return
+    const target = frame.contentDocument?.activeElement
+    if (target?.closest("input,textarea,select,[contenteditable]")) return
+    if (event.shiftKey && event.key === "I") review.keydown(event)
+  })
   frame.contentWindow?.addEventListener("flickchange", connect)
   connect()
 }
@@ -346,6 +363,7 @@ document.addEventListener("keydown", (event) => {
     }
     return
   }
+  if (review.keydown(event)) return
   if (event.key === "/") {
     event.preventDefault()
     if (narrow.matches || collapsed) setSidebar(true)

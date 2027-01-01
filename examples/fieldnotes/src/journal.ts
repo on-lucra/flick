@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Struct } from "effect"
 
 const Draft = Schema.Struct({
   title: Schema.String,
@@ -6,6 +6,7 @@ const Draft = Schema.Struct({
   place: Schema.String,
   note: Schema.String,
 })
+export const DraftField = Schema.Literals(Struct.keys(Draft.fields))
 
 const Entry = Schema.Struct({
   ...Draft.fields,
@@ -21,7 +22,7 @@ export const Journal = Schema.Struct({
   savedOnly: Schema.Boolean,
   open: Schema.NullOr(Schema.Union([Schema.Number, Schema.Literal("new")])),
   draft: Draft,
-  attempted: Schema.Boolean,
+  invalid: Schema.Array(DraftField),
 })
 export type Journal = typeof Journal.Type
 
@@ -30,7 +31,7 @@ export const journal: Journal = {
   savedOnly: false,
   open: null,
   draft: { title: "", date: "", place: "", note: "" },
-  attempted: false,
+  invalid: [],
   entries: [
     {
       id: 6,

@@ -1,7 +1,8 @@
 import { lstatSync, readFileSync, realpathSync } from "node:fs"
 import { createRequire } from "node:module"
 import { join } from "node:path"
-import { assertComponentNames } from "./registry.js"
+import { assertComponentNames, inspect } from "./registry.js"
+import { validateDesignRules } from "./design-rules.js"
 import { matchesSource } from "./policy.js"
 import { localFile } from "./files.js"
 import { compileTheme, type Theme } from "@flick/core/theme"
@@ -10,6 +11,8 @@ import {
   ruleIds,
   type Budgets,
   type CopyPolicy,
+  type Design,
+  type DesignPattern,
   type Entry,
   type Exception,
   type Project,
@@ -17,14 +20,17 @@ import {
 
 export const defaultSources = [
   "src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,css}",
-  "mocks/**/*.{ts,tsx,css}",
+  "mocks/**/*.{js,jsx,ts,tsx,css}",
   "mocks/locales/**/*.json",
   "{locales,i18n,translations,messages,copy}/**/*.json",
   "src/{locales,i18n,translations,messages,copy}/**/*.json",
   "{messages,copy}.json",
   "README.md",
 ]
-export const defaultPreviews = ["src/**/*.preview.ts", "mocks/**/*.preview.ts"]
+export const defaultPreviews = [
+  "src/**/*.preview.{ts,tsx,js,jsx}",
+  "mocks/**/*.preview.{ts,tsx,js,jsx}",
+]
 
 type Dictionary = Record<string, unknown>
 function object(value: unknown, path: string, keys?: readonly string[]): Dictionary {
@@ -123,7 +129,7 @@ const metadata = [
   "preview",
   "file",
 ]
-const componentKeys = [...metadata, "role", "classes", "replaces"]
+const componentKeys = [...metadata, "role", "classes", "replaces", "alternatives"]
 
 function entries(raw: Dictionary, prefix = ""): Entry[] {
   const result: Entry[] = []
@@ -139,7 +145,14 @@ function entries(raw: Dictionary, prefix = ""): Entry[] {
       for (const field of ["purpose", "example", "props", "preview", "role", "replaces"])
         if (obj[field] !== undefined) required(obj[field], at + "." + field)
       if (obj.file !== undefined) sourcePath(required(obj.file, at + ".file"), at + ".file", true)
-      for (const field of ["keywords", "constraints", "related", "platforms", "classes"])
+      for (const field of [
+        "keywords",
+        "constraints",
+        "related",
+        "platforms",
+        "classes",
+        "alternatives",
+      ])
         if (obj[field] !== undefined) strings(obj[field], at + "." + field)
       result.push({
         purpose: "",
@@ -254,6 +267,67 @@ function settings(value: unknown, copy: CopyPolicy): Project["locale"] {
   }
 }
 
+function designSettings(raw: unknown, project: Project): Design {
+  const data = object(raw, "design", ["guidance", "patterns", "checks"])
+  function text(value: unknown, path: string) {
+    const result = required(value, path)
+    if (result !== result.trim() || /[\p{Cc}\p{Bidi_Control}\p{Zl}\p{Zp}]/u.test(result))
+      throw new Error("Use plain text in " + path + ".")
+    return result
+  }
+  function lines(value: unknown, path: string) {
+    const result = list(value, path).map((item, i) => text(item, path + "[" + i + "]"))
+    if (new Set(result).size !== result.length) throw new Error("Duplicate value in " + path + ".")
+    return result
+  }
+  const result: Design = {}
+  if (data.guidance !== undefined) result.guidance = lines(data.guidance, "design.guidance")
+  if (data.checks !== undefined) result.checks = validateDesignRules(data.checks, "design.checks")
+  const seen = new Set<string>()
+  if (data.patterns !== undefined)
+    result.patterns = list(data.patterns, "design.patterns").map((value, i) => {
+      const path = "design.patterns[" + i + "]"
+      const pattern = object(value, path, [
+        "name",
+        "file",
+        "preview",
+        "states",
+        "keywords",
+        "guidance",
+        "checks",
+        "components",
+      ])
+      const name = text(pattern.name, path + ".name")
+      if (seen.has(name.toLowerCase())) throw new Error("Duplicate design pattern " + name + ".")
+      seen.add(name.toLowerCase())
+      const entry: DesignPattern = { name, preview: text(pattern.preview, path + ".preview") }
+      if (pattern.file !== undefined)
+        entry.file = sourcePath(text(pattern.file, path + ".file"), path + ".file", true)
+      for (const key of ["states", "keywords", "guidance", "components"] as const) {
+        if (pattern[key] !== undefined) entry[key] = lines(pattern[key], path + "." + key)
+      }
+      if (entry.states?.includes(entry.preview))
+        throw new Error("Remove the main preview from " + path + ".states.")
+      if (entry.components) {
+        // Normalize role names to this project's chosen owners, never the hidden base.
+        entry.components = [
+          ...new Set(
+            entry.components.map((ref) => {
+              const part = inspect(project, ref)
+              if (part.kind === "icon" || ref.includes("#"))
+                throw new Error("Use a component name or role in " + path + ".components.")
+              return part.name
+            }),
+          ),
+        ]
+      }
+      if (pattern.checks !== undefined)
+        entry.checks = validateDesignRules(pattern.checks, path + ".checks")
+      return entry
+    })
+  return result
+}
+
 export function loadProject(directory: string): Project {
   const root = realpathSync(directory)
   const file = join(root, "flick.config.json")
@@ -262,6 +336,7 @@ export function loadProject(directory: string): Project {
     "theme",
     "sources",
     "previews",
+    "design",
     "allowStyles",
     "catalog",
     "components",
@@ -311,7 +386,17 @@ export function loadProject(directory: string): Project {
     copy: { ...copy, locale: locale.default },
     locale,
   }
-  for (const { name, file } of components) {
+  if (config.design !== undefined) {
+    project.design = designSettings(config.design, project)
+    // Shared catalogs do not know which screens are available in a consumer.
+    for (const pattern of project.design.patterns ?? []) {
+      for (const name of pattern.components ?? []) {
+        const entry = components.find((c) => c.kind !== "icon" && c.name === name)
+        if (entry) entry.preview ??= pattern.preview
+      }
+    }
+  }
+  for (const { name, file } of [...components, ...(project.design?.patterns ?? [])]) {
     if (!file) continue
     const owner = localFile(root, file)
     if (

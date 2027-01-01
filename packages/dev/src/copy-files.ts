@@ -9,7 +9,7 @@ type Inspect = (text: string, role: CopyRole, line: number, column: number, key?
 
 // A JSON glob may include package manifests, data files or tool configuration.
 const catalog = /(?:^|\/)(?:locales|translations|i18n|messages|copy)(?:\/.+\.json|\.json)$/iu
-function isCatalog(file: string) {
+export function isCatalog(file: string) {
   return (
     catalog.test(file) &&
     !/(?:^|\/)(?:package|tsconfig|[^/]+\.(?:config|schema))\.json$/iu.test(file)

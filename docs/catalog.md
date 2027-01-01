@@ -27,7 +27,7 @@ pnpm exec flick inspect Button
 pnpm exec flick find "plus icon" --json
 ```
 
-`find` ranks names, roles, purpose and keywords. Omit the query to list the catalog. `inspect` returns a single exact match or suggests alternatives.
+`find` ranks names, roles, purpose, alternatives and keywords. Use [`brief`](design.md) to start with a whole layout. Omit the query to list the catalog. `inspect` returns a single exact match or suggests alternatives.
 
 ## Register an export
 
@@ -40,9 +40,12 @@ pnpm exec flick find "plus icon" --json
 | `purpose` and `keywords` | Describe when to use it in the language your team searches for. |
 | `props`, `example` and `constraints` | Describe correct use for readers and coding agents. |
 | `related`, `platforms` and `preview` | Point to related exports, hosts and a preview ID. |
+| `alternatives` | Reserved PascalCase names for competing implementations, such as `PaymentPanel`. |
 | `replaces` | Choose a local wrapper for a registered component. Requires `file`. |
 
 Only `name` and `from` are required for a basic entry. Names are unique within each list, ignoring case. If both lists use `Link` from different modules, `inspect Link` returns the component. Use `inspect '@app/icons#Link'` for the icon. Icon entries use the same descriptive fields. Roles, classes and replacements apply to components.
+
+Use a component’s `preview` for an explicit reference. Otherwise the first [project layout](design.md) listing that component supplies the link. Keep app-specific case IDs in the app. Discovery reports unknown references.
 
 ## Share a catalog
 

@@ -1,9 +1,12 @@
 import { matchesGlob } from "node:path"
 import type { Context, ESTree } from "@oxlint/plugins"
 import { excerpt, inspectCopy } from "../copy.js"
-import type { CopyRole, Project } from "../types.js"
-import { definition, literal, nameOf, properties, resolve, tagOf } from "./ast.js"
-import { attributeRole, builder, customControl, domTag, inputControl } from "./html.js"
+import type { CopyRole, Project, SourceCounts } from "../types.js"
+import { definition, isBuilder, literal, nameOf, properties, resolve, tagOf } from "./ast.js"
+import { copyByRole } from "./catalog.js"
+import { fieldChecks } from "./fields.js"
+import { attributeRole, builder, customControl, domTag, inputControl, inputRole } from "./html.js"
+import { intrinsic, jsxContent, jsxProps } from "./jsx.js"
 import { ownership } from "./ownership.js"
 import { containers, controls, propRole, requiredLabel, roleFor } from "./roles.js"
 import { redundant, structure, type Report } from "./structure.js"
@@ -11,6 +14,7 @@ import { designValue } from "./style.js"
 
 type Arg = ESTree.Argument
 type Call = ESTree.CallExpression
+type Props = ReturnType<typeof properties> & { flags?: ReadonlySet<string> }
 
 function blank(text: string) {
   return !text.replace(/[\p{Cc}\p{Cf}\s]+/gu, "")
@@ -30,10 +34,26 @@ function validLink(href: string) {
 }
 
 export function source(context: Context, project: Project, file: string, report: Report) {
+  const coverage: SourceCounts = {
+    jsx: 0,
+    components: 0,
+    builders: 0,
+    dom: 0,
+    unknown: 0,
+    opaque: 0,
+  }
   const frame = structure(report)
   const allowed = project.allowStyles.some((pattern) => matchesGlob(file, pattern))
   const policy = ownership(context, project, file, report)
   const text = (node: Arg | undefined) => literal(context, node)
+  const checkField = fieldChecks(context, report, () => coverage.opaque++)
+  // DOM properties are often assigned after construction. Inspect the final
+  // static attributes once, even if the element has several local aliases.
+  const created = new Map<Call, { tag: string; fields: Map<string, Arg> }>()
+  function assigned(target: ESTree.Expression, key: string, value: Arg) {
+    const node = resolve(context, target)
+    if (node?.type === "CallExpression") created.get(node)?.fields.set(key.toLowerCase(), value)
+  }
 
   function absent(node: Arg) {
     const value = resolve(context, node)
@@ -145,7 +165,7 @@ export function source(context: Context, project: Project, file: string, report:
       hint: "Use a layout prop or a project stylesheet.",
     })
     if (input?.type === "ObjectExpression") {
-      for (const [property, item] of properties(context, input).fields) design(property, item)
+      for (const [property, item] of properties(context, input).fields) design(property, item, true)
     }
   }
 
@@ -185,7 +205,7 @@ export function source(context: Context, project: Project, file: string, report:
         ? builder(context, icon)
         : icon.type === "MemberExpression"
           ? tagOf(context, icon)
-          : undefined
+          : icon.type === "JSXElement" && intrinsic(icon.openingElement.name)
     if (!raw && text(icon) === undefined && !policy.isIcon(icon)) return
     report(value, {
       severity: "error",
@@ -195,9 +215,15 @@ export function source(context: Context, project: Project, file: string, report:
     })
   }
 
-  function component(node: Call, name: string) {
-    if (name === "Unsafe.style") return escape(node)
-    const { fields, unknown } = properties(context, node.arguments[1])
+  function component(
+    node: Call | ESTree.JSXElement,
+    name: string,
+    props: Props,
+    content?: ReturnType<typeof jsxContent>,
+  ) {
+    const { fields, unknown, flags } = props
+    coverage.components++
+    if (unknown && node.type === "CallExpression") coverage.opaque++
     const get = (key: string) => text(fields.get(key))
     const state = get("state")
     if (name === "Heading" && get("size") === "poster") {
@@ -214,8 +240,14 @@ export function source(context: Context, project: Project, file: string, report:
     const icon = name === "Icon"
     const decorative = icon ? fields.get("decorative") : undefined
     const flag = decorative && resolve(context, decorative)
-    const label = icon && fields.get("label")
-    if (flag?.type === "Literal" && flag.value === true && label && !absent(label))
+    const label = icon && (fields.get("label") ?? fields.get("aria-label"))
+    const hidden = resolve(context, fields.get("aria-hidden"))
+    const decorativeFlag =
+      flags?.has("decorative") ||
+      flags?.has("aria-hidden") ||
+      (hidden?.type === "Literal" && (hidden.value === true || hidden.value === "true")) ||
+      (flag?.type === "Literal" && flag.value === true)
+    if (icon && decorativeFlag && label && !absent(label))
       report(label, {
         severity: "error",
         rule: "invalid-structure",
@@ -226,18 +258,37 @@ export function source(context: Context, project: Project, file: string, report:
       requiredLabel.has(name) ||
       (name === "DataView" && state === "loading") ||
       (icon &&
+        !decorativeFlag &&
         (!decorative || absent(decorative) || (flag?.type === "Literal" && flag.value !== true)))
-    if (labelRequired && (!unknown || !node.arguments[1]) && !fields.has("label"))
+    const childLabel =
+      /^(?:Button|Link|Checkbox|Switch)$/.test(name) &&
+      (fields.has("children") || content?.text || content?.nested || content?.expressions.length)
+    if (
+      labelRequired &&
+      !unknown &&
+      !childLabel &&
+      !fields.has("label") &&
+      !fields.has("aria-label") &&
+      !fields.has("labelledBy") &&
+      !fields.has("aria-labelledby")
+    )
       missing(node, policy.name(name) + " label", icon)
     const title = get("title")
     const main =
       name === "Screen" && (fields.has("as") ? get("as") !== "main" : unknown) ? "section" : name
-    const role = name === "Heading" || name === "PageHeader" ? "heading" : "body"
-    const effective = frame(node, main, role, get("id"), title ?? get("text"))
-    if (containers.has(name)) children(node.arguments.slice(2), "body")
+    const role = copyByRole.get(name) ?? (name === "PageHeader" ? "heading" : "body")
+    const effective = frame(node, main, role, get("id"), title ?? get("text") ?? content?.text)
+    if (!unknown && (name === "TextField" || name === "TextArea" || name === "Select"))
+      checkField(
+        node,
+        name === "TextArea" ? "textarea" : name === "Select" ? "select" : "input",
+        fields,
+        flags,
+      )
 
     for (const [key, value] of fields) {
-      let copyRole = propRole(name, key)
+      let copyRole = propRole(name, key) ?? attributeRole(key, role)
+      if (key === "children") copyRole = effective
       if (name === "Text" && key === "text")
         copyRole = get("role") === "label" ? "label" : effective
       if (name === "DataView" && key === "description" && state === "empty") copyRole = "body"
@@ -247,9 +298,10 @@ export function source(context: Context, project: Project, file: string, report:
       if (copyRole) {
         const content = text(value)
         if (
-          !(icon && flag?.type === "Literal" && flag.value === true) &&
+          !(icon && decorativeFlag) &&
           ((content !== undefined && blank(content)) || (absent(value) && labelRequired)) &&
           (key === "label" ||
+            key === "aria-label" ||
             copyRole === "action" ||
             key === "title" ||
             name === "Label" ||
@@ -265,7 +317,8 @@ export function source(context: Context, project: Project, file: string, report:
           redundant(report, value, content, copyRole)
         copy(value, copyRole, content)
       } else if (key === "href" && name === "Link") link(value)
-      else if (key === "htmlFor" || key === "labelledBy") reference(value)
+      else if (key === "htmlFor" || key === "labelledBy" || key === "aria-labelledby")
+        reference(value)
       else if (key === "style") inline(value, false)
       else if (key === "items" || key === "columns" || key === "options") entries(name, key, value)
       else if (
@@ -276,73 +329,212 @@ export function source(context: Context, project: Project, file: string, report:
       )
         design(key === "size" ? "gap" : key, value, true)
     }
+    return effective
+  }
+
+  function native(node: ESTree.Node, tag: string, control = controls.get(tag)) {
+    const hint = control && policy.suggest(control)
+    if (hint)
+      report(node, {
+        severity: "error",
+        rule: "raw-control",
+        message: "Raw <" + tag + ">.",
+        hint,
+      })
+  }
+
+  function attribute(tag: string, role: CopyRole, key: string, value: Arg) {
+    const copyRole = attributeRole(key, role)
+    if (copyRole) {
+      const content = text(value)
+      if (key === "aria-label" && (absent(value) || (content !== undefined && blank(content))))
+        missing(value, "accessible label")
+      copy(value, copyRole, content)
+    } else if (key === "style") inline(value, false)
+    else if (key === "href" && tag === "a") link(value)
+    else if (key === "class" || key === "className") policy.surface(tag, [value])
+    else if (/^(?:for|htmlFor|aria-labelledby|aria-describedby|aria-controls)$/.test(key))
+      reference(value)
+    else if (/^(?:fill|stroke|color|bgcolor)$/.test(key))
+      design(key === "bgcolor" ? "background" : key, value)
   }
 
   function html(node: Call) {
     const view = builder(context, node, policy.copyClasses)
     if (!view) return
     const { tag, method, id, current, children: items } = view
-    if (view.custom && !controls.has(tag)) {
-      const hint = policy.suggest(customControl(text(view.custom)))
-      if (hint)
-        report(view.custom, {
-          severity: "error",
-          rule: "raw-control",
-          message: "Custom control on <" + tag + ">.",
-          hint,
-        })
-    }
+    if (
+      view.attributes &&
+      (tag === "input" || tag === "form" || tag === "textarea" || tag === "select")
+    )
+      checkField(node, tag, view.attributes)
+    if (view.custom && !controls.has(tag))
+      native(view.custom, tag, customControl(text(view.custom)))
     const role = frame(node, tag, view.role, id, items.length === 1 ? text(items[0]) : undefined)
     if (!view.data && !/^(?:code|pre|style|script|template|svg|path)$/.test(tag))
       children(items, role)
     for (const [name, value] of current) {
-      const copyRole = attributeRole(name, role)
-      if (copyRole) copy(value, copyRole)
-      else if (name === "class") policy.surface(tag, method === "class" ? node.arguments : [value])
-      else if (name === "style") inline(value, method === "style")
-      else if (name === "href" && tag === "a") link(value)
-      else if (/^(?:for|aria-labelledby|aria-describedby|aria-controls)$/.test(name))
-        reference(value)
-      else if (/^(?:fill|stroke|color|bgcolor)$/.test(name))
-        design(name === "bgcolor" ? "background" : name, value)
+      if (method === "class") policy.surface(tag, node.arguments)
+      else if (method === "style") inline(value, true)
+      else attribute(tag, role, name, value)
     }
   }
 
+  function jsx(node: ESTree.JSXElement) {
+    coverage.jsx++
+    const opening = node.openingElement
+    const tag = intrinsic(opening.name)
+    const name = tag ? undefined : policy.jsx(opening.name)
+    const props = jsxProps(context, opening)
+    if (props.unknown || props.fields.has("dangerouslySetInnerHTML")) coverage.opaque++
+    const { fields, flags, unknown } = props
+    const get = (key: string) => text(fields.get(key))
+    const content = jsxContent(context, node)
+    let role: CopyRole
+    if (tag === "button" || name === "Button" || name === "IconButton") {
+      for (const child of node.children)
+        if (child.type === "JSXElement" && intrinsic(child.openingElement.name) === "svg")
+          iconSlot(child)
+    }
+    if (name) role = component(node, name, props, content)
+    else {
+      if (!tag && !policy.isIcon(opening.name)) coverage.unknown++
+      const type = get("type")?.toLowerCase()
+      const explicit = get("role")
+      const custom = /^(?:button|link|checkbox|switch|radio|textbox|combobox)$/.test(explicit ?? "")
+        ? customControl(explicit)
+        : (tag === "div" || tag === "span") && (fields.has("onClick") || fields.has("onclick"))
+          ? "Button"
+          : undefined
+      const control =
+        tag === "input"
+          ? (type || (!fields.has("type") && !unknown)) && inputRole(type)
+          : tag && (controls.get(tag) ?? custom)
+      if (tag && control) native(opening.name, tag, control)
+      const classes = get("className") ?? get("class")
+      const semantic = roleFor(
+        tag ?? "",
+        explicit ?? (custom ? "button" : undefined),
+        classes,
+        policy.copyClasses,
+      )
+      role = frame(node, tag ?? "", semantic, get("id"), content.text)
+      if (!unknown && (tag === "input" || tag === "form" || tag === "textarea" || tag === "select"))
+        checkField(node, tag, fields, flags)
+      else if (
+        !unknown &&
+        tag &&
+        (explicit === "textbox" ||
+          flags.has("contentEditable") ||
+          get("contentEditable") === "true" ||
+          get("contenteditable") === "true")
+      )
+        checkField(node, "textbox", fields, flags)
+      if (
+        !unknown &&
+        tag === "button" &&
+        !content.nested &&
+        !content.expressions.length &&
+        !content.text &&
+        !["aria-label", "aria-labelledby", "title", "children"].some((key) => fields.has(key))
+      )
+        missing(opening.name, "button label")
+      for (const [key, value] of fields) {
+        if (key === "children") copy(value, role)
+        else if (key === "value" && control === "Button") copy(value, "action")
+        else attribute(tag ?? "", role, key, value)
+      }
+    }
+    if (tag && /^(?:code|pre|time|data|style|script|template|svg|path)$/.test(tag)) return
+    if (content.text) copy(node, role, content.text)
+    for (const expression of content.expressions) copy(expression, role)
+  }
+
   return {
+    coverage,
+    finish() {
+      for (const [node, { tag, fields }] of created) {
+        if (tag === "input" && (!fields.has("type") || text(fields.get("type")) !== undefined)) {
+          const role = inputRole(text(fields.get("type"))?.toLowerCase())
+          if (role) native(node, tag, role)
+        }
+        checkField(node, tag, fields)
+      }
+      created.clear()
+    },
+    jsx,
     arrow: policy.arrow,
     returnStatement: policy.returnStatement,
     destructure: policy.destructure,
     member(node: ESTree.MemberExpression) {
       policy.member(node)
       const tag = tagOf(context, node)
+      if (tag) coverage.builders++
       const replacement = tag === "input" ? inputControl(context, node) : tag && controls.get(tag)
-      const hint = replacement && policy.suggest(replacement)
-      if (hint)
-        report(node.property, {
-          severity: "error",
-          rule: "raw-control",
-          message: "Raw <" + tag + ">.",
-          hint,
-        })
+      if (tag && replacement) native(node.property, tag, replacement)
     },
     call(node: Call) {
       const name = policy.imported(node.callee)
-      if (name) return component(node, name)
-      if (
-        node.callee.type === "MemberExpression" &&
-        nameOf(node.callee.property, node.callee.computed) === "setAttribute"
-      ) {
-        const tag = domTag(context, node.callee.object)
-        const role = attributeRole(text(node.arguments[0]) ?? "", roleFor(tag ?? ""))
-        if (tag !== undefined && role && node.arguments[1]) copy(node.arguments[1], role)
-      } else html(node)
+      if (name === "Unsafe.style") return escape(node)
+      if (name) {
+        const first = resolve(context, node.arguments[0])
+        const index =
+          first?.type === "ObjectExpression" ||
+          (node.arguments.length === 1 && first && !isBuilder(context, first))
+            ? 0
+            : 1
+        const input = node.arguments[index]
+        component(
+          node,
+          name,
+          input ? properties(context, input) : { fields: new Map(), unknown: false },
+        )
+        if (containers.has(name)) children(node.arguments.slice(index + 1), "body")
+        return
+      }
+      if (node.callee.type === "MemberExpression") {
+        const method = nameOf(node.callee.property, node.callee.computed)
+        if (method === "insertAdjacentHTML") coverage.opaque++
+        if (method === "setAttribute") {
+          const tag = domTag(context, node.callee.object)
+          const key = text(node.arguments[0])
+          if (tag !== undefined && key && node.arguments[1]) {
+            assigned(node.callee.object, key, node.arguments[1])
+            attribute(tag, roleFor(tag), key.toLowerCase(), node.arguments[1])
+          }
+          return
+        }
+        if (method === "createElement") {
+          const tag = domTag(context, node)?.toLowerCase()
+          if (tag) coverage.dom++
+          if (tag && /^(?:input|select|textarea)$/.test(tag))
+            created.set(node, { tag, fields: new Map() })
+          if (tag && /^(?:button|select|textarea)$/.test(tag)) native(node, tag)
+          return
+        }
+      }
+      html(node)
     },
     assignment(node: ESTree.AssignmentExpression) {
       if (node.operator !== "=" || node.left.type !== "MemberExpression") return
       const key = nameOf(node.left.property, node.left.computed)
-      if (!key || !/^(?:textContent|innerText|placeholder|title)$/.test(key)) return
+      if (key === "innerHTML" || key === "outerHTML") coverage.opaque++
+      if (key && created.size) {
+        const target = node.left.object
+        if (
+          target.type === "MemberExpression" &&
+          nameOf(target.property, target.computed) === "dataset" &&
+          key === "flickValidation"
+        )
+          assigned(target.object, "data-flick-validation", node.right)
+        else assigned(target, key, node.right)
+      }
+      if (!key || !/^(?:textContent|innerText|placeholder|title|className|href|style)$/.test(key))
+        return
       const tag = domTag(context, node.left.object)
-      if (tag !== undefined) copy(node.right, attributeRole(key, roleFor(tag)) ?? roleFor(tag))
+      if (tag === undefined) return
+      if (key === "textContent" || key === "innerText") copy(node.right, roleFor(tag))
+      else attribute(tag, roleFor(tag), key, node.right)
     },
   }
 }

@@ -8,17 +8,20 @@ type Attributes = Map<string, Argument>
 
 function attrs(context: Context, method: string, args: Argument[]) {
   const result: Attributes = new Map()
+  let unknown = false
   if (method === "attrs") {
-    for (const [name, value] of properties(context, args[0]).fields)
-      result.set(name.toLowerCase(), value)
+    const props = properties(context, args[0])
+    unknown = props.unknown
+    for (const [name, value] of props.fields) result.set(name.toLowerCase(), value)
   } else if (method === "attr") {
     const name = literal(context, args[0])
+    unknown = !name
     if (name && args[1]) result.set(name.toLowerCase(), args[1])
   } else if (method === "on" && args[0] && literal(context, args[0]) === "click") {
     result.set(":click", args[0])
   } else if ((method === "style" || method === "id" || method === "class") && args[0])
     result.set(method, args[0])
-  return result
+  return { fields: result, unknown }
 }
 
 /** Only a tag call or .children receives visible child nodes. Never read event arguments. */
@@ -33,7 +36,8 @@ export function builder(
   if (!method) return
   let tag = tagOf(context, callee)
   const direct = !!tag
-  const current = direct ? new Map<string, Argument>() : attrs(context, method, node.arguments)
+  const { fields: current, unknown } = attrs(context, direct ? "" : method, node.arguments)
+  let opaque = unknown
   const all = new Map(current)
   let base = callee.object
   for (let depth = 0; !tag && depth < 32; depth++) {
@@ -43,10 +47,13 @@ export function builder(
     tag = tagOf(context, fn)
     if (!tag && part?.type === "CallExpression") {
       const name = nameOf(fn.property, fn.computed)
-      if (name)
-        for (const [key, value] of attrs(context, name, part.arguments)) {
+      if (name) {
+        const props = attrs(context, name, part.arguments)
+        opaque ||= props.unknown
+        for (const [key, value] of props.fields) {
           if (!all.has(key)) all.set(key, value)
         }
+      }
     }
     base = fn.object
   }
@@ -57,12 +64,13 @@ export function builder(
     : /^(?:div|span)$/.test(tag)
       ? all.get(":click")
       : undefined
+  const complete = node.parent.type !== "MemberExpression" || node.parent.object !== node
   return {
     tag,
     root: base,
     data: tag === "time" || (tag === "data" && !!literal(context, all.get("value"))?.trim()),
-    custom:
-      node.parent.type === "MemberExpression" && node.parent.object === node ? undefined : custom,
+    custom: complete ? custom : undefined,
+    attributes: complete && !opaque ? all : undefined,
     role: roleFor(
       tag,
       role ?? (custom ? "button" : undefined),
@@ -108,7 +116,12 @@ export function domTag(context: Context, target: ESTree.Expression): string | un
   }
   if (owner.callee.type !== "MemberExpression") return
   const receiver = owner.callee.object
-  if (receiver.type !== "Identifier" || receiver.name !== "document") return
+  if (
+    receiver.type !== "Identifier" ||
+    receiver.name !== "document" ||
+    definition(context, receiver)
+  )
+    return
   const name = nameOf(owner.callee.property, owner.callee.computed)
   if (name === "createElement") return literal(context, owner.arguments[0]) ?? ""
   if (name === "querySelector")
@@ -133,15 +146,27 @@ export function customControl(role?: string) {
 export function inputControl(context: Context, root: ESTree.MemberExpression): string | undefined {
   let cursor: ESTree.Expression = root
   let type: string | undefined
+  let dynamic = false
   for (let depth = 0; depth < 32; depth++) {
     const method: ESTree.Node = cursor.parent
     if (method.type !== "MemberExpression" || method.object !== cursor) break
     const call: ESTree.Node = method.parent
     if (call.type !== "CallExpression" || call.callee !== method) break
-    const values = attrs(context, nameOf(method.property, method.computed) ?? "", call.arguments)
-    if (values.has("type")) type = literal(context, values.get("type"))?.toLowerCase()
+    const { fields, unknown } = attrs(
+      context,
+      nameOf(method.property, method.computed) ?? "",
+      call.arguments,
+    )
+    if (fields.has("type")) {
+      type = literal(context, fields.get("type"))?.toLowerCase()
+      dynamic = type === undefined
+    } else if (unknown) dynamic = true
     cursor = call
   }
+  if (!dynamic) return inputRole(type)
+}
+
+export function inputRole(type?: string): string | undefined {
   switch (type) {
     case "checkbox":
       return "Checkbox"

@@ -8,7 +8,7 @@ import { apps as examples } from "./scope.mjs"
 
 const selected = [...new Set(process.argv.slice(2))]
 if (selected.some((name) => !examples.includes(name))) {
-  throw new Error("Use node scripts/size.mjs [ledger] [fieldnotes] [hello]")
+  throw new Error("Use node scripts/size.mjs [ledger] [fieldnotes] [hello] [plain]")
 }
 const root = resolve(import.meta.dirname, "..")
 const output = join(root, ".flick", "size.json")
@@ -18,6 +18,7 @@ const limits = {
   moneyGzipInclusive: 1536,
   localeGzipInclusive: 3072,
   iconGzipInclusive: 1024,
+  validationGzipInclusive: 3072,
   fontBytesInclusive: 100 * 1024,
 }
 const failures = []
@@ -74,9 +75,17 @@ async function measure(app, specifier) {
     build: { write: false, minify: true, cssMinify: true, reportCompressedSize: false },
     plugins: specifier ? [buttonEntry(appRoot, specifier)] : [],
   })
-  const bundle = inspectBundle(result, appRoot, { example: true })
+  const kit = app !== "plain"
+  const bundle = inspectBundle(result, appRoot, { example: kit, requireRuntime: kit })
   const name = specifier ?? app
   for (const id of bundle.violations) failures.push(`${name} includes ${id}`)
+  if (!kit) {
+    if (!bundle.modules.includes("@flick/core/dist/validation.js"))
+      failures.push("Plain example dropped validation.")
+    if (bundle.modules.some((id) => /^(?:effect|@flick\/example-ui)\//.test(id)))
+      failures.push("Plain example bundles a UI runtime.")
+    return bundle
+  }
   const required = ["effect/dist/ui/html/BrowserHost.js", "effect/dist/ui/kit/Button.js"]
   if (specifier === "effect/ui/kit/Button") {
     if (bundle.modules.some((id) => id.startsWith("@flick/"))) {
@@ -118,7 +127,7 @@ async function standaloneEntry(app, name, code, exports) {
   })
   const bundle = inspectBundle(result, appRoot, {
     requireRuntime: false,
-    example: name !== "locale",
+    example: name === "icon" || name === "money",
   })
   const retained = [result]
     .flat()
@@ -135,7 +144,7 @@ async function standaloneEntry(app, name, code, exports) {
   return bundle
 }
 
-const consumer = selected[0] ?? examples[0]
+const consumer = selected.find((name) => name !== "plain") ?? examples[0]
 const kit = await measure(consumer, "effect/ui/kit/Button")
 const main = await measure(consumer, "@flick/example-ui")
 const subpath = await measure(consumer, "@flick/example-ui/button")
@@ -187,11 +196,20 @@ const icon = await standaloneEntry(
   ["Icon", "arrowRight"],
 )
 console.log("Icon and one arrow · " + icon.js.gzip + " B gzip")
+const validation = await standaloneEntry(
+  "plain",
+  "validation",
+  'export { attachValidation } from "@flick/core/validation"',
+  ["attachValidation"],
+)
+console.log("Optional form validation · " + validation.js.gzip + " B gzip")
 const apps = {}
 for (const app of selected.length ? selected : examples) {
   const bundle = await measure(app)
   const fonts = bundle.files.filter((file) => /\.woff2?$/u.test(file.name))
-  if (fonts.length !== 1 || fonts.some((file) => file.bytes > limits.fontBytesInclusive))
+  if (app === "plain") {
+    if (fonts.length) failures.push("Plain example should use system fonts.")
+  } else if (fonts.length !== 1 || fonts.some((file) => file.bytes > limits.fontBytesInclusive))
     failures.push(app + " should use one local font under 100 KiB.")
   apps[app] = bundle
   console.log(
@@ -211,6 +229,7 @@ const report = {
   button: { consumer, kit, main, subpath },
   money,
   locale,
+  validation,
   icon,
   apps,
   failures,

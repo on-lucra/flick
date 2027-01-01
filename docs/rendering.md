@@ -4,7 +4,7 @@ Use installed Chrome or Chromium with a trusted [preview](previews.md). From the
 
 ```sh
 cd examples/ledger
-pnpm exec flick render Ledger/default --width 390 --height 844 --mode dark
+pnpm exec flick render Ledger/default --mobile --width 390 --height 844 --mode dark
 pnpm exec flick render Ledger/empty Ledger/failed --output .flick/states
 pnpm exec flick verify --strict --json
 ```
@@ -15,6 +15,7 @@ pnpm exec flick verify --strict --json
 | --------------------- | ------------------------------------------------------------------------ |
 | `--output`            | One case uses `.flick/Ledger-default.png`. Batches use `.flick/renders/` |
 | `--width`, `--height` | 1200 × 760 CSS pixels at 1×                                              |
+| `--mobile` | Emulate touch and mobile viewport behavior. Set dimensions separately. |
 | `--mode`, `--locale`  | Light and the project language, falling back to English                  |
 | `--text-scale`        | 1×. Use 2 for 200% root text size without changing viewport width        |
 | `--motion`            | Motion stays reduced unless enabled                                      |
@@ -22,6 +23,12 @@ pnpm exec flick verify --strict --json
 | `--browser`           | Discover Chrome or Chromium locally                                      |
 
 Choose a project-relative PNG path for one case or a directory for several. Replacing images outside `.flick/` requires `--force`. Symlinks, dependency folders and version-control directories are rejected.
+
+## Coverage
+
+Each result includes the source preview, viewport, mobile emulation flag, DOM and control counts, [field validation signals](validation.md), project check count and skipped measurements. Inspect `coverage.skipped` in JSON. A placeholder mock, a canvas, an open shadow root, content outside the root or an unmeasurable alignment can limit review.
+
+A result covers one mounted state. Use explicit previews for empty, loading, error, editing and success. A mobile viewport in Chrome does not establish behavior on a physical phone. [Live review](previews.md#live-review) observes editing as it happens.
 
 ## Invoice comparison
 
@@ -61,7 +68,7 @@ Locate issues by preview file, case key and DOM selector. JSON uses zero for lin
 - Chrome supplies accessible names and disabled state. Flick checks duplicate IDs, broken references, placeholder-only fields and conflicting states. Small standalone targets below 24 × 24 px earn a warning.
 - [Copy limits](copy.md) apply to rendered phrases, including dynamic and accessible labels. Amounts and dates in semantic data and time elements are excluded. JSON length errors include the role, count, budget and a short excerpt.
 
-Exit **1** means findings blocked the command. Warnings block with `--strict`. Exit **2** means capture or setup failed. Review keyboard behavior, motion, reading order and assistive technology separately.
+Exit **1** means findings blocked the command. Warnings and skipped checks block with `--strict`. Exit **2** means capture or setup failed. Review keyboard behavior, motion, reading order and assistive technology separately.
 
 ## Isolation
 

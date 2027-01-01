@@ -72,3 +72,7 @@ pnpm exec flick render Profile/default --critique
 ```
 
 [Source rules](docs/guard.md) · [Live previews](docs/previews.md) · [Rendered checks](docs/rendering.md) · [Forms](docs/validation.md) · [Typography](docs/theming.md) · [Icons](docs/icons.md) · [Copy](docs/copy.md) · [Languages and money](docs/locale.md) · [Verification](docs/DELIVERY.md) · [Artwork](docs/ART.md)
+
+## License
+
+Flick’s code uses the [MIT License](LICENSE). The Allo example font retains its [SIL Open Font License](examples/fonts/OFL.txt). The [Relative Design icons](docs/ART.md#workbench-icons) are excluded from the MIT grant.

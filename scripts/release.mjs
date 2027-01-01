@@ -62,7 +62,7 @@ function verifyContents(name, directory, paths) {
     "./dist/preview/relative.svg",
   ])
   for (const path of paths) {
-    if (path === "./README.md" || path === "./package.json") continue
+    if (path === "./README.md" || path === "./package.json" || path === "./LICENSE") continue
     const allowed =
       name === "core"
         ? core.test(path)
@@ -142,6 +142,10 @@ function install(app, packages, renderer) {
     throw new Error("Expected Effect " + effect + " in the consuming app.")
   for (const name of ["@flick/core", "@flick/dev"]) {
     const path = local.resolve(name + "/package.json")
+    // pnpm can include the workspace license without listing it in pack --json.
+    const license = read(join(app, "node_modules", name, "LICENSE"))
+    if (json(path).license !== "MIT" || license !== read(join(root, "LICENSE")))
+      throw new Error(`Expected the workspace MIT license in ${name}.`)
     if (read(path).includes('"workspace:')) throw new Error(`Unresolved workspace link in ${name}.`)
     if (
       dinner &&

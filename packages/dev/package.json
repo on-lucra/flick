@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Design rules, copy checks and previews for Flick",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/on-lucra/flick.git"

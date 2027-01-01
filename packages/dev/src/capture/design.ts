@@ -1,4 +1,5 @@
 import type { DesignRule } from "../design-rules.js"
+import type { inkReader } from "./ink.js"
 import type { Finding } from "./dom.js"
 
 // Shared by the workbench and Chrome's private pipe. Keep all runtime helpers inside.
@@ -6,12 +7,12 @@ export function inspectDesign(
   root: HTMLElement,
   selector: (node: Element) => string,
   rules: readonly DesignRule[],
+  ink: ReturnType<typeof inkReader>,
   ignored: readonly { file: string; rule: string }[] = [],
 ) {
   const findings: Finding[] = []
   const skipped = new Set<string>()
   const doc = root.ownerDocument
-  let context: CanvasRenderingContext2D | null | undefined
   const pixels = (n: number) => Math.round(n * 100) / 100 + "px"
 
   type Item = { node: Element; box: DOMRect }
@@ -31,62 +32,6 @@ export function inspectDesign(
       line.push(item)
     }
     return result
-  }
-
-  // Use the glyph's own coordinates, including a shifted viewBox. For type,
-  // measure the actual run in its font and direction, never a Latin stand-in.
-  function ink(node: Element, axis: "x" | "y") {
-    if (node instanceof SVGGraphicsElement) {
-      const matrix = node.getScreenCTM()
-      if (!matrix) return
-      let box
-      try {
-        box = node.getBBox()
-      } catch {
-        // An SVG resource without a computed shape has no usable ink bounds.
-        return
-      }
-      if (!box.width && !box.height) return
-      // getScreenCTM can expose SVGMatrix without DOMMatrix.transformPoint.
-      const x = box.x + box.width / 2
-      const y = box.y + box.height / 2
-      return axis === "x"
-        ? matrix.a * x + matrix.c * y + matrix.e
-        : matrix.b * x + matrix.d * y + matrix.f
-    }
-    const runs = Array.from(node.childNodes).filter(
-      (n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim(),
-    )
-    const run = runs[0]
-    if (!run?.textContent || runs.length !== 1) return
-    const range = doc.createRange()
-    range.selectNodeContents(run)
-    const boxes = range.getClientRects()
-    const box = boxes[0]
-    if (!box || boxes.length !== 1 || !box.width || !box.height) return
-    const css = getComputedStyle(node)
-    if (css.writingMode !== "horizontal-tb" || css.textTransform !== "none") return
-    if (context === undefined) context = doc.createElement("canvas").getContext("2d")
-    if (!context) return
-    context.font =
-      css.font || [css.fontStyle, css.fontWeight, css.fontSize, css.fontFamily].join(" ")
-    context.textAlign = "left"
-    context.direction = css.direction === "rtl" ? "rtl" : "ltr"
-    context.letterSpacing = css.letterSpacing === "normal" ? "0px" : css.letterSpacing
-    context.wordSpacing = css.wordSpacing === "normal" ? "0px" : css.wordSpacing
-    const m = context.measureText(run.textContent)
-    const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = m
-    // A transform, unsupported font feature or whitespace collapsing can make
-    // canvas metrics disagree with layout. Do not guess a baseline in that case.
-    if (
-      !Number.isFinite(up + down) ||
-      Math.abs(m.width - box.width) > 1 ||
-      Math.abs(up + down - box.height) > 1
-    )
-      return
-    if (axis === "x") return box.left + (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2
-    const baseline = box.top + (box.height + up - down) / 2
-    return baseline + (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2
   }
 
   function visible(node: Element) {

@@ -118,10 +118,14 @@ function routes(project: Project, entries: string[], live: boolean, effect: bool
         res.setHeader("Cross-Origin-Resource-Policy", "same-origin")
         res.setHeader("X-Content-Type-Options", "nosniff")
         res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
-        if (path === "/__flick/shell.css" || path === "/__flick/wordmark.svg") {
+        if (
+          path === "/__flick/shell.css" ||
+          path === "/__flick/wordmark.svg" ||
+          path === "/__flick/relative.svg"
+        ) {
           const css = path.endsWith(".css")
           res.setHeader("Content-Type", css ? "text/css; charset=utf-8" : "image/svg+xml")
-          void readFile(join(assets, css ? "shell.css" : "wordmark.svg")).then(
+          void readFile(join(assets, path.slice("/__flick/".length))).then(
             (data) => res.end(data),
             next,
           )

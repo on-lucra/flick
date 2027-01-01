@@ -34,7 +34,7 @@ The sidebar groups cases by screen. Fold a group to hide it. Search still finds 
 
 ## Live review
 
-Open the footer report or press **Shift I**. It checks the mounted view after edits and resizes. Select a finding to scroll to the element and highlight it without remounting the screen. The report lists [project guidance](design.md), visible issues and skipped measurements.
+Open **Live review** in the footer or press **Shift I**. The report updates as you edit, scroll or resize. Select a finding or [hierarchy measurement](design.md) to highlight the element. Use the arrow keys to move between rows and Escape to close. Expand **Project notes** for optional guidance.
 
 Try [Studio](../examples/plain/src/studio.preview.ts) with `pnpm plain`. The live inspector can observe field errors during typing. Run [`flick verify`](rendering.md) for Chrome’s accessibility tree. Keep separate cases for states such as invalid, saved and undone.
 

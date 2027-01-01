@@ -1,6 +1,41 @@
-# Start from an approved screen
+# Composition and hierarchy
 
-Ask for a layout before writing UI. From this checkout, try
+Mount a [preview](previews.md) and open **Live review** with **Shift I**. Flick measures the rendered interface locally. An empty `flick.config.json` object works. There is no setup step for layout patterns.
+
+## What looks out of place?
+
+Suppose five rows put the name before the caption. A sixth swaps them. Flick highlights the odd row and shows the order used by its neighbors. It can also spot a label 3px from another field and 35px from its own, even on a screen with no repeated rows.
+
+| Evidence | What Flick flags |
+| --- | --- |
+| Field links and visible label text | A different control sits much closer on the same axis. |
+| Text size, weight and contrast | Supporting copy overpowers the adjacent heading. |
+| Button fills, type and proximity | Two actions in a decision have similar prominence. |
+| Text ink and SVG bounds | An icon drifts from its caption or a count floats above a heading. |
+| Borders and geometry | Two matching frames enclose the same content. |
+| Repeated groups | One group changes the order, inset or gap used by its peers. |
+
+### How comparison works
+
+Flick reads visible roles in layout order, including right-to-left rows. It groups small subtrees and compares adjacent pairs or triples of roles. A change to one caption or an extra trailing action can leave the rest of a row comparable. Padding and gap checks use the complete role sequence.
+
+Within a view, at least three siblings must agree on a comparable structure. A unique variation needs a two-thirds majority behind the alternative. Across a `verify` or `render` batch, the threshold rises to four comparable screens and a three-quarters majority. States sharing a preview file and screen name get one vote together. Conflicting states abstain. Comparisons last for that run only.
+
+Ambiguous wrapping, complex backgrounds and multiline text can prevent individual measurements. Small, deliberate differences can pass. A repeated mistake can look consistent. Treat these [warnings](guard.md) as prompts to inspect the screen. Only an explicit rule can decide a project preference.
+
+## Review the result
+
+```sh
+pnpm flick render Controls/editor --root examples/ledger --critique
+```
+
+Open the PNG and check what draws attention. The review points to the largest type and, when measurable, the button whose fill contrasts most with its backdrop. The ratio compares the button surface to its surroundings. Text legibility needs a separate check.
+
+In the workbench, select a measurement to locate it. The CLI also accepts `verify --critique --json`. These observations never affect the exit status.
+
+## Optional project examples
+
+If your project links examples, search them before writing UI. From this checkout, try
 
 ```sh
 pnpm flick brief "edit an email" --root examples/ledger
@@ -9,7 +44,7 @@ pnpm ledger --case Controls/editor
 
 The [Ledger brief](../examples/ledger/flick.config.json) points to the [editor](../examples/ledger/src/catalog-editor.ts), its fields and its save, undo and error states. A search for the same words in another project uses that project’s settings.
 
-## Save a decision
+### Link an example
 
 Add a `design` section to `flick.config.json`. Start with a [real preview](previews.md) and [registered exports](catalog.md). Keep the file in version control.
 

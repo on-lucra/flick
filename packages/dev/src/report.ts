@@ -1,5 +1,6 @@
 import { excerpt, inspectCopy } from "./copy.js"
 import type { inspectDom } from "./capture/dom.js"
+import { comparePatterns } from "./capture/repetition.js"
 import type { Diagnostic, Project } from "./types.js"
 
 type Policy = Pick<Project, "rules" | "exceptions">
@@ -51,6 +52,7 @@ export function renderedDiagnostics(
     if (result) diagnostics.push(result)
   }
   for (const finding of evidence.findings) add({ ...location, ...finding })
+  comparePatterns(evidence.composition.patterns, (_, finding) => add({ ...location, ...finding }))
   const seen = new Set<string>()
   for (const { text, selector, role, locale } of evidence.phrases) {
     const key = JSON.stringify([selector, role, text.replace(/\s+/gu, " ").trim()])
@@ -66,16 +68,20 @@ export function renderedDiagnostics(
       })
     }
   }
-  // Prefer the actionable project limit when two checks flag the same
-  // heading. Keep a stricter project severity on the general rule intact.
-  const limits = new Map(
-    diagnostics.filter((d) => d.rule === "design-font-size").map((d) => [d.selector, d.severity]),
-  )
+  // Prefer an explicit project limit when both checks found the same
+  // issue. A stricter severity on the automatic rule still takes priority.
+  const preferred = new Map([
+    ["design-font-size", "oversized-heading"],
+    ["design-align", "optical-drift"],
+  ])
+  const limits = new Map<string, string>()
+  for (const d of diagnostics) {
+    const name = preferred.get(d.rule)
+    if (name) limits.set(name + ":" + d.selector, d.severity)
+  }
   if (!limits.size) return diagnostics
-  return diagnostics.filter(
-    (d) =>
-      d.rule !== "oversized-heading" ||
-      !limits.has(d.selector) ||
-      (d.severity === "error" && limits.get(d.selector) !== "error"),
-  )
+  return diagnostics.filter((d) => {
+    const level = limits.get(d.rule + ":" + d.selector)
+    return !level || (d.severity === "error" && level !== "error")
+  })
 }

@@ -18,6 +18,7 @@
     "dist/preview/shell.html",
     "dist/preview/shell.css",
     "dist/preview/wordmark.svg",
+    "dist/preview/relative.svg",
     "dist/templates/Mock.preview.ts.txt",
     "bin",
     "README.md"

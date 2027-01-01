@@ -22,17 +22,13 @@
           title="Hide sidebar · Shift B"
           aria-keyshortcuts="Shift+B"
         >
-          <svg aria-hidden="true" viewBox="0 0 20 20">
-            <rect x="1.7" y="3" width="16.6" height="14" rx="3.3" />
-            <path d="M7 3v14" />
+          <svg class="rd sidebar" aria-hidden="true">
+            <use href="/__flick/relative.svg#sidebar"></use>
           </svg>
         </button>
       </header>
       <label class="search">
-        <svg aria-hidden="true" viewBox="0 0 20 20">
-          <circle cx="8" cy="8" r="5.5" />
-          <path d="m12 12 5 5" />
-        </svg>
+        <svg class="rd" aria-hidden="true"><use href="/__flick/relative.svg#search"></use></svg>
         <input
           id="search"
           type="search"
@@ -52,11 +48,12 @@
       </details>
       <details class="shortcuts">
         <summary>
-          <svg aria-hidden="true" viewBox="0 0 20 20">
-            <rect x="1.5" y="4" width="17" height="12" rx="2" />
-            <path d="M5 8h.2 M8 8h.2 M11 8h.2 M14 8h.2 M6 12h8" />
+          <svg class="rd keyboard" aria-hidden="true">
+            <use href="/__flick/relative.svg#keyboard"></use>
           </svg>
-          Shortcuts
+          Shortcuts<svg class="rd chevron-right" aria-hidden="true">
+            <use href="/__flick/relative.svg#chevron-right"></use>
+          </svg>
         </summary>
         <dl>
           <dt>Find a case</dt>
@@ -90,17 +87,15 @@
           aria-controls="library"
           aria-expanded="false"
         >
-          <svg aria-hidden="true" viewBox="0 0 20 20">
-            <rect x="1.7" y="3" width="16.6" height="14" rx="3.3" />
-            <path d="M7 3v14" />
+          <svg class="rd sidebar" aria-hidden="true">
+            <use href="/__flick/relative.svg#sidebar"></use>
           </svg>
         </button>
         <h2 id="title">Previews</h2>
         <div class="options">
           <label class="picker" title="Viewport · Shift V">
-            <svg aria-hidden="true" viewBox="0 0 20 20">
-              <rect x="1.5" y="3" width="17" height="12" rx="1.5" />
-              <path d="M7 18h6 M10 15v3" />
+            <svg class="rd monitor" aria-hidden="true">
+              <use href="/__flick/relative.svg#monitor"></use>
             </svg>
             <select id="size" aria-label="Viewport" accesskey="v" aria-keyshortcuts="Shift+V">
               <option value="fit">Fit</option>
@@ -108,32 +103,36 @@
               <option value="390x844">Phone</option>
               <option value="768x1024">Tablet</option>
               <option value="1200x760">Laptop</option>
-              <option value="1440x900">Desktop</option>
-            </select>
+              <option value="1440x900">Desktop</option></select
+            ><svg class="rd chevron-right" aria-hidden="true">
+              <use href="/__flick/relative.svg#chevron-right"></use>
+            </svg>
           </label>
           <label class="picker" title="Theme · Shift M">
-            <svg aria-hidden="true" viewBox="0 0 20 20">
-              <circle cx="10" cy="10" r="7.5" />
-              <path d="M10 2.5a7.5 7.5 0 0 0 0 15Z" fill="currentColor" />
+            <svg class="rd palette" aria-hidden="true">
+              <use href="/__flick/relative.svg#palette"></use>
             </svg>
             <select id="mode" aria-label="Theme" accesskey="m" aria-keyshortcuts="Shift+M">
               <option value="system">System</option>
               <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </select>
+              <option value="dark">Dark</option></select
+            ><svg class="rd chevron-right" aria-hidden="true">
+              <use href="/__flick/relative.svg#chevron-right"></use>
+            </svg>
           </label>
           <label class="picker" id="language" title="Language · Shift L" data-languages hidden>
-            <svg aria-hidden="true" viewBox="0 0 20 20">
-              <circle cx="10" cy="10" r="7.5" />
-              <ellipse cx="10" cy="10" rx="3.2" ry="7.5" />
-              <path d="M2.5 10h15" />
+            <svg class="rd globe" aria-hidden="true">
+              <use href="/__flick/relative.svg#globe"></use>
             </svg>
             <select
               id="locale"
               aria-label="Language"
               accesskey="l"
               aria-keyshortcuts="Shift+L"
-            ></select>
+            ></select
+            ><svg class="rd chevron-right" aria-hidden="true">
+              <use href="/__flick/relative.svg#chevron-right"></use>
+            </svg>
           </label>
         </div>
         <button
@@ -145,8 +144,8 @@
           accesskey="r"
           disabled
         >
-          <svg aria-hidden="true" viewBox="0 0 20 20">
-            <path d="M3 3v5h5 M3 8a7.2 7.2 0 1 1 1 6" />
+          <svg class="rd rotate-left" aria-hidden="true">
+            <use href="/__flick/relative.svg#rotate-left"></use>
           </svg>
         </button>
         <a
@@ -156,8 +155,8 @@
           title="Open preview"
           aria-label="Open preview"
         >
-          <svg aria-hidden="true" viewBox="0 0 20 20">
-            <path d="M11 3h6v6 M17 3l-8 8 M7 4H3v13h13v-4" />
+          <svg class="rd external-link" aria-hidden="true">
+            <use href="/__flick/relative.svg#external-link"></use>
           </svg>
         </a>
       </header>
@@ -186,16 +185,31 @@
           title="Live review · Shift I"
           hidden
         >
+          <svg class="rd eye review-mark" aria-hidden="true">
+            <use href="/__flick/relative.svg#eye"></use>
+          </svg>
           <span id="review-count" aria-live="polite" aria-atomic="true"></span>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 10 4-4 4 4" /></svg>
+          <svg class="rd chevron-right" aria-hidden="true">
+            <use href="/__flick/relative.svg#chevron-right"></use>
+          </svg>
         </button>
       </footer>
-      <section id="review" popover="auto" role="dialog" aria-labelledby="review-title">
+      <section
+        id="review"
+        popover="auto"
+        role="dialog"
+        aria-label="Live review"
+        aria-describedby="review-scope"
+        tabindex="-1"
+      >
         <header>
+          <svg class="rd eye review-mark" aria-hidden="true">
+            <use href="/__flick/relative.svg#eye"></use>
+          </svg>
           <h3 id="review-title">Live review</h3>
           <button id="recheck" type="button" aria-label="Recheck this view" title="Recheck">
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M3 3v5h5 M3 8a7.2 7.2 0 1 1 1 6" />
+            <svg class="rd refresh" aria-hidden="true">
+              <use href="/__flick/relative.svg#refresh"></use>
             </svg>
           </button>
           <button
@@ -205,25 +219,39 @@
             aria-label="Close review"
             title="Close · Esc"
           >
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10 M15 5 5 15" /></svg>
+            <svg class="rd cross-circle" aria-hidden="true">
+              <use href="/__flick/relative.svg#cross-circle"></use>
+            </svg>
           </button>
         </header>
         <div class="review-body">
-          <p id="review-note"></p>
+          <p id="review-note" hidden></p>
           <ul id="findings" aria-label="Findings" hidden></ul>
-          <div id="guide" hidden>
-            <h4>Project guidance</h4>
-            <ul></ul>
-          </div>
           <div id="skipped" hidden>
-            <h4>Not checked</h4>
+            <h4>
+              <svg class="rd info-circle" aria-hidden="true">
+                <use href="/__flick/relative.svg#info-circle"></use>
+              </svg>
+              Not checked
+            </h4>
             <ul></ul>
           </div>
-          <p id="review-scope">
-            Checks this view’s layout and copy. Other states and the accessibility tree need
-            separate review.
-          </p>
+          <ul id="critique" aria-label="Visual hierarchy" hidden></ul>
+          <details id="guide" hidden>
+            <summary>
+              <svg class="rd book-open" aria-hidden="true">
+                <use href="/__flick/relative.svg#book-open"></use></svg
+              >Project notes<span id="note-count"></span
+              ><svg class="rd chevron-right" aria-hidden="true">
+                <use href="/__flick/relative.svg#chevron-right"></use>
+              </svg>
+            </summary>
+            <ul></ul>
+          </details>
         </div>
+        <p id="review-scope" hidden>
+          Mounted preview only. Other states and the accessibility tree need separate review.
+        </p>
       </section>
     </main>
   </body>

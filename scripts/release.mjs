@@ -59,6 +59,7 @@ function verifyContents(name, directory, paths) {
     "./dist/preview/shell.html",
     "./dist/preview/shell.css",
     "./dist/preview/wordmark.svg",
+    "./dist/preview/relative.svg",
   ])
   for (const path of paths) {
     if (path === "./README.md" || path === "./package.json") continue

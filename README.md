@@ -15,7 +15,7 @@
   <a href="./docs/distribution.md">Install</a>
 </p>
 
-Flick helps you and your coding agent reuse the right screen, preview changes with local data and catch UI mistakes before review.
+Flick checks your UI as you build it. Preview real screens with local data, spot layout issues and reuse your own components.
 
 ## Catch the rough edges
 
@@ -27,9 +27,9 @@ In [Ledger’s invoice form](examples/ledger/src/catalog-editor.ts), we reduced 
 
 ![The same screen uses live services in the app and local fixtures for previews and checks.](docs/images/flow.png)
 
-1. **Start with a layout.** `flick brief "edit an email"` finds an approved screen, its source, states and components.
-2. **Edit in context.** `flick dev` runs your code with local fixtures. Press `Shift I` and select a finding to locate it.
-3. **Check the result.** `flick check` inspects source. `flick verify` measures the mounted screen in Chrome and reports anything it skipped.
+1. **Preview a screen.** `flick dev` runs your code with local fixtures.
+2. **Inspect the layout.** Press `Shift I` to find a misplaced label, competing buttons or a row that breaks the pattern. Select a finding to highlight it.
+3. **Check the change.** `flick check` inspects source. `flick verify` measures the rendered UI in Chrome.
 
 ## Try it
 
@@ -38,11 +38,10 @@ Use Node 24.10+ and pnpm 10.11.1 in this checkout.
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm check
-pnpm flick brief "edit an email" --root examples/ledger
 pnpm ledger --case Controls/editor
 ```
 
-Clear the subject, then leave the field. Start typing again to clear the error. Press `/` to find another case or `Shift R` to reset.
+Open **Live review** and select **Largest heading**. Clear the subject, then leave the field. Start typing again to clear the error.
 
 | Example | Run | Try |
 | --- | --- | --- |
@@ -54,7 +53,7 @@ Clear the subject, then leave the field. Start typing again to clear the error. 
 
 ## Use your own design system
 
-[Install Flick](docs/distribution.md), register your [components and icons](docs/catalog.md) and link [approved layouts](docs/design.md) in `flick.config.json`. Your app supplies the UI, fonts and styles.
+[Install Flick](docs/distribution.md) and mount a screen. [Composition checks](docs/design.md) work immediately. Your app supplies its own UI, fonts and styles.
 
 ```sh
 pnpm exec flick init
@@ -62,13 +61,14 @@ pnpm exec flick mock Profile --from src/Profile.ts
 pnpm exec flick dev --case Profile/default
 ```
 
-The named `Profile` export can mount your renderer in a DOM element. [Effect UI cases](docs/previews.md#effect-ui) also work.
+The named `Profile` export can mount your renderer in a DOM element. [Effect UI cases](docs/previews.md#effect-ui) also work. An optional [catalog](docs/catalog.md) helps agents find your components.
 
 ### Check a change
 
 ```sh
 pnpm exec flick check --changed --strict
 pnpm exec flick verify Profile/default --mobile --width 390 --height 844 --strict
+pnpm exec flick render Profile/default --critique
 ```
 
 [Source rules](docs/guard.md) · [Live previews](docs/previews.md) · [Rendered checks](docs/rendering.md) · [Forms](docs/validation.md) · [Typography](docs/theming.md) · [Icons](docs/icons.md) · [Copy](docs/copy.md) · [Languages and money](docs/locale.md) · [Verification](docs/DELIVERY.md) · [Artwork](docs/ART.md)

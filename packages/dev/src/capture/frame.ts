@@ -1,6 +1,5 @@
 import { audit } from "../audit.js"
-import { inspectDesign } from "./design.js"
-import { validationIssue } from "../validation.js"
+import { inspectors, type Inspectors } from "./inspectors.js"
 import { forCase } from "../report.js"
 import type { DesignRule } from "../design-rules.js"
 import { catalogFor } from "../guard/catalog.js"
@@ -8,15 +7,22 @@ import { inspectDom, type Hooks } from "./dom.js"
 import type { CaptureOptions, PreviewServer, Project } from "../types.js"
 import type { Chrome } from "./chrome.js"
 
+const inspectorSource =
+  "{" +
+  Object.entries(inspectors)
+    .map(([key, fn]) => JSON.stringify(key) + ":" + fn.toString())
+    .join(",") +
+  "}"
+
 // Runs in this project's frame. The preview host publishes readiness after
 // mounting the selected state, decoding its images, loading fonts and painting.
 async function readFrame(
   inspect: typeof inspectDom,
   hooks: Hooks,
-  validate: typeof validationIssue,
-  design: typeof inspectDesign,
+  tools: Inspectors,
   checks: readonly DesignRule[],
   ignored: ReturnType<typeof forCase>["ignored"],
+  critique: boolean,
 ) {
   while (!window.__flickReady) await new Promise(requestAnimationFrame)
   const status = window.__flickReady
@@ -55,12 +61,7 @@ async function readFrame(
         )
       })
     if (!visible || !root) throw new Error("The selected view is empty.")
-    evidence = inspect(
-      root,
-      hooks,
-      validate,
-      checks.length ? (selector) => design(root, selector, checks, ignored) : undefined,
-    )
+    evidence = inspect(root, hooks, tools, checks, ignored, critique)
   }
   return {
     evidence,
@@ -214,13 +215,13 @@ export async function frame(
         "," +
         JSON.stringify(hooks) +
         "," +
-        validationIssue.toString() +
-        "," +
-        (checks.length ? inspectDesign.toString() : "undefined") +
+        (id ? inspectorSource : "undefined") +
         "," +
         JSON.stringify(checks) +
         "," +
         JSON.stringify(ignored) +
+        "," +
+        (options.critique ? "true" : "false") +
         ")",
       awaitPromise: true,
       returnByValue: true,
@@ -260,6 +261,8 @@ export async function frame(
       width: page.width,
       height: page.height,
       display: page.evidence?.display,
+      patterns: page.evidence?.composition.patterns ?? [],
+      critique: page.evidence?.composition.critique ?? [],
       coverage:
         page.evidence && page.evidence.source
           ? {
@@ -271,6 +274,10 @@ export async function frame(
               validationDeclared: page.evidence.declared,
               validationOptional: page.evidence.optional,
               checks: page.evidence.measuredChecks,
+              composition: {
+                elements: page.evidence.composition.elements,
+                groups: page.evidence.composition.patterns.length,
+              },
               skipped: page.evidence.skipped,
             }
           : undefined,

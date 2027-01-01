@@ -1,5 +1,5 @@
-import type { inspectDesign } from "./design.js"
-import type { validationIssue } from "../validation.js"
+import type { Inspectors } from "./inspectors.js"
+import type { DesignRule } from "../design-rules.js"
 import type { CaptureResult, CopyRole, Diagnostic } from "../types.js"
 
 export type Finding = Pick<Diagnostic, "rule" | "severity" | "message" | "hint"> & {
@@ -19,8 +19,10 @@ export type Control = Omit<Phrase, "text"> & {
 export function inspectDom(
   root: HTMLElement,
   hooks: Hooks,
-  validate: typeof validationIssue,
-  measure?: (select: (node: Element) => string) => ReturnType<typeof inspectDesign>,
+  tools: Inspectors,
+  checks: readonly DesignRule[],
+  ignored: readonly { file: string; rule: string }[],
+  critique: boolean,
 ) {
   const skipped = new Set<string>()
   let fieldCount = 0
@@ -42,6 +44,7 @@ export function inspectDom(
     ids.set(node.id, (ids.get(node.id) ?? 0) + 1)
   const nodes = Array.from(root.querySelectorAll("*"))
   const names = new Map<Element, string>()
+  const positions = new Map<Element, number>()
   function selector(node: Element): string {
     const known = names.get(node)
     if (known) return known
@@ -51,12 +54,13 @@ export function inspectDom(
     if (!parent) return node.localName
     const cls = Array.from(node.classList).find((c) => /^[a-z_][a-z0-9_-]{0,39}$/i.test(c))
     const step = CSS.escape(node.localName) + (cls ? "." + CSS.escape(cls) : "")
-    const index = Array.prototype.indexOf.call(parent.children, node) + 1
-    const path =
-      selector(parent) +
-      " > " +
-      step +
-      (parent.childElementCount > 1 ? ":nth-child(" + index + ")" : "")
+    // Index a list once, even if every row contributes a pattern.
+    if (parent.childElementCount > 1 && !positions.has(node)) {
+      let index = 0
+      for (const child of parent.children) positions.set(child, ++index)
+    }
+    const index = positions.get(node)
+    const path = selector(parent) + " > " + step + (index ? ":nth-child(" + index + ")" : "")
     names.set(node, path)
     return path
   }
@@ -137,7 +141,7 @@ export function inspectDom(
         .join(" ") ||
       (native ? Array.from(node.labels ?? [], (l) => l.textContent ?? "").join(" ") : "")
     const validation = node.dataset.flickValidation
-    const issue = validate({
+    const issue = tools.validationIssue({
       type,
       id: node.id,
       name: node.getAttribute("name") ?? undefined,
@@ -697,6 +701,7 @@ export function inspectDom(
   const inputs =
     "input:not([type=hidden],[type=button],[type=image],[type=submit],[type=reset]),textarea,select,[role=textbox],[role=searchbox]"
   const duplicates = new Set<string>()
+  const painted: Element[] = []
   for (const [index, node] of nodes.entries()) {
     if (node.id && (ids.get(node.id) ?? 0) > 1 && !duplicates.has(node.id)) {
       report(node, "duplicate-id", "Repeated id.", "Give each element a unique id in this view.")
@@ -704,6 +709,12 @@ export function inspectDom(
     }
     associations(node)
     if (!visible(node)) continue
+    if (
+      (node instanceof HTMLElement || node instanceof SVGSVGElement) &&
+      (!modal || modal.contains(node)) &&
+      !node.closest("[inert]")
+    )
+      painted.push(node)
     if (node.shadowRoot) skipped.add("Shadow DOM contents.")
     if (node.matches("iframe,canvas,object,embed")) skipped.add("Embedded or drawn content.")
     if (node.hasAttribute("data-flick-mock"))
@@ -782,12 +793,26 @@ export function inspectDom(
     dir: getComputedStyle(screen).direction,
     ...(money.length ? { money } : {}),
   }
-  const measured = measure?.(selector)
+  const ink = tools.inkReader(root.ownerDocument)
+  const measured = checks.length
+    ? tools.inspectDesign(root, selector, checks, ink, ignored)
+    : undefined
   if (measured) {
     findings.push(...measured.findings)
     for (const reason of measured.skipped) skipped.add(reason)
   }
+  const composition = tools.inspectComposition(
+    root,
+    painted,
+    classes,
+    selector,
+    ink,
+    tools,
+    findings,
+    critique,
+  )
   return {
+    composition,
     measuredChecks: measured?.count ?? 0,
     findings,
     controls,

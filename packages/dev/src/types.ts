@@ -83,6 +83,12 @@ export const ruleIds = [
   "raw-icon",
   "optical-offset",
   "field-consistency",
+  "label-proximity",
+  "inverted-hierarchy",
+  "competing-actions",
+  "optical-drift",
+  "inconsistent-order",
+  "inconsistent-spacing",
   "oversized-heading",
   "unsafe-style",
   "missing-label",
@@ -175,6 +181,7 @@ export interface PreviewServer {
 }
 export interface CaptureOptions extends FrameOptions {
   mobile?: boolean
+  critique?: boolean
   id?: string
   ids?: readonly string[]
   output?: string
@@ -203,6 +210,7 @@ export interface SourceCoverage {
 }
 export interface RenderCoverage {
   source: string
+  composition?: { elements: number; groups: number }
   inspected: number
   controls: number
   fields: number
@@ -212,8 +220,17 @@ export interface RenderCoverage {
   skipped: string[]
   scope: "mounted-state"
 }
+/** Measured points for a visual review. These never change the exit status. */
+export interface VisualCue {
+  selector: string
+  kind: "type" | "fill"
+  label: string
+  value: string
+  hint: string
+}
 export interface CaptureResult {
   mobile?: boolean
+  critique?: readonly VisualCue[]
   coverage: RenderCoverage
   textScale?: number
   money?: readonly { currency: string; digits: number; decimal: string; formatted: string }[]

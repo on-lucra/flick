@@ -1,5 +1,8 @@
 import { withChrome } from "./capture/chrome.js"
 import { frame } from "./capture/frame.js"
+import type { Pattern } from "./capture/patterns.js"
+import { comparePatterns } from "./capture/repetition.js"
+import { governed } from "./report.js"
 import { destinations, save } from "./capture/output.js"
 import type { CaptureOptions, CaptureResult, PreviewServer, Project } from "./types.js"
 
@@ -26,32 +29,64 @@ export async function capture(
     const { ids, files } =
       selected ?? batch((await frame(chrome, project, server, undefined, options)).cases)
     const reports: CaptureResult[] = []
+    const screens = new Map<Pattern, string>()
+    const owners = new Map<Pattern, CaptureResult>()
     for (const id of ids) {
       const start = performance.now()
-      const { width, height, display, png, diagnostics, coverage } = await frame(
-        chrome,
-        project,
-        server,
-        id,
-        options,
-      )
+      const { width, height, display, png, diagnostics, coverage, patterns, critique } =
+        await frame(chrome, project, server, id, options)
       options.signal?.throwIfAborted()
       if (!coverage) throw new Error("No inspected preview found for " + id + ".")
       const output = files.get(id)
       if (output && png) save(project.root, output, png, options)
-      reports.push({
+      const report: CaptureResult = {
         id,
         width,
         height,
         mode: options.mode,
         mobile: !!options.mobile,
         ...display,
+        ...(options.critique ? { critique } : {}),
         coverage,
         ...(options.textScale !== undefined ? { textScale: options.textScale } : {}),
         ...(output ? { output } : {}),
         elapsedMs: Math.round(performance.now() - start),
         diagnostics,
-      })
+      }
+      reports.push(report)
+      if (ids.length > 1) {
+        // Separate states of a single preview must not outvote other screens.
+        const screen = coverage.source + "#" + id.split("/")[0]
+        for (const row of patterns) {
+          if (row.tokens.length < 3) continue
+          screens.set(row, screen)
+          owners.set(row, report)
+        }
+      }
+    }
+    if (new Set(screens.values()).size >= 4) {
+      comparePatterns(
+        [...screens.keys()],
+        (row, finding) => {
+          const report = owners.get(row)
+          if (
+            !report ||
+            report.diagnostics.some(
+              (d) => d.rule === finding.rule && d.selector === finding.selector,
+            )
+          )
+            return
+          const diagnostic = governed(project, {
+            file: report.coverage.source,
+            key: report.id,
+            line: 0,
+            column: 0,
+            ...finding,
+          })
+          if (diagnostic) report.diagnostics.push(diagnostic)
+        },
+        screens,
+      )
     }
     return reports
   })

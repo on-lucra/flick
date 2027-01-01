@@ -16,6 +16,7 @@ pnpm exec flick verify --strict --json
 | `--output`            | One case uses `.flick/Ledger-default.png`. Batches use `.flick/renders/` |
 | `--width`, `--height` | 1200 × 760 CSS pixels at 1×                                              |
 | `--mobile` | Emulate touch and mobile viewport behavior. Set dimensions separately. |
+| `--critique` | Add [visual hierarchy cues](design.md#review-the-result) to the report. Off by default. |
 | `--mode`, `--locale`  | Light and the project language, falling back to English                  |
 | `--text-scale`        | 1×. Use 2 for 200% root text size without changing viewport width        |
 | `--motion`            | Motion stays reduced unless enabled                                      |
@@ -25,6 +26,8 @@ pnpm exec flick verify --strict --json
 Choose a project-relative PNG path for one case or a directory for several. Replacing images outside `.flick/` requires `--force`. Symlinks, dependency folders and version-control directories are rejected.
 
 ## Coverage
+
+`coverage.composition` counts visible elements and candidate layout groups. Only comparable groups contribute to [order and spacing warnings](design.md#how-comparison-works). A batch can reveal differences across screens that a single preview cannot. With `--critique`, the separate `critique` array describes the current viewport.
 
 Each result includes the source preview, viewport, mobile emulation flag, DOM and control counts, [field validation signals](validation.md), project check count and skipped measurements. Inspect `coverage.skipped` in JSON. A placeholder mock, a canvas, an open shadow root, content outside the root or an unmeasurable alignment can limit review.
 

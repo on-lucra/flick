@@ -1,8 +1,7 @@
 import { inspectDom, type Hooks } from "../capture/dom.js"
-import { inspectDesign } from "../capture/design.js"
+import { inspectors } from "../capture/inspectors.js"
 import { forCase, renderedDiagnostics } from "../report.js"
-import { validationIssue } from "../validation.js"
-import type { Diagnostic, Project } from "../types.js"
+import type { Diagnostic, Project, VisualCue } from "../types.js"
 
 export type ReviewConfig = Pick<Project, "design" | "copy" | "rules" | "exceptions"> & {
   hooks: Hooks
@@ -10,6 +9,7 @@ export type ReviewConfig = Pick<Project, "design" | "copy" | "rules" | "exceptio
 export type LiveReport = {
   id: string
   diagnostics: Diagnostic[]
+  critique?: readonly VisualCue[]
   guidance?: string[]
   skipped: string[]
   error?: string
@@ -82,12 +82,7 @@ export function createReview(root: HTMLElement, config: ReviewConfig): LiveRevie
     let report: LiveReport
     try {
       const { guidance, checks, ignored } = forCase(config, id)
-      const evidence = inspectDom(
-        root,
-        config.hooks,
-        validationIssue,
-        checks.length ? (selector) => inspectDesign(root, selector, checks, ignored) : undefined,
-      )
+      const evidence = inspectDom(root, config.hooks, inspectors, checks, ignored, true)
       if (editing && editing === document.activeElement && errorVisible(editing)) early.add(editing)
       if (early.size) {
         const nodes = root.querySelectorAll("*")
@@ -110,7 +105,13 @@ export function createReview(root: HTMLElement, config: ReviewConfig): LiveRevie
       }
       const skipped = evidence.skipped
       if (!evidence.count || !root.getClientRects().length) skipped.push("No visible screen.")
-      report = { id, guidance, skipped, diagnostics: renderedDiagnostics(config, id, evidence) }
+      report = {
+        id,
+        guidance,
+        skipped,
+        critique: evidence.composition.critique,
+        diagnostics: renderedDiagnostics(config, id, evidence),
+      }
     } catch (e) {
       report = {
         id,
@@ -151,6 +152,7 @@ export function createReview(root: HTMLElement, config: ReviewConfig): LiveRevie
     for (const event of ["change", "focusin", "transitionend", "animationend", "load"])
       root.addEventListener(event, schedule, options)
     addEventListener("resize", schedule, options)
+    addEventListener("scroll", schedule, { ...options, passive: true })
     document.fonts.addEventListener("loadingdone", schedule, options)
     const observer = new MutationObserver(schedule)
     observer.observe(root, {

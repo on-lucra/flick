@@ -8,7 +8,7 @@ import type { CaptureOptions, Diagnostic, Project } from "./types.js"
 const help = `Flick · Local UI checks and previews
 
   init            Create project settings and locale defaults.
-  brief [intent]  Start from approved layouts, states and project rules.
+  brief [intent]  Find project examples, states and rules.
   find <intent>   Find a project component or icon.
   inspect <name>  Show the import, props and example.
   mock <name>     Add a case. Use --from src/Profile.ts for an existing screen.
@@ -21,6 +21,7 @@ const help = `Flick · Local UI checks and previews
   --renderer dom  Choose dom or effect for a mock. Defaults to your project.
   --root <dir>    Project directory. Paths are relative to this directory.
   --json          Machine-readable output.
+  --critique      Show visual hierarchy cues for render or verify.
   --width 1200    Viewport width. Set height with --height 760.
   --mode light    light | dark | system
   --mobile        Emulate touch and a mobile viewport at the selected size.
@@ -92,6 +93,7 @@ const flags = {
   theme: ["check", "force"],
   dev: ["port", "case"],
   render: [
+    "critique",
     "output",
     "width",
     "height",
@@ -106,6 +108,7 @@ const flags = {
     "force",
   ],
   verify: [
+    "critique",
     "text-scale",
     "width",
     "height",
@@ -130,6 +133,7 @@ async function main() {
       root: str,
       help: { type: "boolean", short: "h" },
       json: bool,
+      critique: bool,
       changed: bool,
       strict: bool,
       check: bool,
@@ -289,6 +293,7 @@ async function main() {
     locale: language(v.locale ?? project.locale.default, "--locale"),
     reducedMotion: !v.motion,
     mobile: !!v.mobile,
+    critique: !!v.critique,
     timeout: integer("timeout", v.timeout, 15_000, 100, 120_000),
     signal: abort.signal,
     force: !!v.force,
@@ -342,9 +347,14 @@ async function main() {
         result.coverage.validationOptional +
         " optional) · " +
         result.coverage.checks +
-        " design checks",
+        " project checks · " +
+        (result.coverage.composition?.groups ?? 0) +
+        " layout groups",
       ...result.coverage.skipped.map((reason) => "  Skipped · " + reason),
       ...report(result.diagnostics, !!v.strict),
+      ...(result.critique ?? []).map(
+        (c) => "  Review · " + c.label + " · " + c.value + " · " + c.selector + " · " + c.hint,
+      ),
     ])
     print({ results, policy }, [...policy, ...lines].join("\n"))
   } finally {

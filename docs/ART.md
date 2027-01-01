@@ -2,6 +2,10 @@
 
 The [dark ink](brand/flick.svg) and [light ink](brand/flick-light.svg) wordmarks use hand-drawn paths based on an original ImageGen concept. The Fieldnotes panorama is an original ImageGen illustration.
 
+## Workbench icons
+
+The [workbench sprite](../packages/dev/src/preview/relative.svg) uses the filled variant from Relative Design at `c51711d`. Run `node scripts/workbench-icons.mjs /path/to/relative-design` with a built checkout to refresh it. The sprite belongs to the preview shell. Applications supply their own icons.
+
 ## Wordmark prompt
 
 Design a single typographic wordmark logo for 'flick', the name written EXACTLY as flick in lowercase f l i c k — exactly five letters. A straightforward beautiful professional lowercase modern grotesk wordmark in solid charcoal near-black #181918. Short, very bold, chunky Swiss style, taut and optically kerned. Straight upright letterforms, flat bottoms, compact width, a short round graceful f hook, clean circular c, legible k, slight softening of the outlines. The only distinctive flourish is the tiny tittle, the dot above the i alone, replaced by a small vermilion orange #FF4A17 rounded square tilted clockwise about 15 degrees like one small card in mid-flick. This orange tittle is the same visual weight as the other stems, slightly above the i. The stem of the i is solid near-black, all the other letters are solid near-black. Minimal, timeless. NO extra dot after the k. No punctuation at all. No graphic icon to either side. No 3D, shadow, shine, glow, gradient, mockup, stage, border, background, subtitle, tagline, texture, other text, annotations, contrast outlines or additional elements. Flat crisp vector graphic in exactly TWO solid colors. Horizontal landscape layout. Center the horizontal wordmark tightly cropped with a thin even empty safety margin all around it. Fully transparent background, no white backing.

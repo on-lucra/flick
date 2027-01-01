@@ -34,6 +34,9 @@ Keep both channels active. They share one code scan. The nearest `flick.config.j
 | Warning | `design-align`, `design-gap`, `design-size`, `design-font-size` | Match the [layout’s measurements](design.md). |
 | Warning | `design-require`, `design-avoid` | Add a required element or remove an extra one. |
 | Warning | `oversized-heading` | Use the default scale on working screens. |
+| Warning | `label-proximity`, `optical-drift` | Keep labels close to their controls and center icons on the text. |
+| Warning | `inverted-hierarchy`, `competing-actions` | Check the emphasis of titles and actions. |
+| Warning | `inconsistent-order`, `inconsistent-spacing` | Compare the [order and spacing of repeated groups](design.md). |
 | Error   | `inline-style`, `unsafe-style`                              | Prefer layout props or scoped CSS.                          |
 | Error   | `invalid-structure`, `duplicate-id`, `broken-reference`     | Separate controls and main landmarks. Check ids.            |
 | Error   | `copy-length`                                               | Shorten the [visible copy](copy.md) without losing meaning. |

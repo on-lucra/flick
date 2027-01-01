@@ -1,5 +1,5 @@
 import type { PreviewGlyph } from "../types.js"
-import { element } from "./shell-dom.js"
+import { element, glyph as controlIcon } from "./shell-dom.js"
 import { review } from "./shell-review.js"
 
 const library = element("library")
@@ -200,7 +200,7 @@ function select(name: string, dismiss = true) {
   prefix.textContent = group
   const selected = document.createElement("strong")
   selected.textContent = label
-  title.replaceChildren(prefix, selected)
+  title.replaceChildren(prefix, controlIcon("chevron-right"), selected)
   title.title = frame.title = name
   document.title = name + " · Flick"
   syncUrl()
@@ -229,6 +229,7 @@ function filter() {
       const area = document.createElement("details")
       const heading = document.createElement("summary")
       heading.textContent = group
+      heading.append(controlIcon("chevron-right"))
       area.open = !!needle || !folded.has(group)
       area.ontoggle = () => {
         if (needle || !area.isConnected) return
@@ -285,6 +286,7 @@ function connect() {
     issues.open = !names.length
     element("issue-count").textContent =
       errors.length === 1 ? "1 load error" : errors.length + " load errors"
+    element("issue-count").append(controlIcon("chevron-right"))
     element("messages").replaceChildren(
       ...errors.map((message) => {
         const li = document.createElement("li")
